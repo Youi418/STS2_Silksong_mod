@@ -1,0 +1,19 @@
+{
+  "SILKSONG_MOD_CHARACTER_HORNET.title": "Hornet",
+  "SILKSONG_MOD_CHARACTER_HORNET.shortTitle": "Hornet",
+  "SILKSONG_MOD_CHARACTER_HORNET.titleObject": "Hornet",
+  "SILKSONG_MOD_CHARACTER_HORNET.description": "A traveler from beyond Hallownest, wielding needle and thread,\nsearching for her way home through song and steel.",
+  "SILKSONG_MOD_CHARACTER_HORNET.pronounSubject": "she",
+  "SILKSONG_MOD_CHARACTER_HORNET.pronounObject": "her",
+  "SILKSONG_MOD_CHARACTER_HORNET.pronounPossessive": "hers",
+  "SILKSONG_MOD_CHARACTER_HORNET.possessiveAdjective": "her",
+  "SILKSONG_MOD_CHARACTER_HORNET.cardsModifierTitle": "Hornet Cards",
+  "SILKSONG_MOD_CHARACTER_HORNET.cardsModifierDescription": "Hornet's cards now appear in rewards and shops.",
+  "SILKSONG_MOD_CHARACTER_HORNET.eventDeathPrevention": "The thread is not broken yet... I cannot fall here.",
+  "SILKSONG_MOD_CHARACTER_HORNET.bestiaryQuote": "I have yet to slay this creature.",
+  "SILKSONG_MOD_CHARACTER_HORNET.unlockText": "Complete a run as [pink]{Prerequisite}[/pink] to unlock this character.",
+  "SILKSONG_MOD_CHARACTER_HORNET.banter.alive.endTurnPing": "...",
+  "SILKSONG_MOD_CHARACTER_HORNET.banter.dead.endTurnPing": "...",
+  "SILKSONG_MOD_CHARACTER_HORNET.aromaPrinciple": "[sine][red]The thread will guide my way.[/red][/sine]",
+  "SILKSONG_MOD_CHARACTER_HORNET.goldMonologue": "[sine]Perhaps these coins will be of use.[/sine]"
+}

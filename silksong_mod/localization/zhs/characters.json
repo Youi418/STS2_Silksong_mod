@@ -1,0 +1,19 @@
+{
+  "SILKSONG_MOD_CHARACTER_HORNET.title": "大黄蜂",
+  "SILKSONG_MOD_CHARACTER_HORNET.shortTitle": "大黄蜂",
+  "SILKSONG_MOD_CHARACTER_HORNET.titleObject": "大黄蜂",
+  "SILKSONG_MOD_CHARACTER_HORNET.description": "来自圣巢之外的旅者，手持骨针与丝线，\n在歌声与刀光中寻找归途。",
+  "SILKSONG_MOD_CHARACTER_HORNET.pronounSubject": "她",
+  "SILKSONG_MOD_CHARACTER_HORNET.pronounObject": "她",
+  "SILKSONG_MOD_CHARACTER_HORNET.pronounPossessive": "她的",
+  "SILKSONG_MOD_CHARACTER_HORNET.possessiveAdjective": "她的",
+  "SILKSONG_MOD_CHARACTER_HORNET.cardsModifierTitle": "大黄蜂卡牌",
+  "SILKSONG_MOD_CHARACTER_HORNET.cardsModifierDescription": "大黄蜂的卡牌现在会出现在奖励和商店中。",
+  "SILKSONG_MOD_CHARACTER_HORNET.eventDeathPrevention": "线还没有断……我绝不能倒在这里。",
+  "SILKSONG_MOD_CHARACTER_HORNET.bestiaryQuote": "我还未曾斩杀过这种生物。",
+  "SILKSONG_MOD_CHARACTER_HORNET.unlockText": "用[pink]{Prerequisite}[/pink]进行一局游戏来解锁这个角色。",
+  "SILKSONG_MOD_CHARACTER_HORNET.banter.alive.endTurnPing": "……",
+  "SILKSONG_MOD_CHARACTER_HORNET.banter.dead.endTurnPing": "……",
+  "SILKSONG_MOD_CHARACTER_HORNET.aromaPrinciple": "[sine][red]丝线会指引我的道路。[/red][/sine]",
+  "SILKSONG_MOD_CHARACTER_HORNET.goldMonologue": "[sine]这些金币或许能派上用场。[/sine]"
+}
