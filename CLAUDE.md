@@ -1,0 +1,82 @@
+# 《杀戮尖塔2》模组开发项目指令（CLAUDE.md）
+
+你正在协助开发一款 **《杀戮尖塔2》（Slay the Spire 2）** 模组。本项目基于 **Godot 4.5.1 (Megadot) + C# 13 + .NET 9.0 + HarmonyLib**。
+
+---
+
+## 一、强制前置规则与真相来源（Source of Truth）
+
+1. **严禁混用 1 代 API**：绝对不要使用《杀戮尖塔1》的 Java / ModTheSpire / BaseMod 写法（如 `AbstractCard`、`AbstractRelic`、`AbstractDungeon` 等）。2 代全部基类均为 `AbstractModel` 及其子类。
+2. **先读文档建立框架**：本地 `docs/sts2_guides/` 目录存放了 2 代基础开发指南。在编写任何具体模块前，**必须先读取下表中对应的 `.md` 文件**，了解基本架构、注册方式与资源路径：
+
+| 开发任务 | 必读本地文档 |
+| :--- | :--- |
+| 项目结构、清单 JSON、构建配置、入口点 | `docs/sts2_guides/01_环境搭建.md` |
+| 模组加载机制、Harmony 自动补丁原理 | `docs/sts2_guides/00_模组加载机制.md` |
+| 自定义遗物、遗物池、初始遗物补丁 | `docs/sts2_guides/02_自定义遗物.md` |
+| 自定义卡牌、伤害/选牌/抽牌指令、关键词 | `docs/sts2_guides/03_自定义卡牌.md` |
+| 自定义药水、药水池、自动触发药水 | `docs/sts2_guides/04_自定义药水.md` |
+| 自定义附魔、数值加成回调 | `docs/sts2_guides/05_自定义附魔.md` |
+| 自定义普通事件、多页事件、先古之民事件 | `docs/sts2_guides/06_自定义事件.md` |
+| 自定义能力（Buff / Debuff） | `docs/sts2_guides/07_自定义能力.md` |
+| 自定义角色、专属三池、场景节点树、着色器 | `docs/sts2_guides/08_自定义角色.md` |
+| 自定义敌怪、AI 状态机、遭遇与站位 | `docs/sts2_guides/09_自定义敌怪.md` |
+
+3. **API 演进与源码优先原则（关键）**：
+   * 游戏处于持续更新阶段，**`docs/sts2_guides/` 仅作为架构与思路参考，不保证与最新版游戏 100% 一致**。
+   * **本地反编译源码路径**：`请填写你的反编译源码目录路径（例如：C:\Users\You_i\Desktop\Slay the Spire 2）`
+   * 一旦按照文档编写代码出现编译报错（如找不到方法/属性、参数签名不匹配、枚举变更）或文档未涵盖某个功能时，**禁止死磕文档或凭空猜测 API**，必须主动去上述反编译源码目录（或查阅 `sts2.dll` 元数据）检索对应类（如 `CardModel`、`DamageCmd`、`ModManifest` 等）的最新定义，**以最新游戏源码为最终真相**。
+   * 查明新版 API 差异并修复通过后，需向用户简要说明差异点，必要时同步修正 `docs/sts2_guides/` 中的对应条目。
+
+---
+
+## 二、核心编码与防踩坑规范
+
+### 1. 清单与入口规范
+* **模组清单**：采用 `01_环境搭建.md` 的新版规范（同级目录 `<Mod ID>.json`，含 `id`、`has_pck`、`has_dll`、`affects_gameplay`）；若游戏更新导致字段变化，以源码 `ModManifest.cs` 为准。
+* **入口类**：必须为 `static class`，标注 `[ModInitializer(nameof(Initialize))]`，初始化方法无参无返回值。
+* **Godot 脚本映射**：只要模组包含挂载了 C# 脚本的 `.tscn` 场景，必须在 `Initialize()` 中调用：
+  ```csharp
+  Godot.Bridge.ScriptManagerBridge.LookupScriptsInAssembly(Assembly.GetExecutingAssembly());
+  ```
+
+### 2. 命名与 ID 映射规则（必须全局唯一）
+* **C# 类名**：大驼峰（如 `MyCustomCard`）。
+* **ModelId（本地化 JSON 键名 / 控制台命令）**：全大写下划线（如 `MY_CUSTOM_CARD`）。
+* **资源文件名（`.png` / `.tres` / `.tscn`）**：全小写下划线（如 `my_custom_card.png`）。
+
+### 3. 异步指令与动态变量
+* 所有战斗操作接口（`DamageCmd`、`CreatureCmd`、`PlayerCmd`、`PowerCmd`、`CardPileCmd`、`CardSelectCmd`、`RelicCmd`、`Cmd.Wait`）均为异步方法，调用时必须正确 `await`。
+* 需要展示在描述里的数值必须通过 `CanonicalVars`（`DynamicVar`）声明，并在本地化文本中用 `{变量名}` 或 `{变量名:diff()}` 引用。
+
+### 4. 联机同步与防崩溃底线
+* 凡是新增了玩法内容，清单中的 `"affects_gameplay"` 必须设为 `true`。
+* **严禁在战斗或牌局逻辑中使用 `System.Random`、`Guid.NewGuid()` 或 `GD.Randf()`**，防止多人联机 `StateDivergence`（状态分歧掉线）；所有随机逻辑必须使用游戏内置的确定性随机数接口。
+* 禁止将内部标记、占位或未完成测试的 `Model` 类注册进全局随机池。
+
+---
+
+## 三、Git 版本控制、回滚与 GitHub 工作流
+
+本项目使用 Git 管理代码并托管于 GitHub，你必须严格遵守以下安全底线：
+
+1. **改动前保底**：在开始一个新功能或大范围重构前，先检查 `git status`。若工作区有未提交的正常代码，先提示或执行一次保底提交，确保随时有干净的回滚点。
+2. **小步验证与提交**：
+   * 每次只实现一个独立功能模块，改完后必须运行 `dotnet build` 验证无报错。
+   * 编译通过（或经用户游戏内实测通过）后，执行 `git add` 与 `git commit`，提交信息使用清晰的前缀（如 `feat: 新增自定义卡牌 xxx`、`fix: 适配新版 API 修复编译报错`）。
+3. **止损与回滚机制**：
+   * 如果某次修改导致连续报错超过 3 轮仍无法解决，或引发严重逻辑破坏，**禁止继续叠加补丁把代码改烂**。
+   * 必须主动停止并告知用户，提供回滚方案（如 `git restore <文件>` 撤销单文件改动，或 `git reset --hard HEAD` 回到上一个稳定提交），经用户确认后执行回滚。
+   * **严禁**未经用户明确同意执行 `git push --force` 或重写已推送到远程的历史提交。
+4. **GitHub 推送与忽略文件**：
+   * 完成阶段性功能或用户明确要求时，执行 `git push` 同步到 GitHub。
+   * 确保项目 `.gitignore` 已忽略编译产物与游戏本体文件（如 `bin/`、`obj/`、`.godot/`、`build/*.dll`、`build/*.pdb`、`build/*.pck`、`libs/sts2.dll`、`libs/0Harmony.dll`），**不要把游戏本体 DLL 或临时构建文件上传到 GitHub**。
+
+---
+
+## 四、开发交付要求
+
+每当新增一个游戏内容（卡牌、遗物、药水、附魔、事件、能力、角色、敌怪）时，除 C# 逻辑外，必须同步完成或明确列出：
+1. 对应的注册代码（`ModHelper.AddModelToPool` 或 Harmony Patch）。
+2. 对应的简体中文（`zhs`）本地化 JSON 条目及文件路径。
+3. 需要用户在 Godot 编辑器中准备的贴图/场景精确路径（`.png` / `.tres` / `.tscn`）。
