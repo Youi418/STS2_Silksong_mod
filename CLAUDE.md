@@ -80,3 +80,5 @@
 1. 对应的注册代码（`ModHelper.AddModelToPool` 或 Harmony Patch）。
 2. 对应的简体中文（`zhs`）本地化 JSON 条目及文件路径。
 3. 需要用户在 Godot 编辑器中准备的贴图/场景精确路径（`.png` / `.tres` / `.tscn`）。
+执行 git commit 时，禁止在提交信息末尾添加任何 Co-Authored-By 署名。
+涉及 RitsuLib 的 API（如内容注册、设置界面、持久化）时，优先查阅 docs/ritsulib_readme.md
