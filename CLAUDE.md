@@ -32,6 +32,7 @@
    * 本项目依赖 `STS2-RitsuLib`（RitsuLib 框架库，本地创意工坊路径：`D:\Steam\steamapps\workshop\content\2868840\3747602295`），清单 `build/silksong_mod.json` 已声明 `"dependencies": [{ "id": "STS2-RitsuLib" }]`。
    * 项目通过 `<Import Project="...\RitsuLib.References.props" />` 引入 facade、Runtime、Shared、Ui、Settings 5 个程序集（`Private=false`，不会复制进 `build/`）；多版本 variant 包须在 csproj 中设置 `<RitsuLibReferenceTarget>`，本机游戏 `v0.115.0` 对应 `0.114.0`。若游戏升级或修改工坊包，需检查 `compat/` 下的版本目录。
    * 后续开发中，内容注册、设置界面、持久化、生命周期与补丁等功能**优先使用 RitsuLib API**（如 `RitsuLibFramework.CreateContentPack`、`CreatePatcher`、`SubscribeLifecycle`、`GetDataStore`、`RegisterModSettings`），先查阅 `docs/ritsulib_readme.md` 与官方文档 https://sts2-ritsulib.ritsukage.com/ 。
+   * 涉及 RitsuLib 的 API（如内容注册、设置界面、持久化）时，优先查阅 docs/ritsulib_readme.md
 
 ---
 
@@ -86,4 +87,3 @@
 2. 对应的简体中文（`zhs`）本地化 JSON 条目及文件路径。
 3. 需要用户在 Godot 编辑器中准备的贴图/场景精确路径（`.png` / `.tres` / `.tscn`）。
 执行 git commit 时，禁止在提交信息末尾添加任何 Co-Authored-By 署名。
-涉及 RitsuLib 的 API（如内容注册、设置界面、持久化）时，优先查阅 docs/ritsulib_readme.md
