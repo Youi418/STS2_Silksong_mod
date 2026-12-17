@@ -1,3 +1,16 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# .NET build outputs
+bin/
+obj/
+
+# Game dependency DLLs (do not redistribute)
+libs/sts2.dll
+libs/0Harmony.dll
+
+# Mod build artifacts
+build/*.dll
+build/*.pdb
+build/*.pck
