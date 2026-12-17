@@ -5,7 +5,12 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <LangVersion>13.0</LangVersion>
     <Nullable>enable</Nullable>
+    <!-- RitsuLib 多版本 variant 包需显式指定编译期目标；游戏 v0.115.0 取包内最高兼容基线 0.114.0 -->
+    <RitsuLibReferenceTarget>0.114.0</RitsuLibReferenceTarget>
   </PropertyGroup>
+
+  <!-- RitsuLib 官方引用入口：一次性引入 facade/Runtime/Shared/Ui/Settings 5 个程序集（均为 Private=false，不复制到 build/） -->
+  <Import Project="D:\Steam\steamapps\workshop\content\2868840\3747602295\RitsuLib.References.props" />
 
   <ItemGroup>
     <Reference Include="sts2">

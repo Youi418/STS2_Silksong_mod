@@ -28,6 +28,11 @@
    * 一旦按照文档编写代码出现编译报错（如找不到方法/属性、参数签名不匹配、枚举变更）或文档未涵盖某个功能时，**禁止死磕文档或凭空猜测 API**，必须主动去上述反编译源码目录（或查阅 `sts2.dll` 元数据）检索对应类（如 `CardModel`、`DamageCmd`、`ModManifest` 等）的最新定义，**以最新游戏源码为最终真相**。
    * 查明新版 API 差异并修复通过后，需向用户简要说明差异点，必要时同步修正 `docs/sts2_guides/` 中的对应条目。
 
+4. **前置依赖 STS2-RitsuLib**：
+   * 本项目依赖 `STS2-RitsuLib`（RitsuLib 框架库，本地创意工坊路径：`D:\Steam\steamapps\workshop\content\2868840\3747602295`），清单 `build/silksong_mod.json` 已声明 `"dependencies": [{ "id": "STS2-RitsuLib" }]`。
+   * 项目通过 `<Import Project="...\RitsuLib.References.props" />` 引入 facade、Runtime、Shared、Ui、Settings 5 个程序集（`Private=false`，不会复制进 `build/`）；多版本 variant 包须在 csproj 中设置 `<RitsuLibReferenceTarget>`，本机游戏 `v0.115.0` 对应 `0.114.0`。若游戏升级或修改工坊包，需检查 `compat/` 下的版本目录。
+   * 后续开发中，内容注册、设置界面、持久化、生命周期与补丁等功能**优先使用 RitsuLib API**（如 `RitsuLibFramework.CreateContentPack`、`CreatePatcher`、`SubscribeLifecycle`、`GetDataStore`、`RegisterModSettings`），先查阅 `docs/ritsulib_readme.md` 与官方文档 https://sts2-ritsulib.ritsukage.com/ 。
+
 ---
 
 ## 二、核心编码与防踩坑规范
