@@ -1,0 +1,11 @@
+{
+  "id": "silksong_mod",
+  "name": "Silksong Mod",
+  "author": "Youi418",
+  "description": "《杀戮尖塔2》 silksong_mod 模组",
+  "version": "v1.0.0",
+  "has_pck": true,
+  "has_dll": true,
+  "dependencies": [],
+  "affects_gameplay": true
+}
