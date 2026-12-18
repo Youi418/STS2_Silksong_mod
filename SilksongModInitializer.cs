@@ -3,7 +3,9 @@ using Godot.Bridge;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using SilksongMod.Characters;
+using SilksongMod.Patches;
 using STS2RitsuLib;
+using STS2RitsuLib.Patching.Core;
 
 namespace SilksongMod;
 
@@ -19,6 +21,10 @@ public static class SilksongModInitializer
         RitsuLibFramework.CreateContentPack(ModId)
             .Character<Hornet>()
             .Apply();
+
+        var patcher = RitsuLibFramework.CreatePatcher(ModId, "CardVisualPatches");
+        patcher.RegisterPatch<CardDescriptionBackplatePatch>();
+        patcher.PatchAll();
 
         Log.Info("[SilksongMod] 模组加载成功！");
     }
