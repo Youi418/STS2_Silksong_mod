@@ -31,10 +31,7 @@ public sealed class HornetCardPool : CardPoolModel, IModTextEnergyIconPool, IMod
     /// 卡牌描述富文本内嵌能量小图标（原版硬编码 res://images/packed/sprite_fonts/hornet_energy_icon.png，
     /// 由 RitsuLib 的 EnergyIconsFormatter 补丁替换为模组目录下的实际路径）。
     /// </summary>
-    public string? TextEnergyIconPath =>
-        ResourceLoader.Exists(SilksongAssetPaths.EnergySpriteFontIcon())
-            ? SilksongAssetPaths.EnergySpriteFontIcon()
-            : null;
+    public string? TextEnergyIconPath => SilksongAssetPaths.EnergySpriteFontIcon();
 
     public Vector2I? TextEnergyIconSize => new Vector2I(24, 24);
 
