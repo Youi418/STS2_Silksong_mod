@@ -34,6 +34,7 @@ public static class SilksongModInitializer
         var patcher = RitsuLibFramework.CreatePatcher(ModId, "CardVisualPatches");
         patcher.RegisterPatch<HornetCardRenderPatch>();
         patcher.RegisterPatch<HornetCardPortraitPatch>();
+        patcher.RegisterPatch<HornetCardPoolResetPatch>();
         patcher.RegisterPatch<HornetEnergyIconPathPatch>();
         patcher.PatchAll();
 

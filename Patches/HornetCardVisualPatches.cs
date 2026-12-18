@@ -27,7 +27,6 @@ internal static class HornetCardVisuals
     private static Material? _frameMaterial;
     private static Texture2D? _energyIconTexture;
     private static PackedScene? _silkOverlayScene;
-    private static bool _silkOverlaySceneLoadAttempted;
 
     public static bool IsHornetCard(CardModel? card)
     {
@@ -44,23 +43,36 @@ internal static class HornetCardVisuals
         return string.Equals(card.Pool.EnergyColorName, SilksongAssetPaths.EnergyColorName, StringComparison.OrdinalIgnoreCase);
     }
 
-    public static void Apply(NCard cardNode)
+    /// <summary>
+    /// 丝线特效层仅对大黄蜂的攻击/技能/能力等常规卡牌显示；诅咒、状态、任务与先古卡牌一律不显示。
+    /// </summary>
+    public static bool IsSilkOverlayEligible(CardModel? model)
     {
-        CardModel? model = cardNode.Model;
-        bool isHornet = model != null && IsHornetCard(model);
-        bool useStandardLayout = isHornet && model!.Rarity != CardRarity.Ancient;
+        if (model == null || !IsHornetCard(model) || model.Rarity == CardRarity.Ancient)
+        {
+            return false;
+        }
 
-        ApplyFrame(cardNode, model);
-        ApplyEnergyIcon(cardNode, isHornet);
-        ApplySilkOverlay(cardNode, useStandardLayout);
+        return model.Type != CardType.Curse
+               && model.Type != CardType.Status
+               && model.Type != CardType.Quest;
     }
 
-    /// <summary>
-    /// UpdateVisuals() 会反复调用 UpdatePortrait() 重置卡框纹理，因此这里单独提供卡框覆盖入口。
-    /// </summary>
-    public static void ApplyFrameForCard(NCard cardNode)
+    public static void Apply(NCard cardNode)
     {
-        ApplyFrame(cardNode, cardNode.Model);
+        if (!IsNodeUsable(cardNode))
+        {
+            return;
+        }
+
+        CardModel? model = cardNode.Model;
+        bool isHornet = model != null && IsHornetCard(model);
+        bool showSilk = IsSilkOverlayEligible(model);
+
+        // 各步骤相互隔离，避免某一节点/资源异常中断后续显隐刷新（尤其是丝线层）。
+        TryRun(() => ApplySilkOverlay(cardNode, showSilk));
+        TryRun(() => ApplyFrame(cardNode, model));
+        TryRun(() => ApplyEnergyIcon(cardNode, isHornet));
     }
 
     private static void ApplyFrame(NCard cardNode, CardModel? model)
@@ -70,7 +82,7 @@ internal static class HornetCardVisuals
             return;
         }
 
-        TextureRect? frame = cardNode.GetNodeOrNull<TextureRect>("%Frame");
+        TextureRect? frame = GetCardChild<TextureRect>(cardNode, "Frame", "%Frame");
         if (frame == null)
         {
             return;
@@ -82,7 +94,7 @@ internal static class HornetCardVisuals
             frame.Texture = frameTexture;
         }
 
-        Material? frameMaterial = FrameMaterial;
+        Material? frameMaterial = GetCachedResource(ref _frameMaterial, SilksongAssetPaths.HornetCardFrameMaterial);
         if (frameMaterial != null)
         {
             frame.Material = frameMaterial;
@@ -93,17 +105,17 @@ internal static class HornetCardVisuals
     {
         return cardType switch
         {
-            CardType.Attack => FrameAttackTexture,
-            CardType.Power => FramePowerTexture,
-            CardType.Skill => FrameSkillTexture,
+            CardType.Attack => GetCachedResource(ref _attackFrameTexture, SilksongAssetPaths.HornetCardFrameAttackTexture),
+            CardType.Power => GetCachedResource(ref _powerFrameTexture, SilksongAssetPaths.HornetCardFramePowerTexture),
+            CardType.Skill => GetCachedResource(ref _skillFrameTexture, SilksongAssetPaths.HornetCardFrameSkillTexture),
             // 其他类型默认回退到技能牌卡框（旧版通用卡框已移除）。
-            _ => FrameSkillTexture
+            _ => GetCachedResource(ref _skillFrameTexture, SilksongAssetPaths.HornetCardFrameSkillTexture)
         };
     }
 
     private static void ApplyEnergyIcon(NCard cardNode, bool isHornet)
     {
-        TextureRect? energyIcon = cardNode.GetNodeOrNull<TextureRect>("%EnergyIcon");
+        TextureRect? energyIcon = GetCardChild<TextureRect>(cardNode, "EnergyIcon", "%EnergyIcon");
         if (energyIcon == null)
         {
             return;
@@ -111,7 +123,7 @@ internal static class HornetCardVisuals
 
         if (isHornet)
         {
-            Texture2D? iconTexture = EnergyIconTexture;
+            Texture2D? iconTexture = GetCachedResource(ref _energyIconTexture, SilksongAssetPaths.EnergyIcon());
             if (iconTexture != null)
             {
                 energyIcon.Texture = iconTexture;
@@ -137,13 +149,18 @@ internal static class HornetCardVisuals
 
     private static void ApplySilkOverlay(NCard cardNode, bool showOverlay)
     {
-        Control? overlayContainer = cardNode.GetNodeOrNull<Control>("%OverlayContainer");
+        Control? overlayContainer = GetCardChild<Control>(cardNode, "OverlayContainer", "%OverlayContainer");
         if (overlayContainer == null)
         {
             return;
         }
 
         Control? existing = overlayContainer.GetNodeOrNull<Control>(SilkOverlayNodeName);
+        if (existing != null && !GodotObject.IsInstanceValid(existing))
+        {
+            existing = null;
+        }
+
         if (!showOverlay)
         {
             if (existing != null)
@@ -156,7 +173,7 @@ internal static class HornetCardVisuals
 
         if (existing == null)
         {
-            PackedScene? scene = SilkOverlayScene;
+            PackedScene? scene = GetCachedResource(ref _silkOverlayScene, SilksongAssetPaths.HornetSilkOverlayScene);
             if (scene == null)
             {
                 return;
@@ -169,6 +186,8 @@ internal static class HornetCardVisuals
         }
 
         existing.Visible = true;
+        existing.Modulate = Colors.White;
+        existing.SelfModulate = Colors.White;
     }
 
     private static Vector2 ResolveNodeSize(Control node, Vector2 fallback)
@@ -177,38 +196,63 @@ internal static class HornetCardVisuals
         return size.X > 0f && size.Y > 0f ? size : fallback;
     }
 
-    private static Texture2D? FrameAttackTexture =>
-        _attackFrameTexture ??= LoadResource<Texture2D>(SilksongAssetPaths.HornetCardFrameAttackTexture);
-
-    private static Texture2D? FrameSkillTexture =>
-        _skillFrameTexture ??= LoadResource<Texture2D>(SilksongAssetPaths.HornetCardFrameSkillTexture);
-
-    private static Texture2D? FramePowerTexture =>
-        _powerFrameTexture ??= LoadResource<Texture2D>(SilksongAssetPaths.HornetCardFramePowerTexture);
-
-    private static Material? FrameMaterial =>
-        _frameMaterial ??= LoadResource<Material>(SilksongAssetPaths.HornetCardFrameMaterial);
-
-    private static Texture2D? EnergyIconTexture =>
-        _energyIconTexture ??= LoadResource<Texture2D>(SilksongAssetPaths.EnergyIcon());
-
-    private static PackedScene? SilkOverlayScene
+    private static T? GetCardChild<T>(NCard cardNode, string childName, string uniquePath) where T : Node
     {
-        get
+        Control? body = cardNode.GetNodeOrNull<Control>("CardContainer");
+        T? child = body?.GetNodeOrNull<T>(childName);
+        if (child != null && GodotObject.IsInstanceValid(child))
         {
-            if (!_silkOverlaySceneLoadAttempted)
-            {
-                _silkOverlaySceneLoadAttempted = true;
-                _silkOverlayScene = LoadResource<PackedScene>(SilksongAssetPaths.HornetSilkOverlayScene);
-            }
+            return child;
+        }
 
-            return _silkOverlayScene;
+        child = cardNode.GetNodeOrNull<T>(uniquePath);
+        return child != null && GodotObject.IsInstanceValid(child) ? child : null;
+    }
+
+    private static bool IsNodeUsable(GodotObject? obj)
+    {
+        return obj != null && GodotObject.IsInstanceValid(obj);
+    }
+
+    private static void TryRun(Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (ObjectDisposedException)
+        {
+            // 节点在对象池/场景切换过程中可能已被释放，忽略并等待下一次刷新。
         }
     }
 
-    private static T? LoadResource<T>(string path) where T : Resource
+    /// <summary>
+    /// 使用 CacheMode.Ignore 自持资源，避免被游戏 AssetCache.UnloadMissedCacheAssets() 释放后继续使用已销毁对象；
+    /// 使用前仍校验实例有效性，失效时自动重新加载。
+    /// </summary>
+    private static T? GetCachedResource<T>(ref T? cache, string path) where T : Resource
     {
-        return ResourceLoader.Exists(path) ? ResourceLoader.Load<T>(path) : null;
+        if (cache != null && GodotObject.IsInstanceValid(cache))
+        {
+            return cache;
+        }
+
+        cache = null;
+        if (!ResourceLoader.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            cache = ResourceLoader.Load<T>(path, null, ResourceLoader.CacheMode.Ignore);
+        }
+        catch (Exception)
+        {
+            cache = null;
+        }
+
+        return cache;
     }
 }
 
@@ -233,7 +277,7 @@ public sealed class HornetCardRenderPatch : IPatchMethod
 
     public static void Postfix(NCard __instance)
     {
-        if (__instance == null || !__instance.IsInsideTree())
+        if (__instance == null)
         {
             return;
         }
@@ -243,8 +287,8 @@ public sealed class HornetCardRenderPatch : IPatchMethod
 }
 
 /// <summary>
-/// NCard.UpdateVisuals() 每次刷新画面都会调用 UpdatePortrait() 把卡框纹理重置回原版，
-/// 这里在其后再次套用大黄蜂卡框与无染色材质，保证手牌状态变化、预览等场景下不闪回默认卡框。
+/// NCard.UpdateVisuals() / _Ready() 都会调用 UpdatePortrait()，这里在其后完整刷新卡框、丝线层与能量图标，
+/// 保证手牌刷新、牌堆预览、百科与对象池复用场景下丝线特效不会丢失。
 /// </summary>
 public sealed class HornetCardPortraitPatch : IPatchMethod
 {
@@ -252,7 +296,7 @@ public sealed class HornetCardPortraitPatch : IPatchMethod
 
     public static bool IsCritical => false;
 
-    public static string Description => "Reapply Hornet card frame after NCard.UpdatePortrait resets textures";
+    public static string Description => "Refresh Hornet card frame, silk overlay, and energy icon after NCard.UpdatePortrait";
 
     public static ModPatchTarget[] GetTargets()
     {
@@ -264,12 +308,43 @@ public sealed class HornetCardPortraitPatch : IPatchMethod
 
     public static void Postfix(NCard __instance)
     {
-        if (__instance == null || !__instance.IsInsideTree())
+        if (__instance == null)
         {
             return;
         }
 
-        HornetCardVisuals.ApplyFrameForCard(__instance);
+        HornetCardVisuals.Apply(__instance);
+    }
+}
+
+/// <summary>
+/// 卡牌节点回收到对象池时立即隐藏丝线特效层并恢复能量图标缩放，避免复用到非大黄蜂/诅咒牌时残留。
+/// </summary>
+public sealed class HornetCardPoolResetPatch : IPatchMethod
+{
+    public static string PatchId => "ncard_hornet_card_pool_reset";
+
+    public static bool IsCritical => false;
+
+    public static string Description => "Hide Hornet silk overlay and reset energy icon scaling when NCard returns to pool";
+
+    public static ModPatchTarget[] GetTargets()
+    {
+        return
+        [
+            new ModPatchTarget(typeof(NCard), "OnReturnedFromPool")
+        ];
+    }
+
+    public static void Postfix(NCard __instance)
+    {
+        if (__instance == null)
+        {
+            return;
+        }
+
+        // OnReturnedFromPool 已将 _model 置空，Apply 会走隐藏/恢复分支。
+        HornetCardVisuals.Apply(__instance);
     }
 }
 
