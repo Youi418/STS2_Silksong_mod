@@ -21,7 +21,9 @@ internal static class HornetCardVisuals
     private const float EnergyIconScaleFactor = 1.6f;
     private static readonly Vector2 FallbackEnergyIconSize = new(64f, 64f);
 
-    private static Texture2D? _frameTexture;
+    private static Texture2D? _attackFrameTexture;
+    private static Texture2D? _skillFrameTexture;
+    private static Texture2D? _powerFrameTexture;
     private static Material? _frameMaterial;
     private static Texture2D? _energyIconTexture;
     private static PackedScene? _silkOverlayScene;
@@ -48,7 +50,7 @@ internal static class HornetCardVisuals
         bool isHornet = model != null && IsHornetCard(model);
         bool useStandardLayout = isHornet && model!.Rarity != CardRarity.Ancient;
 
-        ApplyFrame(cardNode, useStandardLayout);
+        ApplyFrame(cardNode, model);
         ApplyEnergyIcon(cardNode, isHornet);
         ApplySilkOverlay(cardNode, useStandardLayout);
     }
@@ -58,14 +60,12 @@ internal static class HornetCardVisuals
     /// </summary>
     public static void ApplyFrameForCard(NCard cardNode)
     {
-        CardModel? model = cardNode.Model;
-        bool useStandardLayout = model != null && IsHornetCard(model) && model.Rarity != CardRarity.Ancient;
-        ApplyFrame(cardNode, useStandardLayout);
+        ApplyFrame(cardNode, cardNode.Model);
     }
 
-    private static void ApplyFrame(NCard cardNode, bool useCustomFrame)
+    private static void ApplyFrame(NCard cardNode, CardModel? model)
     {
-        if (!useCustomFrame)
+        if (model == null || model.Rarity == CardRarity.Ancient || !IsHornetCard(model))
         {
             return;
         }
@@ -76,7 +76,7 @@ internal static class HornetCardVisuals
             return;
         }
 
-        Texture2D? frameTexture = FrameTexture;
+        Texture2D? frameTexture = ResolveFrameTexture(model.Type);
         if (frameTexture != null)
         {
             frame.Texture = frameTexture;
@@ -87,6 +87,18 @@ internal static class HornetCardVisuals
         {
             frame.Material = frameMaterial;
         }
+    }
+
+    private static Texture2D? ResolveFrameTexture(CardType cardType)
+    {
+        return cardType switch
+        {
+            CardType.Attack => FrameAttackTexture,
+            CardType.Power => FramePowerTexture,
+            CardType.Skill => FrameSkillTexture,
+            // 其他类型默认回退到技能牌卡框（旧版通用卡框已移除）。
+            _ => FrameSkillTexture
+        };
     }
 
     private static void ApplyEnergyIcon(NCard cardNode, bool isHornet)
@@ -165,8 +177,14 @@ internal static class HornetCardVisuals
         return size.X > 0f && size.Y > 0f ? size : fallback;
     }
 
-    private static Texture2D? FrameTexture =>
-        _frameTexture ??= LoadResource<Texture2D>(SilksongAssetPaths.HornetCardFrameTexture);
+    private static Texture2D? FrameAttackTexture =>
+        _attackFrameTexture ??= LoadResource<Texture2D>(SilksongAssetPaths.HornetCardFrameAttackTexture);
+
+    private static Texture2D? FrameSkillTexture =>
+        _skillFrameTexture ??= LoadResource<Texture2D>(SilksongAssetPaths.HornetCardFrameSkillTexture);
+
+    private static Texture2D? FramePowerTexture =>
+        _powerFrameTexture ??= LoadResource<Texture2D>(SilksongAssetPaths.HornetCardFramePowerTexture);
 
     private static Material? FrameMaterial =>
         _frameMaterial ??= LoadResource<Material>(SilksongAssetPaths.HornetCardFrameMaterial);

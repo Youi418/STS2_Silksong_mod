@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://1puaiwnl8eq5"
-path="res://.godot/imported/card_frame_hornet_s.png-462c28bd243a2ed8a83563c07feefb81.ctex"
+uid="uid://ck3vujk43ms38"
+path="res://.godot/imported/card_frame_hornet_attack_s.png-56bd6d3015be3c12cc303fde7a7cb360.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://silksong_mod/images/packed/common_ui/card/card_frame_hornet_s.png"
-dest_files=["res://.godot/imported/card_frame_hornet_s.png-462c28bd243a2ed8a83563c07feefb81.ctex"]
+source_file="res://silksong_mod/images/packed/common_ui/card/card_frame_hornet_attack_s.png"
+dest_files=["res://.godot/imported/card_frame_hornet_attack_s.png-56bd6d3015be3c12cc303fde7a7cb360.ctex"]
 
 [params]
 

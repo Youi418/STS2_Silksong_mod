@@ -14,9 +14,17 @@ public static class SilksongAssetPaths
 
     // ---- 大黄蜂卡牌实机接入资源 ----
 
-    /// <summary>基础卡框（598×844）：res://silksong_mod/images/packed/common_ui/card/card_frame_hornet_s.png</summary>
-    public const string HornetCardFrameTexture =
-        ModImageRoot + "/packed/common_ui/card/card_frame_hornet_s.png";
+    /// <summary>攻击牌专属卡框（598×844）：res://silksong_mod/images/packed/common_ui/card/card_frame_hornet_attack_s.png</summary>
+    public const string HornetCardFrameAttackTexture =
+        ModImageRoot + "/packed/common_ui/card/card_frame_hornet_attack_s.png";
+
+    /// <summary>技能牌专属卡框（598×844）：res://silksong_mod/images/packed/common_ui/card/card_frame_hornet_skill_s.png</summary>
+    public const string HornetCardFrameSkillTexture =
+        ModImageRoot + "/packed/common_ui/card/card_frame_hornet_skill_s.png";
+
+    /// <summary>能力牌专属卡框（598×844）：res://silksong_mod/images/packed/common_ui/card/card_frame_hornet_power_s.png</summary>
+    public const string HornetCardFramePowerTexture =
+        ModImageRoot + "/packed/common_ui/card/card_frame_hornet_power_s.png";
 
     /// <summary>丝线特效层（673×866）：res://silksong_mod/images/card_overlays/hornet/hornet_silk_00.png</summary>
     public const string HornetSilkOverlayTexture =

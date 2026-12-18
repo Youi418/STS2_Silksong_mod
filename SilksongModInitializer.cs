@@ -35,7 +35,6 @@ public static class SilksongModInitializer
         patcher.RegisterPatch<HornetCardRenderPatch>();
         patcher.RegisterPatch<HornetCardPortraitPatch>();
         patcher.RegisterPatch<HornetEnergyIconPathPatch>();
-        patcher.RegisterPatch<CardDescriptionBackplatePatch>();
         patcher.PatchAll();
 
         Log.Info("[SilksongMod] 模组加载成功！");
