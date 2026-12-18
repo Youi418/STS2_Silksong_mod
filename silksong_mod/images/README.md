@@ -32,7 +32,7 @@
 | 放置目录（项目内） | res:// 路径 | 文件名规范 | 说明 |
 | :--- | :--- | :--- | :--- |
 | `packed/card_template/` | `res://silksong_mod/images/packed/card_template/card_frame_sdf.exr`、`card_flash.png` | 保持原版同名 | 卡牌边框 SDF 与闪光高亮特效层；通常直接复用原版，仅在自定义时放置 |
-| `card_overlays/hornet/` | `res://silksong_mod/images/card_overlays/hornet/<effect>_00.png`（如 `hornet_venom_00.png`） | 两位补零序列帧 `_00`、`_01`… | 卡牌覆盖层/动态特效序列贴图（原版示例：`res://images/card_overlays/infection/infection_00.png`）；配套场景通常放 `scenes/cards/overlays/<card_entry>.tscn` |
+| `card_overlays/hornet/` | `res://silksong_mod/images/card_overlays/hornet/hornet_silk_00.png` | 两位补零序列帧 `_00`、`_01`… | 卡牌覆盖层/动态特效序列贴图（原版示例：`res://images/card_overlays/infection/infection_00.png`）；配套场景放 `res://silksong_mod/scenes/cards/overlays/hornet_silk.tscn` |
 | `vfx/characters/` | `res://silksong_mod/images/vfx/characters/hornet_slash_base.png` | 如 `hornet_slash_base.png` | 角色斩击/战斗/选人专属特效贴图（原版示例：`ironclad_slash_base.png`） |
 
 ### 4. 能量图标

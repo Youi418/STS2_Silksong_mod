@@ -7,9 +7,28 @@ namespace SilksongMod.Assets;
 public static class SilksongAssetPaths
 {
     public const string ModImageRoot = "res://silksong_mod/images";
+    public const string ModRoot = "res://silksong_mod";
     public const string CharacterId = "hornet";
     public const string CardPoolId = "hornet";
     public const string EnergyColorName = "hornet";
+
+    // ---- 大黄蜂卡牌实机接入资源 ----
+
+    /// <summary>基础卡框（598×844）：res://silksong_mod/images/packed/common_ui/card/card_frame_hornet_s.png</summary>
+    public const string HornetCardFrameTexture =
+        ModImageRoot + "/packed/common_ui/card/card_frame_hornet_s.png";
+
+    /// <summary>丝线特效层（673×866）：res://silksong_mod/images/card_overlays/hornet/hornet_silk_00.png</summary>
+    public const string HornetSilkOverlayTexture =
+        ModImageRoot + "/card_overlays/hornet/hornet_silk_00.png";
+
+    /// <summary>丝线特效层覆盖场景（挂载到卡牌 OverlayContainer）：res://silksong_mod/scenes/cards/overlays/hornet_silk.tscn</summary>
+    public const string HornetSilkOverlayScene =
+        ModRoot + "/scenes/cards/overlays/hornet_silk.tscn";
+
+    /// <summary>无染色卡框材质（保持 Photoshop 原画颜色）：res://silksong_mod/materials/cards/frames/card_frame_hornet_mat.tres</summary>
+    public const string HornetCardFrameMaterial =
+        ModRoot + "/materials/cards/frames/card_frame_hornet_mat.tres";
 
     // ---- 角色 UI 图片 ----
 
@@ -80,9 +99,9 @@ public static class SilksongAssetPaths
     /// <summary>卡牌闪光特效层（一般复用原版，仅需自定义时放置）：.../packed/card_template/card_flash.png</summary>
     public static string CardTemplateFlash => $"{ModImageRoot}/packed/card_template/card_flash.png";
 
-    /// <summary>卡牌覆盖层序列帧（effectName 如 hornet_venom，frameIndex 从 0 开始两位补零）。</summary>
-    public static string CardOverlayFrame(string effectName, int frameIndex) =>
-        $"{ModImageRoot}/card_overlays/{effectName}/{effectName}_{frameIndex:00}.png";
+    /// <summary>卡牌覆盖层序列帧：.../card_overlays/{characterId}/{characterId}_{effectName}_{frameIndex:00}.png</summary>
+    public static string CardOverlayFrame(string effectName, int frameIndex, string characterId = CharacterId) =>
+        $"{ModImageRoot}/card_overlays/{characterId}/{characterId}_{effectName}_{frameIndex:00}.png";
 
     /// <summary>能量图标 PNG 回退路径：.../packed/energy_icons/energy_hornet.png</summary>
     public static string EnergyIcon(string energyColorName = EnergyColorName) =>
