@@ -23,7 +23,9 @@ public static class SilksongModInitializer
             .Apply();
 
         var patcher = RitsuLibFramework.CreatePatcher(ModId, "CardVisualPatches");
-        patcher.RegisterPatch<CardDescriptionBackplatePatch>();
+        patcher.RegisterPatch<HornetCardRenderPatch>();
+        patcher.RegisterPatch<HornetCardPortraitPatch>();
+        patcher.RegisterPatch<HornetCardEnergyPrefixPatch>();
         patcher.PatchAll();
 
         Log.Info("[SilksongMod] 模组加载成功！");
