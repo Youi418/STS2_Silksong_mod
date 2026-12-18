@@ -1,0 +1,66 @@
+# silksong_mod 图片资源目录规范
+
+本目录对应 Godot 资源路径 `res://silksong_mod/images/`，目录层级尽量镜像原版 `res://images/`。
+文件名统一使用**小写下划线**；`<card_entry>` 为卡牌资源条目名（如 `hornet_strike`），`hornet` 为角色/卡池 ID。
+
+> 当前角色与卡池仍使用原版铁甲战士资源占位（`PlaceholderCharacterId = "ironclad"`）。
+> 等把对应图片放进本目录后，再通过 RitsuLib 的 `CharacterAssetProfile` / `CardAssetProfile`（或 `Hornet` 的 `Custom*Path` 属性）显式切换到下列路径；代码中可使用 `SilksongMod.Assets.SilksongAssetPaths` 生成路径。
+
+## 一、卡牌（Cards）
+
+### 1. 卡图（Portrait）
+
+| 放置目录（项目内） | res:// 路径 | 文件名规范 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `packed/card_portraits/hornet/` | `res://silksong_mod/images/packed/card_portraits/hornet/<card_entry>.png` | 如 `hornet_strike.png` | **推荐**：卡牌主卡图独立 PNG，供 `CardAssetProfile.PortraitPath` / `CardModel.Portrait` 使用 |
+| `packed/card_portraits/hornet/beta/` | `res://silksong_mod/images/packed/card_portraits/hornet/beta/<card_entry>.png` | 如 `hornet_strike.png` | 可选：测试版卡图（Beta art） |
+| `atlases/card_atlas.sprites/hornet/` | `res://silksong_mod/images/atlases/card_atlas.sprites/hornet/<card_entry>.tres` | 如 `hornet_strike.tres` | 可选：若改用原版图集精灵方式，替代独立 PNG |
+
+原版参考：`res://images/packed/card_portraits/ironclad/strike_ironclad.png`、`res://images/atlases/card_atlas.sprites/ironclad/strike_ironclad.tres`。
+
+### 2. 卡框 / 肖像边框 / 横幅
+
+| 放置目录（项目内） | res:// 路径 | 文件名规范 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `packed/common_ui/card/` | `res://silksong_mod/images/packed/common_ui/card/<name>.png` | 原版：`card_frame_attack_s.png`、`card_frame_skill_s.png`、`card_frame_power_s.png`、`card_frame_quest_s.png`、`card_frame_ancient_s.png`；`card_portrait_border_attack_s.png`、`..._skill_s.png`、`..._power_s.png`、`..._plaque_s.png`；`card_banner.png`、`ancient_banner.png` | 自定义卡框/肖像边框/卡名横幅的源 PNG（一般可复用原版，无需新增） |
+| `atlases/ui_atlas.sprites/card/` | `res://silksong_mod/images/atlases/ui_atlas.sprites/card/<name>.tres` | 原版：`card_frame_attack_s.tres`、`card_frame_skill_s.tres`、`card_frame_power_s.tres`、`card_portrait_border_*_s.tres`、`card_banner.tres` | 上述 UI 图集的 `.tres` 精灵版本 |
+
+原版卡框颜色**不是**按角色存贴图，而是由卡池 `CardPoolModel.CardFrameMaterialPath` 指向 `res://materials/cards/frames/card_frame_<color>_mat.tres`（如 `card_frame_red_mat.tres`）着色；若要给大黄蜂新配色，后续应在 `silksong_mod/materials/cards/frames/` 准备材质（不在 `images/` 下）。
+
+### 3. 卡牌特效层（Frame SDF / 闪光 / 覆盖层）
+
+| 放置目录（项目内） | res:// 路径 | 文件名规范 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `packed/card_template/` | `res://silksong_mod/images/packed/card_template/card_frame_sdf.exr`、`card_flash.png` | 保持原版同名 | 卡牌边框 SDF 与闪光高亮特效层；通常直接复用原版，仅在自定义时放置 |
+| `card_overlays/hornet/` | `res://silksong_mod/images/card_overlays/hornet/<effect>_00.png`（如 `hornet_venom_00.png`） | 两位补零序列帧 `_00`、`_01`… | 卡牌覆盖层/动态特效序列贴图（原版示例：`res://images/card_overlays/infection/infection_00.png`）；配套场景通常放 `scenes/cards/overlays/<card_entry>.tscn` |
+| `vfx/characters/` | `res://silksong_mod/images/vfx/characters/hornet_slash_base.png` | 如 `hornet_slash_base.png` | 角色斩击/战斗/选人专属特效贴图（原版示例：`ironclad_slash_base.png`） |
+
+### 4. 能量图标
+
+| 放置目录（项目内） | res:// 路径 | 文件名规范 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `packed/energy_icons/` | `res://silksong_mod/images/packed/energy_icons/energy_hornet.png` | `energy_<EnergyColorName>.png` | 能量图标 PNG 回退版本（对应 `EnergyColorName = "hornet"`） |
+| `atlases/ui_atlas.sprites/card/` | `res://silksong_mod/images/atlases/ui_atlas.sprites/card/energy_hornet.tres` | `energy_<EnergyColorName>.tres` | 能量图标图集精灵版本（优先于 PNG 回退） |
+| `packed/sprite_fonts/` | `res://silksong_mod/images/packed/sprite_fonts/hornet_energy_icon.png` | `<EnergyColorName>_energy_icon.png` | 卡牌描述富文本 `{能量}` 内嵌小图标 |
+
+原版 `EnergyIconHelper.GetPath` 查找顺序：先 `res://images/atlases/ui_atlas.sprites/card/energy_<color>.tres`，不存在再 `res://images/packed/energy_icons/energy_<color>.png`。模组自定义路径需在卡牌 `CardAssetProfile.EnergyIconPath` 中显式指定（`SilksongAssetPaths.EnergyIcon*`）。
+
+## 二、角色（Characters）
+
+| 用途 | 放置目录（项目内） | res:// 路径 | 文件名规范 |
+| :--- | :--- | :--- | :--- |
+| 选人界面肖像（已解锁） | `packed/character_select/` | `res://silksong_mod/images/packed/character_select/char_select_hornet.png` | `char_select_<characterId>.png` |
+| 选人界面肖像（未解锁剪影） | `packed/character_select/` | `res://silksong_mod/images/packed/character_select/char_select_hornet_locked.png` | `char_select_<characterId>_locked.png` |
+| 选人背景/大立绘（可选静态图） | `packed/character_select/` | `res://silksong_mod/images/packed/character_select/char_select_bg_hornet.png` | 自定义命名 `char_select_bg_<characterId>.png`，供自建静态背景场景引用 |
+| 顶部栏头像 | `ui/top_panel/` | `res://silksong_mod/images/ui/top_panel/character_icon_hornet.png` | `character_icon_<characterId>.png` |
+| 顶部栏头像描边 | `ui/top_panel/` | `res://silksong_mod/images/ui/top_panel/character_icon_hornet_outline.png` | `character_icon_<characterId>_outline.png` |
+| 地图标记 | `packed/map/icons/` | `res://silksong_mod/images/packed/map/icons/map_marker_hornet.png` | `map_marker_<characterId>.png` |
+| 联机猜拳手势 | `ui/hands/` | `res://silksong_mod/images/ui/hands/multiplayer_hand_hornet_{point\|rock\|paper\|scissors}.png` | `multiplayer_hand_<characterId>_<gesture>.png` |
+| 战斗能量球分层 | `ui/combat/energy_counters/hornet/` | `res://silksong_mod/images/ui/combat/energy_counters/hornet/hornet_orb_layer_1.png` … `_5.png` | `<characterId>_orb_layer_<1..5>.png` |
+
+> **选人背景/立绘说明**：原版并不在 `images/` 放选人背景大图，而是使用场景 `res://scenes/screens/char_select/char_select_bg_<id>.tscn` 挂载 Spine 资源（`res://animations/character_select/<id>/characterselect_<id>.{atlas,png,skel}` 与 `_skel_data.tres`）。若后续要做 Spine 立绘，需另建 `animations/` 与 `scenes/` 目录；若先用静态 PNG，可使用上面的 `char_select_bg_hornet.png` 并自建 `.tscn` 引用。
+
+## 三、与原版路径的对应关系
+
+原版使用的是 `res://images/...`；本模组统一加前缀 `res://silksong_mod/` 避免污染/覆盖本体资源。
+RitsuLib 0.114.0 不会自动为模组模型推断 `res://silksong_mod/...` 路径，需要在 `CharacterAssetProfile` / `Custom*Path` 与 `CardAssetProfile` 中显式填入对应路径；辅助方法见 `Assets/SilksongAssetPaths.cs`。
