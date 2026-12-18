@@ -2,10 +2,10 @@ using System.Collections.Generic;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Characters;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Nodes.Vfx;
+using SilksongMod.Cards;
 using SilksongMod.Pools;
 using STS2RitsuLib.Scaffolding.Characters;
 
@@ -51,22 +51,22 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     public override string CharacterTransitionSfx => "event:/sfx/ui/wipe_ironclad";
 
     /// <summary>
-    /// 占位初始牌组：复用原版铁甲战士的基础牌组（5 打击 + 4 防御 + 1 重击）。
+    /// 初始牌组：独立的大黄蜂基础牌（5 丝针击 + 4 丝线格挡 + 1 穿丝重击）。
     /// </summary>
     protected override IEnumerable<CardModel> LocalStartingDeck
     {
         get
         {
-            yield return ModelDb.Card<StrikeIronclad>();
-            yield return ModelDb.Card<StrikeIronclad>();
-            yield return ModelDb.Card<StrikeIronclad>();
-            yield return ModelDb.Card<StrikeIronclad>();
-            yield return ModelDb.Card<StrikeIronclad>();
-            yield return ModelDb.Card<DefendIronclad>();
-            yield return ModelDb.Card<DefendIronclad>();
-            yield return ModelDb.Card<DefendIronclad>();
-            yield return ModelDb.Card<DefendIronclad>();
-            yield return ModelDb.Card<Bash>();
+            yield return ModelDb.Card<HornetStrike>();
+            yield return ModelDb.Card<HornetStrike>();
+            yield return ModelDb.Card<HornetStrike>();
+            yield return ModelDb.Card<HornetStrike>();
+            yield return ModelDb.Card<HornetStrike>();
+            yield return ModelDb.Card<HornetDefend>();
+            yield return ModelDb.Card<HornetDefend>();
+            yield return ModelDb.Card<HornetDefend>();
+            yield return ModelDb.Card<HornetDefend>();
+            yield return ModelDb.Card<HornetBash>();
         }
     }
 

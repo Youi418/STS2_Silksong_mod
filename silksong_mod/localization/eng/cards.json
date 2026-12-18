@@ -1,0 +1,16 @@
+{
+  "SILKSONG_MOD_CARD_HORNET_STRIKE.title": "Hornet Strike",
+  "SILKSONG_MOD_CARD_HORNET_STRIKE.description": "Deal {Damage:diff()} damage.",
+  "SILKSONG_MOD_CARD_HORNET_DEFEND.title": "Hornet Defend",
+  "SILKSONG_MOD_CARD_HORNET_DEFEND.description": "Gain {Block:diff()} [gold]Block[/gold].",
+  "SILKSONG_MOD_CARD_HORNET_BASH.title": "Hornet Bash",
+  "SILKSONG_MOD_CARD_HORNET_BASH.description": "Deal {Damage:diff()} damage.\nApply {VulnerablePower:diff()} [gold]Vulnerable[/gold].",
+  "SILKSONG_MOD_CARD_HORNET_STING.title": "Hornet Sting",
+  "SILKSONG_MOD_CARD_HORNET_STING.description": "Deal {Damage:diff()} damage.",
+  "SILKSONG_MOD_CARD_HORNET_WEAVE.title": "Hornet Weave",
+  "SILKSONG_MOD_CARD_HORNET_WEAVE.description": "Gain {Block:diff()} [gold]Block[/gold].",
+  "SILKSONG_MOD_CARD_HORNET_FOCUS.title": "Hornet Focus",
+  "SILKSONG_MOD_CARD_HORNET_FOCUS.description": "Gain {StrengthPower:diff()} [gold]Strength[/gold].",
+  "SILKSONG_MOD_CARD_HORNET_LANCE.title": "Hornet Lance",
+  "SILKSONG_MOD_CARD_HORNET_LANCE.description": "Deal {Damage:diff()} damage."
+}

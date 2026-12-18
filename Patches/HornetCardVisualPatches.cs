@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Helpers;
@@ -12,13 +11,14 @@ using STS2RitsuLib.Patching.Models;
 namespace SilksongMod.Patches;
 
 /// <summary>
-/// 按卡池统一判定大黄蜂卡牌并应用专属视觉效果（战斗、手牌、百科、选牌界面等所有 NCard 渲染入口）。
+/// 按独立卡池判定大黄蜂卡牌并应用专属视觉效果（战斗、手牌、百科、选牌界面等所有 NCard 渲染入口）。
+/// 只匹配大黄蜂自己的卡池/卡牌，不匹配铁甲战士或其他原版角色。
 /// </summary>
 internal static class HornetCardVisuals
 {
     private const string SilkOverlayNodeName = "HornetSilkOverlay";
     private const string EnergyIconScaledMeta = "silksong_mod_hornet_energy_icon_scaled";
-    private const float EnergyIconScaleFactor = 2f;
+    private const float EnergyIconScaleFactor = 1.6f;
     private static readonly Vector2 FallbackEnergyIconSize = new(64f, 64f);
 
     private static Texture2D? _frameTexture;
@@ -34,21 +34,12 @@ internal static class HornetCardVisuals
             return false;
         }
 
-        // 真正的独立大黄蜂卡牌（Pool 直接指向 HornetCardPool）。
         if (card.Pool is HornetCardPool)
         {
             return true;
         }
 
-        // 或能量色为 hornet 的自定义卡牌。
-        if (string.Equals(card.Pool.EnergyColorName, SilksongAssetPaths.EnergyColorName, StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        // 占位阶段 HornetCardPool 复用原版铁甲战士卡牌 ID，Canonical/百科卡牌的 Pool 会优先解析到 IroncladCardPool，
-        // 因此用卡池成员身份兜底判断，确保无 Owner 的百科/选牌界面同样生效。
-        return ModelDb.CardPool<HornetCardPool>().AllCardIds.Contains(card.Id);
+        return string.Equals(card.Pool.EnergyColorName, SilksongAssetPaths.EnergyColorName, StringComparison.OrdinalIgnoreCase);
     }
 
     public static void Apply(NCard cardNode)
@@ -204,7 +195,7 @@ internal static class HornetCardVisuals
 }
 
 /// <summary>
-/// 在 NCard 加载/切换模型后，按卡池为大黄蜂卡牌应用卡框、丝线特效层、高分辨率能量图标与 2 倍缩放。
+/// 在 NCard 加载/切换模型后，为大黄蜂卡牌应用卡框、丝线特效层、高分辨率能量图标与 1.6 倍缩放。
 /// </summary>
 public sealed class HornetCardRenderPatch : IPatchMethod
 {
@@ -212,7 +203,7 @@ public sealed class HornetCardRenderPatch : IPatchMethod
 
     public static bool IsCritical => false;
 
-    public static string Description => "Apply pool-based Hornet card frame, silk overlay, and scaled energy icon visuals";
+    public static string Description => "Apply Hornet-only card frame, silk overlay, and 1.6x scaled energy icon visuals";
 
     public static ModPatchTarget[] GetTargets()
     {
@@ -235,7 +226,7 @@ public sealed class HornetCardRenderPatch : IPatchMethod
 
 /// <summary>
 /// NCard.UpdateVisuals() 每次刷新画面都会调用 UpdatePortrait() 把卡框纹理重置回原版，
-/// 这里在其后再次套用大黄蜂卡框与无染色材质，保证手牌状态变化、预览等场景下不闪回战士卡框。
+/// 这里在其后再次套用大黄蜂卡框与无染色材质，保证手牌状态变化、预览等场景下不闪回默认卡框。
 /// </summary>
 public sealed class HornetCardPortraitPatch : IPatchMethod
 {
@@ -265,30 +256,31 @@ public sealed class HornetCardPortraitPatch : IPatchMethod
 }
 
 /// <summary>
-/// 让大黄蜂卡牌（含 Canonical/百科卡牌）的描述能量符号前缀统一为 "hornet"，
-/// 再由 RitsuLib 的富文本能量图标映射替换为模组内的 hornet_energy_icon.png。
+/// 把能量色 "hornet" 的原版路径解析绑定到模组内的
+/// res://silksong_mod/images/packed/energy_icons/energy_hornet.png，
+/// 修复原版按 res://images/... 查找缺失资源导致的预加载失败与能量图标串台。
 /// </summary>
-public sealed class HornetCardEnergyPrefixPatch : IPatchMethod
+public sealed class HornetEnergyIconPathPatch : IPatchMethod
 {
-    public static string PatchId => "energy_icon_helper_hornet_prefix";
+    public static string PatchId => "energy_icon_helper_hornet_path";
 
     public static bool IsCritical => false;
 
-    public static string Description => "Use hornet energy prefix for Hornet pool cards including compendium";
+    public static string Description => "Resolve hornet energy icon path to silksong_mod/images/packed/energy_icons/energy_hornet.png";
 
     public static ModPatchTarget[] GetTargets()
     {
         return
         [
-            new ModPatchTarget(typeof(EnergyIconHelper), "GetPrefix", [typeof(AbstractModel)], ignoreIfMissing: true)
+            new ModPatchTarget(typeof(EnergyIconHelper), "GetPath", [typeof(string)], ignoreIfMissing: true)
         ];
     }
 
-    public static void Postfix(AbstractModel __0, ref string __result)
+    public static void Postfix(string __0, ref string __result)
     {
-        if (__0 is CardModel card && HornetCardVisuals.IsHornetCard(card))
+        if (string.Equals(__0, SilksongAssetPaths.EnergyColorName, StringComparison.OrdinalIgnoreCase))
         {
-            __result = SilksongAssetPaths.EnergyColorName;
+            __result = SilksongAssetPaths.EnergyIcon();
         }
     }
 }

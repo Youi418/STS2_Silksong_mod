@@ -1,14 +1,14 @@
-using System.Linq;
+using System;
 using Godot;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.CardPools;
 using SilksongMod.Assets;
 using STS2RitsuLib.Scaffolding.Content.Patches;
 
 namespace SilksongMod.Pools;
 
 /// <summary>
-/// 大黄蜂专属卡池占位：暂未制作正式卡牌，先复用原版铁甲战士卡池内容，同时接入大黄蜂的能量图标与卡框材质。
+/// 大黄蜂专属卡池：只包含独立的大黄蜂卡牌（由内容包注册后自动并入本卡池），
+/// 与铁甲战士及其他原版角色完全隔离。
 /// </summary>
 public sealed class HornetCardPool : CardPoolModel, IModTextEnergyIconPool, IModCardPoolFrameMaterial
 {
@@ -45,6 +45,8 @@ public sealed class HornetCardPool : CardPoolModel, IModTextEnergyIconPool, IMod
 
     protected override CardModel[] GenerateAllCards()
     {
-        return ModelDb.CardPool<IroncladCardPool>().AllCards.ToArray();
+        // 大黄蜂自定义卡牌通过 RitsuLib 的 .Card<HornetCardPool, TCard>() 注册，
+        // 自动并入 CardPoolModel.AllCards 的模组卡牌拼接流程，这里无需重复返回，避免重复项。
+        return Array.Empty<CardModel>();
     }
 }
