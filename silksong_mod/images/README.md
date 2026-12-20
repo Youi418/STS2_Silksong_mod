@@ -3,8 +3,8 @@
 本目录对应 Godot 资源路径 `res://silksong_mod/images/`，目录层级尽量镜像原版 `res://images/`。
 文件名统一使用**小写下划线**；`<card_entry>` 为卡牌资源条目名（如 `hornet_strike`），`hornet` 为角色/卡池 ID。
 
-> 角色选人背景、选人缩略图（已解锁）与地图标记已通过 `Hornet` 的 `CustomCharacterSelectBgPath` / `CustomCharacterSelectIconPath` / `CustomMapMarkerPath` 接入本目录图片。
-> 顶部栏头像、头像描边、未解锁缩略图等其他图片暂未制作，继续沿用原版铁甲战士占位（`PlaceholderCharacterId = "ironclad"`）；放入对应图片后再通过 `Custom*Path` 属性接入。其余资源（战斗视觉、卡牌等）同样通过 RitsuLib 的 `CharacterAssetProfile` / `CardAssetProfile`（或 `Hornet` 的 `Custom*Path` 属性）显式切换；代码中可使用 `SilksongMod.Assets.SilksongAssetPaths` 生成路径。
+> 大黄蜂默认直接解锁（`RequiresEpochAndTimeline = false`，不注册 `RequireEpoch` 门控），选人背景、选人缩略图与地图标记已通过 `Hornet` 的 `CustomCharacterSelectBgPath` / `CustomCharacterSelectIconPath` / `CustomMapMarkerPath` 接入本目录图片；未解锁缩略图直接复用已解锁缩略图（不单独制作 `_locked` 图片）。
+> 顶部栏头像、头像描边等其他图片暂未制作，继续沿用原版铁甲战士占位（`PlaceholderCharacterId = "ironclad"`）；放入对应图片后再通过 `Custom*Path` 属性接入。其余资源（战斗视觉、卡牌等）同样通过 RitsuLib 的 `CharacterAssetProfile` / `CardAssetProfile`（或 `Hornet` 的 `Custom*Path` 属性）显式切换；代码中可使用 `SilksongMod.Assets.SilksongAssetPaths` 生成路径。
 
 ## 一、卡牌（Cards）
 

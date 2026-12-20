@@ -23,6 +23,12 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     /// </summary>
     public override string PlaceholderCharacterId => "ironclad";
 
+    /// <summary>
+    /// 大黄蜂随模组默认直接解锁，不参与原版 *_EPOCH / 时间线解锁进度体系；
+    /// 不重写 UnlocksAfterRunAsType（默认 null），也不注册任何 RequireEpoch 门控。
+    /// </summary>
+    public override bool RequiresEpochAndTimeline => false;
+
     public override CharacterGender Gender => CharacterGender.Feminine;
 
     public override Color NameColor => new Color("C94C3B");
@@ -58,6 +64,11 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
 
     /// <summary>选人界面底部缩略图（已解锁）。</summary>
     public override string? CustomCharacterSelectIconPath => SilksongAssetPaths.CharacterSelectIcon();
+
+    /// <summary>
+    /// 大黄蜂默认解锁且未制作未解锁缩略图，这里直接复用已解锁缩略图，避免异常情况下露出铁甲战士占位图。
+    /// </summary>
+    public override string? CustomCharacterSelectLockedIconPath => SilksongAssetPaths.CharacterSelectIcon();
 
     /// <summary>地图上的角色标记。</summary>
     public override string? CustomMapMarkerPath => SilksongAssetPaths.MapMarker();
