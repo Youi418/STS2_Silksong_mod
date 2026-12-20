@@ -70,8 +70,28 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     /// </summary>
     public override string? CustomCharacterSelectLockedIconPath => SilksongAssetPaths.CharacterSelectIcon();
 
+    /// <summary>顶部状态栏/通用角色小头像贴图；缺图时回退铁甲战士占位。</summary>
+    public override string? CustomIconTexturePath =>
+        ExistsOrPlaceholder(SilksongAssetPaths.CharacterIcon(), base.CustomIconTexturePath);
+
+    /// <summary>顶部状态栏实际使用的角色图标控件；缺图时回退铁甲战士占位。</summary>
+    public override string? CustomIconPath =>
+        ExistsOrPlaceholder(SilksongAssetPaths.CharacterIcon(), base.CustomIconPath);
+
+    /// <summary>顶部状态栏/通用角色小头像描边贴图；缺图时回退铁甲战士占位，补图导入后自动生效。</summary>
+    public override string? CustomIconOutlineTexturePath =>
+        ExistsOrPlaceholder(SilksongAssetPaths.CharacterIconOutline(), base.CustomIconOutlineTexturePath);
+
     /// <summary>地图上的角色标记。</summary>
     public override string? CustomMapMarkerPath => SilksongAssetPaths.MapMarker();
+
+    /// <summary>
+    /// 模组自有图片已导入且存在时使用新路径，否则沿用 placeholder（铁甲战士）的原版路径，避免缺图报错。
+    /// </summary>
+    private static string? ExistsOrPlaceholder(string modPath, string? placeholderPath)
+    {
+        return ResourceLoader.Exists(modPath) ? modPath : placeholderPath;
+    }
 
     /// <summary>
     /// 初始牌组：独立的大黄蜂基础牌（5 丝针击 + 4 丝线格挡 + 1 穿丝重击）。
