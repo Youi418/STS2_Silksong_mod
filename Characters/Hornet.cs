@@ -54,40 +54,13 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     /// <summary>
     /// 选人界面背景大立绘：RitsuLib 0.6.24 支持直接传 Texture2D，会自动铺满选人背景容器。
     /// </summary>
-    public override string? CustomCharacterSelectBgPath =>
-        ExistsOrPlaceholder(SilksongAssetPaths.CharacterSelectBackground(), base.CustomCharacterSelectBgPath);
+    public override string? CustomCharacterSelectBgPath => SilksongAssetPaths.CharacterSelectBackground();
 
     /// <summary>选人界面底部缩略图（已解锁）。</summary>
-    public override string? CustomCharacterSelectIconPath =>
-        ExistsOrPlaceholder(SilksongAssetPaths.CharacterSelectIcon(), base.CustomCharacterSelectIconPath);
+    public override string? CustomCharacterSelectIconPath => SilksongAssetPaths.CharacterSelectIcon();
 
-    /// <summary>选人界面底部缩略图（未解锁）；未放入图片时回退铁甲战士占位。</summary>
-    public override string? CustomCharacterSelectLockedIconPath =>
-        ExistsOrPlaceholder(SilksongAssetPaths.CharacterSelectLockedIcon(), base.CustomCharacterSelectLockedIconPath);
-
-    /// <summary>顶部状态栏/通用角色小头像贴图。</summary>
-    public override string? CustomIconTexturePath =>
-        ExistsOrPlaceholder(SilksongAssetPaths.CharacterIcon(), base.CustomIconTexturePath);
-
-    /// <summary>顶部状态栏/通用角色小头像描边贴图；未放入图片时回退铁甲战士占位。</summary>
-    public override string? CustomIconOutlineTexturePath =>
-        ExistsOrPlaceholder(SilksongAssetPaths.CharacterIconOutline(), base.CustomIconOutlineTexturePath);
-
-    /// <summary>顶部状态栏实际使用的角色图标控件（PNG 会被 RitsuLib 自动包装为 TextureRect）。</summary>
-    public override string? CustomIconPath =>
-        ExistsOrPlaceholder(SilksongAssetPaths.CharacterIcon(), base.CustomIconPath);
-
-    /// <summary>地图上的角色标记；未放入图片时回退铁甲战士占位。</summary>
-    public override string? CustomMapMarkerPath =>
-        ExistsOrPlaceholder(SilksongAssetPaths.MapMarker(), base.CustomMapMarkerPath);
-
-    /// <summary>
-    /// 模组自有图片已导入且存在时使用新路径，否则沿用 placeholder（铁甲战士）的原版路径，避免缺图报错。
-    /// </summary>
-    private static string? ExistsOrPlaceholder(string modPath, string? placeholderPath)
-    {
-        return ResourceLoader.Exists(modPath) ? modPath : placeholderPath;
-    }
+    /// <summary>地图上的角色标记。</summary>
+    public override string? CustomMapMarkerPath => SilksongAssetPaths.MapMarker();
 
     /// <summary>
     /// 初始牌组：独立的大黄蜂基础牌（5 丝针击 + 4 丝线格挡 + 1 穿丝重击）。
