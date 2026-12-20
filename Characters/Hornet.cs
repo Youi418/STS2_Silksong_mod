@@ -14,7 +14,7 @@ namespace SilksongMod.Characters;
 
 /// <summary>
 /// 最小可运行角色：大黄蜂（Hornet）。
-/// 视觉、界面与音效资源暂通过 PlaceholderCharacterId 复用原版铁甲战士，后续可逐步替换为专属资源。
+/// 视觉、界面与其余音效资源暂通过 PlaceholderCharacterId 复用原版铁甲战士，选人界面专属音效/BGM 由独立双轨音频控制器播放。
 /// </summary>
 public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPool, HornetPotionPool>
 {
@@ -53,7 +53,11 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
 
     public override Color RemoteTargetingLineOutline => new Color("801212FF");
 
-    public override string CharacterSelectSfx => ModelDb.Character<Ironclad>().CharacterSelectSfx;
+    /// <summary>
+    /// 使用模组内部标记替代铁甲战士的 FMOD 选中音效；
+    /// SfxCmd.Play 补丁会拦截该标记并播放 silksong_mod/audio/sfx/hornet_select.ogg。
+    /// </summary>
+    public override string CharacterSelectSfx => SilksongAssetPaths.HornetSelectSfxSentinel;
 
     public override string CharacterTransitionSfx => "event:/sfx/ui/wipe_ironclad";
 

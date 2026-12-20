@@ -122,4 +122,25 @@ public static class SilksongAssetPaths
     /// <summary>卡牌描述富文本内嵌能量小图标：.../packed/sprite_fonts/hornet_energy_icon.png</summary>
     public static string EnergySpriteFontIcon(string energyColorName = EnergyColorName) =>
         $"{ModImageRoot}/packed/sprite_fonts/{energyColorName}_energy_icon.png";
+
+    // ---- 大黄蜂选人音频 ----
+
+    /// <summary>
+    /// 选人界面大黄蜂专属音效（Godot AudioStreamPlayer 直接播放）：
+    /// res://silksong_mod/audio/sfx/hornet_select.ogg
+    /// </summary>
+    public static string HornetSelectSfxAudio => $"{ModRoot}/audio/sfx/hornet_select.ogg";
+
+    /// <summary>
+    /// 选人界面大黄蜂专属循环背景音乐（Godot AudioStreamPlayer 直接播放）：
+    /// res://silksong_mod/audio/bgm/hornet_select_bgm.ogg
+    /// </summary>
+    public static string HornetSelectBgmAudio => $"{ModRoot}/audio/bgm/hornet_select_bgm.ogg";
+
+    /// <summary>
+    /// 大黄蜂 CharacterSelectSfx 使用的内部标记路径（并非真实 FMOD 事件）。
+    /// SfxCmd.Play 补丁会拦截该标记并改用独立 AudioStreamPlayer 播放 hornet_select.ogg，
+    /// 避免借用铁甲战士音效，也避免影响其他原版角色。
+    /// </summary>
+    public const string HornetSelectSfxSentinel = "silksong_mod/audio/hornet_select_sfx";
 }

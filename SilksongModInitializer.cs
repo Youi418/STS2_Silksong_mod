@@ -38,6 +38,13 @@ public static class SilksongModInitializer
         patcher.RegisterPatch<HornetEnergyIconPathPatch>();
         patcher.PatchAll();
 
+        var audioPatcher = RitsuLibFramework.CreatePatcher(ModId, "HornetSelectAudioPatches");
+        audioPatcher.RegisterPatch<HornetCharacterSelectAudioPatch>();
+        audioPatcher.RegisterPatch<HornetCharacterSelectClosedPatch>();
+        audioPatcher.RegisterPatch<HornetCharacterSelectBeginRunPatch>();
+        audioPatcher.RegisterPatch<HornetSelectSfxInterceptPatch>();
+        audioPatcher.PatchAll();
+
         Log.Info("[SilksongMod] 模组加载成功！");
     }
 }
