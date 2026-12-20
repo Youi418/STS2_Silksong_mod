@@ -3,8 +3,8 @@
 本目录对应 Godot 资源路径 `res://silksong_mod/images/`，目录层级尽量镜像原版 `res://images/`。
 文件名统一使用**小写下划线**；`<card_entry>` 为卡牌资源条目名（如 `hornet_strike`），`hornet` 为角色/卡池 ID。
 
-> 当前角色与卡池仍使用原版铁甲战士资源占位（`PlaceholderCharacterId = "ironclad"`）。
-> 等把对应图片放进本目录后，再通过 RitsuLib 的 `CharacterAssetProfile` / `CardAssetProfile`（或 `Hornet` 的 `Custom*Path` 属性）显式切换到下列路径；代码中可使用 `SilksongMod.Assets.SilksongAssetPaths` 生成路径。
+> 角色选人背景、选人缩略图、顶部栏头像与地图标记已通过 `Hornet` 的 `Custom*Path` 属性接入本目录图片；未放入的自定义图片（如 `_locked`、描边、地图标记）会自动回退原版铁甲战士占位（`PlaceholderCharacterId = "ironclad"`）。
+> 其余资源（战斗视觉、卡牌等）放入对应图片后，同样通过 RitsuLib 的 `CharacterAssetProfile` / `CardAssetProfile`（或 `Hornet` 的 `Custom*Path` 属性）显式切换；代码中可使用 `SilksongMod.Assets.SilksongAssetPaths` 生成路径。
 
 ## 一、卡牌（Cards）
 
@@ -51,14 +51,14 @@
 | :--- | :--- | :--- | :--- |
 | 选人界面肖像（已解锁） | `packed/character_select/` | `res://silksong_mod/images/packed/character_select/char_select_hornet.png` | `char_select_<characterId>.png` |
 | 选人界面肖像（未解锁剪影） | `packed/character_select/` | `res://silksong_mod/images/packed/character_select/char_select_hornet_locked.png` | `char_select_<characterId>_locked.png` |
-| 选人背景/大立绘（可选静态图） | `packed/character_select/` | `res://silksong_mod/images/packed/character_select/char_select_bg_hornet.png` | 自定义命名 `char_select_bg_<characterId>.png`，供自建静态背景场景引用 |
+| 选人背景/大立绘（静态图） | `packed/character_select/` | `res://silksong_mod/images/packed/character_select/char_select_bg_hornet.png` | 自定义命名 `char_select_bg_<characterId>.png`，直接作为 `CustomCharacterSelectBgPath` 的 `Texture2D` 路径使用（建议 2560×1200） |
 | 顶部栏头像 | `ui/top_panel/` | `res://silksong_mod/images/ui/top_panel/character_icon_hornet.png` | `character_icon_<characterId>.png` |
 | 顶部栏头像描边 | `ui/top_panel/` | `res://silksong_mod/images/ui/top_panel/character_icon_hornet_outline.png` | `character_icon_<characterId>_outline.png` |
 | 地图标记 | `packed/map/icons/` | `res://silksong_mod/images/packed/map/icons/map_marker_hornet.png` | `map_marker_<characterId>.png` |
 | 联机猜拳手势 | `ui/hands/` | `res://silksong_mod/images/ui/hands/multiplayer_hand_hornet_{point\|rock\|paper\|scissors}.png` | `multiplayer_hand_<characterId>_<gesture>.png` |
 | 战斗能量球分层 | `ui/combat/energy_counters/hornet/` | `res://silksong_mod/images/ui/combat/energy_counters/hornet/hornet_orb_layer_1.png` … `_5.png` | `<characterId>_orb_layer_<1..5>.png` |
 
-> **选人背景/立绘说明**：原版并不在 `images/` 放选人背景大图，而是使用场景 `res://scenes/screens/char_select/char_select_bg_<id>.tscn` 挂载 Spine 资源（`res://animations/character_select/<id>/characterselect_<id>.{atlas,png,skel}` 与 `_skel_data.tres`）。若后续要做 Spine 立绘，需另建 `animations/` 与 `scenes/` 目录；若先用静态 PNG，可使用上面的 `char_select_bg_hornet.png` 并自建 `.tscn` 引用。
+> **选人背景/立绘说明**：原版并不在 `images/` 放选人背景大图，而是使用场景 `res://scenes/screens/char_select/char_select_bg_<id>.tscn` 挂载 Spine 资源（`res://animations/character_select/<id>/characterselect_<id>.{atlas,png,skel}` 与 `_skel_data.tres`）。**RitsuLib 0.6.24 已支持在 `CustomCharacterSelectBgPath` 中直接指定 PNG（`Texture2D`）**：`CharacterSelectBackgroundRuntimeFactoryPatch` 会把贴图包装成铺满父容器的 `TextureRect`（`IgnoreSize` + `KeepAspectCovered`），因此静态立绘无需再自建 `.tscn` 背景场景，直接放 `char_select_bg_<id>.png` 即可；若后续要改为 Spine 动画立绘，再另建 `animations/` 与 `scenes/` 目录。
 
 ## 三、与原版路径的对应关系
 
