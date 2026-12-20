@@ -140,6 +140,28 @@ internal partial class HornetSelectAudioController : Node
     private const float MinLinearGain = 0.0001f;
     private const float SilentDb = -80f;
 
+    /// <summary>
+    /// 游戏默认滑条值（master / sfx / bgm 默认均为 0.5）。
+    /// 为了让默认设置下输出基准 0 dB 左右响度，将 0.5 归一化为 1.0 倍增益，
+    /// 不再沿用原版 FMOD 的 master² × channel² 双重平方衰减（默认仅 0.0625，约 -24 dB）。
+    /// </summary>
+    private const float DefaultSliderValue = 0.5f;
+
+    /// <summary>音效基准增益（dB）。素材真峰值约 -0.9 dBFS，0 dB 基准可避免削波。</summary>
+    private const float SfxGainDb = 0f;
+
+    /// <summary>
+    /// BGM 基准增益（dB）。素材本身较安静（综合响度约 -31.2 LUFS，真峰值约 -16.5 dBFS），
+    /// 提升 +12 dB 后约 -19 LUFS，接近原版菜单音乐可听响度且仍有约 4.5 dB 峰值余量。
+    /// </summary>
+    private const float BgmGainDb = 12f;
+
+    /// <summary>音效线性增益上限（约 0 dBFS，配合素材 -0.9 dBFS 峰值防止滑条拉满时削波）。</summary>
+    private const float SfxMaxLinearGain = 1.0f;
+
+    /// <summary>BGM 线性增益上限（+15.56 dB；+12 dB 基准下素材真峰值约 -0.9 dBFS，留出余量）。</summary>
+    private const float BgmMaxLinearGain = 6.0f;
+
     private AudioStreamPlayer? _sfxPlayer;
     private AudioStreamPlayer? _bgmPlayer;
     private AudioStream? _sfxStream;
@@ -224,6 +246,7 @@ internal partial class HornetSelectAudioController : Node
         _sfxPlayer.Stop();
         _sfxPlayer.Stream = _sfxStream;
         UpdateVolumes();
+        LogVolumeSnapshot("SFX(hornet_select.ogg)", isBgm: false, fade: 1f);
         _sfxPlayer.Play();
         SetProcess(true);
     }
@@ -261,6 +284,8 @@ internal partial class HornetSelectAudioController : Node
         _bgmPlayer.Stream = _bgmStream;
         _bgmPlayer.VolumeDb = SilentDb;
         _bgmPlayer.Play();
+        UpdateVolumes();
+        LogVolumeSnapshot("BGM(hornet_select_bgm.ogg)", isBgm: true, fade: 1f);
         SetProcess(true);
     }
 
@@ -348,7 +373,9 @@ internal partial class HornetSelectAudioController : Node
 
     /// <summary>
     /// 同步游戏设置中的主音量 / SFX 音量 / BGM 音量。
-    /// 原版 NAudioManager 把滑条值平方后写入 FMOD 总线（master^2 * channel^2），这里保持相同增益曲线。
+    /// 原版 FMOD 对 master/channel 各平方一次且默认滑条仅 0.5，直接照搬会得到 0.0625（-24 dB），
+    /// 导致独立 AudioStreamPlayer 播放的正常素材极小声；
+    /// 这里改为把默认 0.5 归一化为 1.0 倍增益，再叠加各轨基准 dB（SfxGainDb / BgmGainDb）与防削波上限。
     /// </summary>
     private void UpdateVolumes()
     {
@@ -356,19 +383,48 @@ internal partial class HornetSelectAudioController : Node
         float sfx = ReadSetting(static s => s.VolumeSfx);
         float bgm = ReadSetting(static s => s.VolumeBgm);
 
-        double masterGain = (double)master * master;
-
         if (_sfxPlayer != null)
         {
-            float sfxGain = (float)(masterGain * sfx * sfx);
-            _sfxPlayer.VolumeDb = ToDb(sfxGain);
+            _sfxPlayer.VolumeDb = ToDb(ComputeSfxLinearGain(master, sfx));
         }
 
         if (_bgmPlayer != null)
         {
-            float bgmGain = (float)(masterGain * bgm * bgm) * _bgmFade;
-            _bgmPlayer.VolumeDb = ToDb(bgmGain);
+            _bgmPlayer.VolumeDb = ToDb(ComputeBgmLinearGain(master, bgm) * _bgmFade);
         }
+    }
+
+    /// <summary>把 0~1 滑条值按 0.5=1.0 倍归一化（0=静音，1.0 最大相当于 2 倍），避免默认音量被过度衰减。</summary>
+    private static float NormalizeSlider(float value)
+    {
+        return Mathf.Clamp(value / DefaultSliderValue, 0f, 2f);
+    }
+
+    /// <summary>音效轨道最终线性增益（含基准 SfxGainDb 与防削波上限）。</summary>
+    private static float ComputeSfxLinearGain(float master, float sfx)
+    {
+        float gain = NormalizeSlider(master) * NormalizeSlider(sfx) * Mathf.DbToLinear(SfxGainDb);
+        return Mathf.Min(gain, SfxMaxLinearGain);
+    }
+
+    /// <summary>BGM 轨道最终线性增益（含基准 BgmGainDb 与防削波上限，不含淡入淡出系数）。</summary>
+    private static float ComputeBgmLinearGain(float master, float bgm)
+    {
+        float gain = NormalizeSlider(master) * NormalizeSlider(bgm) * Mathf.DbToLinear(BgmGainDb);
+        return Mathf.Min(gain, BgmMaxLinearGain);
+    }
+
+    /// <summary>播放时向 godot.log 输出一行音量核对日志（读取到的游戏设置值与最终 VolumeDb）。</summary>
+    private void LogVolumeSnapshot(string label, bool isBgm, float fade)
+    {
+        float master = ReadSetting(static s => s.VolumeMaster);
+        float sfx = ReadSetting(static s => s.VolumeSfx);
+        float bgm = ReadSetting(static s => s.VolumeBgm);
+        float linearGain = isBgm
+            ? ComputeBgmLinearGain(master, bgm) * Mathf.Clamp(fade, 0f, 1f)
+            : ComputeSfxLinearGain(master, sfx);
+        float baseGainDb = isBgm ? BgmGainDb : SfxGainDb;
+        Log.Info($"[SilksongMod] {label} 音量: settings(master={master:F2}, sfx={sfx:F2}, bgm={bgm:F2}) baseGain={baseGainDb:+0.0;-0.0;0.0}dB linearGain={linearGain:F4} -> VolumeDb={ToDb(linearGain):F2}dB");
     }
 
     private static float ReadSetting(Func<SettingsSave, float> selector)
