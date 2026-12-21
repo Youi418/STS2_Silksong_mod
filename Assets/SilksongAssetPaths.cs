@@ -93,6 +93,41 @@ public static class SilksongAssetPaths
     public static string HornetCreatureIdleFrame(int frameIndex, string characterId = CharacterId) =>
         $"{ModImageRoot}/creature_visuals/{characterId}/idle/{characterId}_idle_{frameIndex:00}.png";
 
+    /// <summary>
+    /// 大黄蜂商店（商人房间）坐姿拉琴循环序列帧（索引 0..10，共 11 帧唯一贴图，12 fps，源自
+    /// Hunter/body_sit/NeedolinSit Play）：
+    /// res://silksong_mod/images/merchant/hornet_merchant_00.png … _10.png
+    /// </summary>
+    public static string HornetMerchantIdleFrame(int frameIndex, string characterId = CharacterId) =>
+        $"{ModImageRoot}/merchant/{characterId}_merchant_{frameIndex:00}.png";
+
+    /// <summary>大黄蜂商店角色场景（非 Spine 序列帧，根节点 Node2D，AnimatedSprite2D 动画 relaxed_loop）：
+    /// res://silksong_mod/scenes/merchant/characters/hornet_merchant.tscn</summary>
+    public const string HornetMerchantScene =
+        ModRoot + "/scenes/merchant/characters/hornet_merchant.tscn";
+
+    /// <summary>
+    /// 大黄蜂火堆休息处坐姿张望循环序列帧（索引 0..08，共 9 张唯一贴图；源自 Hunter/body_sit/SitLook 2 原版 82 帧 12 fps，
+    /// 场景 SpriteFrames 以 24 个帧条目合并连续重复帧并复用这些贴图）：
+    /// res://silksong_mod/images/rest_site/hornet_rest_site_00.png … _08.png
+    /// </summary>
+    public static string HornetRestSiteIdleFrame(int frameIndex = 0, string characterId = CharacterId) =>
+        $"{ModImageRoot}/rest_site/{characterId}_rest_site_{frameIndex:00}.png";
+
+    /// <summary>大黄蜂火堆休息处角色场景（非 Spine 序列帧，根节点 Node2D 交给 RitsuLib 转为 NRestSiteCharacter）：
+    /// res://silksong_mod/scenes/rest_site/characters/hornet_rest_site.tscn</summary>
+    public const string HornetRestSiteScene =
+        ModRoot + "/scenes/rest_site/characters/hornet_rest_site.tscn";
+
+    /// <summary>
+    /// 大黄蜂火堆休息处长椅贴图（经典铁艺雕花长椅，183×90 透明底，源自《丝之歌》解包 Texture2D/town_bench.png，
+    /// 已登记于 D:\silksong_dump\_benches\ 候选库）：
+    /// res://silksong_mod/images/rest_site/hornet_rest_site_bench.png
+    /// 在 hornet_rest_site.tscn 中作为 ControlRoot/Visuals/BenchSprite 渲染在大黄蜂 SpriteRoot 下方。
+    /// </summary>
+    public const string HornetRestSiteBenchTexture =
+        ModImageRoot + "/rest_site/hornet_rest_site_bench.png";
+
     // ---- 遗物图片（镜像原版 images/relics/ 目录）----
 
     /// <summary>遗物主图/大图（推荐 256×256）：res://silksong_mod/images/relics/&lt;小写遗物ID&gt;.png</summary>

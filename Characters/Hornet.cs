@@ -87,6 +87,21 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
         ExistsOrPlaceholder(SilksongAssetPaths.HornetEnergyCounterScene, base.CustomEnergyCounterPath);
 
     /// <summary>
+    /// 商人房间（商店）角色场景：模组自有非 Spine 序列帧（根节点 Node2D，AnimatedSprite2D 循环播放 relaxed_loop）。
+    /// RitsuLib 会将其转换为 NMerchantCharacter 并接管动画播放；场景缺失时回退占位角色（铁甲战士）的原版商人场景。
+    /// </summary>
+    public override string? CustomMerchantAnimPath =>
+        ExistsOrPlaceholder(SilksongAssetPaths.HornetMerchantScene, base.CustomMerchantAnimPath);
+
+    /// <summary>
+    /// 火堆休息处角色场景：模组自有非 Spine 序列帧（坐姿，AnimatedSprite2D 循环播放 relaxed_loop，
+    /// 含 ControlRoot / %Hitbox / %SelectionReticle / %ThoughtBubbleLeft/Right 约定节点）。
+    /// RitsuLib 会将其转换为 NRestSiteCharacter 并接管章节循环动画；场景缺失时回退占位角色（铁甲战士）的原版休息处场景。
+    /// </summary>
+    public override string? CustomRestSiteAnimPath =>
+        ExistsOrPlaceholder(SilksongAssetPaths.HornetRestSiteScene, base.CustomRestSiteAnimPath);
+
+    /// <summary>
     /// 选人界面背景大立绘：RitsuLib 0.6.24 支持直接传 Texture2D，会自动铺满选人背景容器。
     /// </summary>
     public override string? CustomCharacterSelectBgPath => SilksongAssetPaths.CharacterSelectBackground();
@@ -178,6 +193,53 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
         catch (System.Exception e)
         {
             Log.Warn($"[SilksongMod] 创建大黄蜂战斗动画状态机失败，将回退到安全无动画模式：{e.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>商店与火堆非 Spine 场景中 AnimatedSprite2D 的统一循环动画名（RitsuLib 别名列表包含 relaxed_loop）。</summary>
+    private const string RelaxedLoopAnimation = "relaxed_loop";
+
+    /// <summary>
+    /// 大黄蜂商店非 Spine 动画状态机：仅需放松站立循环（relaxed_loop），
+    /// 其余触发器（Relaxed / Idle / Hit 等）全部安全回退到该循环；
+    /// 构建失败返回 null，由 RitsuLib 视觉提示回放（AnimatedSprite2D 自动发现）兜底。
+    /// </summary>
+    protected override ModAnimStateMachine? SetupCustomMerchantAnimationStateMachine(Node merchantRoot, CharacterModel character)
+    {
+        try
+        {
+            return ModAnimStateMachines.StandardMerchantCue(
+                merchantRoot,
+                character,
+                idleName: RelaxedLoopAnimation,
+                relaxedName: null);
+        }
+        catch (System.Exception e)
+        {
+            Log.Warn($"[SilksongMod] 创建大黄蜂商店动画状态机失败，将回退到视觉提示/自动播放：{e.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 大黄蜂火堆休息处非 Spine 动画状态机：休息处房间就绪后按章节触发 overgrowth_loop / hive_loop / glory_loop，
+    /// RitsuLib 会将其统一映射为 Relaxed 触发器并进入 relaxed_loop 循环；
+    /// 构建失败返回 null，由场景 AnimatedSprite2D 的 autoplay 兜底（休息处无额外 Spine 动画触发）。
+    /// </summary>
+    protected override ModAnimStateMachine? SetupCustomRestSiteAnimationStateMachine(Node restSiteRoot, CharacterModel character)
+    {
+        try
+        {
+            return ModAnimStateMachines.StandardRestSiteCue(
+                restSiteRoot,
+                character,
+                idleName: RelaxedLoopAnimation,
+                relaxedName: null);
+        }
+        catch (System.Exception e)
+        {
+            Log.Warn($"[SilksongMod] 创建大黄蜂休息处动画状态机失败，将回退到场景自动播放：{e.Message}");
             return null;
         }
     }

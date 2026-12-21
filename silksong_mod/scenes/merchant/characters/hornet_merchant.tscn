@@ -1,0 +1,66 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Texture2D" path="res://silksong_mod/images/merchant/hornet_merchant_00.png" id="2_m00"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/merchant/hornet_merchant_01.png" id="2_m01"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/merchant/hornet_merchant_02.png" id="2_m02"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/merchant/hornet_merchant_03.png" id="2_m03"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/merchant/hornet_merchant_04.png" id="2_m04"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/merchant/hornet_merchant_05.png" id="2_m05"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/merchant/hornet_merchant_06.png" id="2_m06"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/merchant/hornet_merchant_07.png" id="2_m07"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/merchant/hornet_merchant_08.png" id="2_m08"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/merchant/hornet_merchant_09.png" id="2_m09"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/merchant/hornet_merchant_10.png" id="2_m10"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_hornet_merchant"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_m00")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_m01")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_m02")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_m03")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_m04")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_m05")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_m06")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_m07")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_m08")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_m09")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_m10")
+}],
+"loop": true,
+"name": &"relaxed_loop",
+"speed": 12.0
+}]
+
+[node name="HornetMerchant" type="Node2D"]
+
+[node name="SpriteRoot" type="Node2D" parent="."]
+scale = Vector2(-1, 1)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="SpriteRoot"]
+position = Vector2(-9.50, -190.84)
+scale = Vector2(1.5837, 1.5837)
+sprite_frames = SubResource("SpriteFrames_hornet_merchant")
+animation = &"relaxed_loop"
+autoplay = "relaxed_loop"

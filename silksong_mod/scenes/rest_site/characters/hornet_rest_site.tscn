@@ -1,0 +1,155 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Texture2D" path="res://silksong_mod/images/rest_site/hornet_rest_site_bench.png" id="3_bench"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/rest_site/hornet_rest_site_00.png" id="2_r00"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/rest_site/hornet_rest_site_01.png" id="2_r01"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/rest_site/hornet_rest_site_02.png" id="2_r02"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/rest_site/hornet_rest_site_03.png" id="2_r03"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/rest_site/hornet_rest_site_04.png" id="2_r04"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/rest_site/hornet_rest_site_05.png" id="2_r05"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/rest_site/hornet_rest_site_06.png" id="2_r06"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/rest_site/hornet_rest_site_07.png" id="2_r07"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/rest_site/hornet_rest_site_08.png" id="2_r08"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_hornet_rest_site"]
+animations = [{
+"frames": [{
+"duration": 15.0,
+"texture": ExtResource("2_r00")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r01")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r02")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r03")
+}, {
+"duration": 20.0,
+"texture": ExtResource("2_r04")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r03")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r02")
+}, {
+"duration": 10.0,
+"texture": ExtResource("2_r00")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r05")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r06")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r07")
+}, {
+"duration": 2.0,
+"texture": ExtResource("2_r08")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r07")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r06")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r05")
+}, {
+"duration": 15.0,
+"texture": ExtResource("2_r00")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r05")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r06")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r07")
+}, {
+"duration": 2.0,
+"texture": ExtResource("2_r08")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r07")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r06")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r05")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_r00")
+}],
+"loop": true,
+"name": &"relaxed_loop",
+"speed": 12.0
+}]
+
+[node name="HornetRestSite" type="Node2D"]
+
+[node name="ControlRoot" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+
+[node name="Visuals" type="Node2D" parent="ControlRoot"]
+position = Vector2(-681.41, 534.27)
+
+[node name="BenchSprite" type="Sprite2D" parent="ControlRoot/Visuals"]
+position = Vector2(-20.59, -104.27)
+scale = Vector2(2.4, 2.4)
+texture = ExtResource("3_bench")
+
+[node name="SpriteRoot" type="Node2D" parent="ControlRoot/Visuals"]
+scale = Vector2(-1, 1)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="ControlRoot/Visuals/SpriteRoot"]
+position = Vector2(20.59, -233.00)
+scale = Vector2(2.1675, 2.1675)
+sprite_frames = SubResource("SpriteFrames_hornet_rest_site")
+animation = &"relaxed_loop"
+autoplay = "relaxed_loop"
+
+[node name="SelectionReticle" type="Control" parent="ControlRoot"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = -954.0
+offset_top = 68.0
+offset_right = -398.0
+offset_bottom = 568.0
+mouse_filter = 2
+
+[node name="Hitbox" type="Control" parent="ControlRoot"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = -954.0
+offset_top = 68.0
+offset_right = -398.0
+offset_bottom = 568.0
+
+[node name="ThoughtBubbleRight" type="Control" parent="ControlRoot"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = -531.41
+offset_top = 174.27
+offset_right = -531.41
+offset_bottom = 174.27
+mouse_filter = 2
+
+[node name="ThoughtBubbleLeft" type="Control" parent="ControlRoot"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = -831.41
+offset_top = 174.27
+offset_right = -831.41
+offset_bottom = 174.27
+mouse_filter = 2
