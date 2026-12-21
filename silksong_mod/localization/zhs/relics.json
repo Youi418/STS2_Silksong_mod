@@ -1,0 +1,8 @@
+{
+  "SILKSONG_MOD_RELIC_HORNET_STARTER_RELIC.title": "大黄蜂遗物",
+  "SILKSONG_MOD_RELIC_HORNET_STARTER_RELIC.description": "初始牌组的 6 张牌打出后自动返回手牌。\n开局自带并激活【猎手纹章】；非战斗时点击此遗物可切换纹章。\n激活不同纹章会改变攻击、冲刺攻击、下劈、缚丝与蓄力攻击的效果。\n大黄蜂的灵丝上限为 9，且无法获得自己卡池之外的卡牌。",
+  "SILKSONG_MOD_RELIC_HORNET_STARTER_RELIC.flavor": "她随身携带的旧物，承载着猎手从未忘却的誓约。",
+  "SILKSONG_MOD_RELIC_HUNTER_CREST.title": "猎手纹章",
+  "SILKSONG_MOD_RELIC_HUNTER_CREST.description": "只能在 2、3、4、5 号身位攻击到敌人。\n使用带有【织针攻击】的卡牌对敌人造成伤害时积累专注：连续命中 6 次后，织针伤害提升至 1.3 倍；连续命中 12 次后提升至 1.5 倍。受伤时专注清零。",
+  "SILKSONG_MOD_RELIC_HUNTER_CREST.flavor": "猎手从不急于出手——她只是在等那一道破绽。"
+}

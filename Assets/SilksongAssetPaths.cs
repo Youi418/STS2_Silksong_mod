@@ -1,3 +1,5 @@
+using Godot;
+
 namespace SilksongMod.Assets;
 
 /// <summary>
@@ -75,9 +77,51 @@ public static class SilksongAssetPaths
     public static string EnergyCounterLayer(int layer, string characterId = CharacterId) =>
         $"{ModImageRoot}/ui/combat/energy_counters/{characterId}/{characterId}_orb_layer_{layer}.png";
 
+    /// <summary>战斗左下角能量计数器场景：res://silksong_mod/scenes/combat/energy_counters/hornet_energy_counter.tscn</summary>
+    public const string HornetEnergyCounterScene =
+        ModRoot + "/scenes/combat/energy_counters/hornet_energy_counter.tscn";
+
     /// <summary>角色斩击/特效贴图：res://silksong_mod/images/vfx/characters/hornet_slash_base.png</summary>
     public static string CharacterSlashTexture(string characterId = CharacterId) =>
         $"{ModImageRoot}/vfx/characters/{characterId}_slash_base.png";
+
+    /// <summary>战斗视觉根场景（非 Spine 序列帧）：res://silksong_mod/scenes/creature_visuals/hornet.tscn</summary>
+    public const string HornetCreatureVisualsScene =
+        ModRoot + "/scenes/creature_visuals/hornet.tscn";
+
+    /// <summary>大黄蜂 Idle 序列帧（索引 0..5，12 fps）：.../images/creature_visuals/hornet/idle/hornet_idle_00.png</summary>
+    public static string HornetCreatureIdleFrame(int frameIndex, string characterId = CharacterId) =>
+        $"{ModImageRoot}/creature_visuals/{characterId}/idle/{characterId}_idle_{frameIndex:00}.png";
+
+    // ---- 遗物图片（镜像原版 images/relics/ 目录）----
+
+    /// <summary>遗物主图/大图（推荐 256×256）：res://silksong_mod/images/relics/&lt;小写遗物ID&gt;.png</summary>
+    public static string RelicTexture(string relicIdLower) =>
+        $"{ModImageRoot}/relics/{relicIdLower}.png";
+
+    /// <summary>遗物轮廓图（推荐 256×256，与主图同尺寸）：res://silksong_mod/images/relics/&lt;小写遗物ID&gt;_outline.png</summary>
+    public static string RelicOutlineTexture(string relicIdLower) =>
+        $"{ModImageRoot}/relics/{relicIdLower}_outline.png";
+
+    /// <summary>原版燃烧之血图集图标（遗物主图占位兜底）。</summary>
+    public const string VanillaRelicIconPlaceholder =
+        "res://images/atlases/relic_atlas.sprites/burning_blood.tres";
+
+    /// <summary>原版燃烧之血轮廓图（遗物轮廓图占位兜底）。</summary>
+    public const string VanillaRelicIconOutlinePlaceholder =
+        "res://images/atlases/relic_outline_atlas.sprites/burning_blood.tres";
+
+    /// <summary>原版燃烧之血大图（遗物大图占位兜底，256×256）。</summary>
+    public const string VanillaRelicBigIconPlaceholder =
+        "res://images/relics/burning_blood.png";
+
+    /// <summary>
+    /// 模组自定义资源已导入存在时使用新路径，否则回退到占位路径，避免缺图报错。
+    /// </summary>
+    public static string ExistsOrPlaceholder(string modPath, string? placeholderPath)
+    {
+        return ResourceLoader.Exists(modPath) ? modPath : placeholderPath ?? modPath;
+    }
 
     // ---- 卡牌图片 ----
 

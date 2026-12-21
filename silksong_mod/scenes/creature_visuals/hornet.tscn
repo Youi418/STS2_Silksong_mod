@@ -1,0 +1,81 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://Characters/HornetCreatureVisuals.cs" id="1_script"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/creature_visuals/hornet/idle/hornet_idle_00.png" id="2_idle0"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/creature_visuals/hornet/idle/hornet_idle_01.png" id="2_idle1"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/creature_visuals/hornet/idle/hornet_idle_02.png" id="2_idle2"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/creature_visuals/hornet/idle/hornet_idle_03.png" id="2_idle3"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/creature_visuals/hornet/idle/hornet_idle_04.png" id="2_idle4"]
+[ext_resource type="Texture2D" path="res://silksong_mod/images/creature_visuals/hornet/idle/hornet_idle_05.png" id="2_idle5"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_hornet"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_idle0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_idle1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_idle2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_idle3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_idle4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_idle5")
+}],
+"loop": true,
+"name": &"Idle",
+"speed": 12.0
+}]
+
+[node name="Hornet" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="FormVfx" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 0
+
+[node name="Visuals" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="SpriteRoot" type="Node2D" parent="Visuals"]
+unique_name_in_owner = true
+scale = Vector2(-1, 1)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Visuals/SpriteRoot"]
+position = Vector2(1.8, -117.5)
+scale = Vector2(1.2, 1.2)
+sprite_frames = SubResource("SpriteFrames_hornet")
+animation = &"Idle"
+autoplay = "Idle"
+
+[node name="WeaponVfx" type="AnimatedSprite2D" parent="Visuals/SpriteRoot"]
+unique_name_in_owner = true
+visible = false
+position = Vector2(1.8, -117.5)
+scale = Vector2(1.2, 1.2)
+z_index = 1
+
+[node name="Bounds" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = -110.0
+offset_top = -260.0
+offset_right = 110.0
+mouse_filter = 2
+
+[node name="CenterPos" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(0, -129)
+
+[node name="IntentPos" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(0, -295)

@@ -1,20 +1,23 @@
 using System.Collections.Generic;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Characters;
+using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
-using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Nodes.Vfx;
 using SilksongMod.Assets;
 using SilksongMod.Cards;
 using SilksongMod.Pools;
+using SilksongMod.Relics;
 using STS2RitsuLib.Scaffolding.Characters;
+using STS2RitsuLib.Scaffolding.Visuals.StateMachine;
 
 namespace SilksongMod.Characters;
 
 /// <summary>
-/// 最小可运行角色：大黄蜂（Hornet）。
-/// 视觉、界面与其余音效资源暂通过 PlaceholderCharacterId 复用原版铁甲战士，选人界面专属音效/BGM 由独立双轨音频控制器播放。
+/// 可运行角色：大黄蜂（Hornet）。
+/// 战斗视觉已接入模组自有非 Spine 序列帧场景（hornet.tscn）；其余界面/音效资源暂通过 PlaceholderCharacterId 复用原版铁甲战士，
+/// 选人界面专属音效/BGM 由独立双轨音频控制器播放。
 /// </summary>
 public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPool, HornetPotionPool>
 {
@@ -41,7 +44,11 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
 
     public override float CastAnimDelay => 0.25f;
 
-    public override Color EnergyLabelOutlineColor => new Color("801212FF");
+    /// <summary>
+    /// 能量数字描边色：与 HornetEnergyCounter 的深黑描边（#180808）保持一致，
+    /// 用于联机状态栏等直接读取角色描边色的能量数字显示。
+    /// </summary>
+    public override Color EnergyLabelOutlineColor => new Color("180808FF");
 
     public override Color DialogueColor => new Color("590700");
 
@@ -60,6 +67,20 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     public override string CharacterSelectSfx => SilksongAssetPaths.HornetSelectSfxSentinel;
 
     public override string CharacterTransitionSfx => "event:/sfx/ui/wipe_ironclad";
+
+    /// <summary>
+    /// 战斗视觉场景：模组自有非 Spine 序列帧场景（AnimatedSprite2D 播放 Idle）；
+    /// 场景缺失时回退占位角色（铁甲战士）的原版视觉场景，避免缺资源报错。
+    /// </summary>
+    public override string? CustomVisualsPath =>
+        ExistsOrPlaceholder(SilksongAssetPaths.HornetCreatureVisualsScene, base.CustomVisualsPath);
+
+    /// <summary>
+    /// 战斗左下角能量计数器场景：大黄蜂专属（Pharloom 徽记能量球）；
+    /// 场景缺失时回退占位角色（铁甲战士）的原版能量计数器，避免缺资源报错。
+    /// </summary>
+    public override string? CustomEnergyCounterPath =>
+        ExistsOrPlaceholder(SilksongAssetPaths.HornetEnergyCounterScene, base.CustomEnergyCounterPath);
 
     /// <summary>
     /// 选人界面背景大立绘：RitsuLib 0.6.24 支持直接传 Texture2D，会自动铺满选人背景容器。
@@ -118,12 +139,38 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     }
 
     /// <summary>
-    /// 占位初始遗物：复用原版铁甲战士初始遗物“燃烧之血”。
+    /// 大黄蜂初始遗物：自带【大黄蜂遗物】并默认激活【猎手纹章】。
     /// </summary>
     protected override IReadOnlyList<RelicModel> LocalStartingRelics =>
     [
-        ModelDb.Relic<BurningBlood>()
+        ModelDb.Relic<HornetStarterRelic>(),
+        ModelDb.Relic<HunterCrest>()
     ];
+
+    /// <summary>
+    /// 大黄蜂非 Spine 战斗动画状态机：本轮仅循环播放 Idle，
+    /// Attack / Cast / Hit / Dead / Relaxed 等触发器全部安全回退到 Idle，后续再逐项接入独立动画。
+    /// </summary>
+    protected override ModAnimStateMachine? SetupCustomCombatAnimationStateMachine(Node visualsRoot, CharacterModel character)
+    {
+        try
+        {
+            return ModAnimStateMachines.StandardCue(
+                visualsRoot,
+                character,
+                idleName: "Idle",
+                deadName: null,
+                hitName: null,
+                attackName: null,
+                castName: null,
+                relaxedName: null);
+        }
+        catch (System.Exception e)
+        {
+            Log.Warn($"[SilksongMod] 创建大黄蜂战斗动画状态机失败，将回退到安全无动画模式：{e.Message}");
+            return null;
+        }
+    }
 
     public override List<string> GetArchitectAttackVfx()
     {

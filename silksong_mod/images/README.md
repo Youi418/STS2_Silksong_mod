@@ -56,11 +56,27 @@
 | 顶部栏头像描边 | `ui/top_panel/` | `res://silksong_mod/images/ui/top_panel/character_icon_hornet_outline.png` | `character_icon_<characterId>_outline.png` |
 | 地图标记 | `packed/map/icons/` | `res://silksong_mod/images/packed/map/icons/map_marker_hornet.png` | `map_marker_<characterId>.png` |
 | 联机猜拳手势 | `ui/hands/` | `res://silksong_mod/images/ui/hands/multiplayer_hand_hornet_{point\|rock\|paper\|scissors}.png` | `multiplayer_hand_<characterId>_<gesture>.png` |
-| 战斗能量球分层 | `ui/combat/energy_counters/hornet/` | `res://silksong_mod/images/ui/combat/energy_counters/hornet/hornet_orb_layer_1.png` … `_5.png` | `<characterId>_orb_layer_<1..5>.png` |
+| 战斗能量球分层 | `ui/combat/energy_counters/hornet/` | `res://silksong_mod/images/ui/combat/energy_counters/hornet/hornet_orb_layer_1.png` … `_5.png` | `<characterId>_orb_layer_<1..5>.png`。当前已实装 `hornet_orb_layer_1.png`（原 `silksong_mod/images/Pharloom_symbol.png` 规范重命名而来，262×268 白色剪影；场景内保持原色不染色，`modulate` 为 `Color(1,1,1,1)`，在 128×128 容器中以 256×256 居中显示（视觉放大 2 倍，不缩放根节点与文字）；能量数字配色由 `Characters/HornetEnergyCounter.cs` 覆盖，0 能量时沿用原版中性变暗）；`_2`~`_5` 预留给后续旋转/发光装饰层。对应场景 `res://silksong_mod/scenes/combat/energy_counters/hornet_energy_counter.tscn` |
+| 战斗待机序列帧（非 Spine） | `creature_visuals/hornet/idle/` | `res://silksong_mod/images/creature_visuals/hornet/idle/hornet_idle_00.png` … `_05.png` | `<characterId>_idle_<00..05>.png`，381×249，12 fps，帧默认朝右；对应场景 `res://silksong_mod/scenes/creature_visuals/hornet.tscn`（`Visuals/AnimatedSprite2D`，缩放 1.2 后视觉高度约 258 px，脚底对齐 y=0） |
 
 > **选人背景/立绘说明**：原版并不在 `images/` 放选人背景大图，而是使用场景 `res://scenes/screens/char_select/char_select_bg_<id>.tscn` 挂载 Spine 资源（`res://animations/character_select/<id>/characterselect_<id>.{atlas,png,skel}` 与 `_skel_data.tres`）。**RitsuLib 0.6.24 已支持在 `CustomCharacterSelectBgPath` 中直接指定 PNG（`Texture2D`）**：`CharacterSelectBackgroundRuntimeFactoryPatch` 会把贴图包装成铺满父容器的 `TextureRect`（`IgnoreSize` + `KeepAspectCovered`），因此静态立绘无需再自建 `.tscn` 背景场景，直接放 `char_select_bg_<id>.png` 即可；若后续要改为 Spine 动画立绘，再另建 `animations/` 与 `scenes/` 目录。
 
-## 三、与原版路径的对应关系
+## 三、遗物（Relics）
+
+目录镜像原版 `res://images/relics/`；文件名使用 `<ModelId 全小写>`（即 `silksong_mod_relic_<类名下划线>`）。
+
+| 用途 | 放置目录（项目内） | res:// 路径 | 文件名规范 | 规格 |
+| :--- | :--- | :--- | :--- | :--- |
+| 遗物主图 / 检视大图 | `relics/` | `res://silksong_mod/images/relics/silksong_mod_relic_<stem>.png` | 小写遗物 ID，如 `silksong_mod_relic_hunter_crest.png` | 256×256 RGBA，透明背景；同时用于顶部栏小图标（60×60 缩放）与检视界面大图（192×192 显示） |
+| 遗物轮廓图 | `relics/` | `res://silksong_mod/images/relics/silksong_mod_relic_<stem>_outline.png` | `<小写遗物ID>_outline.png` | 256×256 RGBA，与主图同尺寸；纯白/浅灰单色剪影（游戏会染成半透明黑并绘制在主图后方） |
+
+当前已预留的遗物资源路径：
+- 「大黄蜂遗物」：`silksong_mod_relic_hornet_starter_relic.png`、`silksong_mod_relic_hornet_starter_relic_outline.png`
+- 「猎手纹章」：`silksong_mod_relic_hunter_crest.png`、`silksong_mod_relic_hunter_crest_outline.png`
+
+未放置真图时，代码通过 `SilksongAssetPaths.ExistsOrPlaceholder` 自动回退原版 `burning_blood` 图集/大图占位；放入 PNG 并执行 Godot `--import` 后自动生效，无需改代码。
+
+## 四、与原版路径的对应关系
 
 原版使用的是 `res://images/...`；本模组统一加前缀 `res://silksong_mod/` 避免污染/覆盖本体资源。
 RitsuLib 0.114.0 不会自动为模组模型推断 `res://silksong_mod/...` 路径，需要在 `CharacterAssetProfile` / `Custom*Path` 与 `CardAssetProfile` 中显式填入对应路径；辅助方法见 `Assets/SilksongAssetPaths.cs`。

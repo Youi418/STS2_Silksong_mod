@@ -6,6 +6,7 @@ using SilksongMod.Cards;
 using SilksongMod.Characters;
 using SilksongMod.Patches;
 using SilksongMod.Pools;
+using SilksongMod.Relics;
 using STS2RitsuLib;
 using STS2RitsuLib.Patching.Core;
 
@@ -29,6 +30,8 @@ public static class SilksongModInitializer
             .Card<HornetCardPool, HornetWeave>()
             .Card<HornetCardPool, HornetFocus>()
             .Card<HornetCardPool, HornetLance>()
+            .Relic<HornetRelicPool, HornetStarterRelic>()
+            .Relic<HornetRelicPool, HunterCrest>()
             .Apply();
 
         var patcher = RitsuLibFramework.CreatePatcher(ModId, "CardVisualPatches");
