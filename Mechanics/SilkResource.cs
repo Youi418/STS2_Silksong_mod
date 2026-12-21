@@ -1,0 +1,219 @@
+using System.Threading.Tasks;
+using Godot;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Cards;
+using SilksongMod.Assets;
+using SilksongMod.Characters;
+using SilksongMod.Pools;
+using SilksongMod.Relics;
+using STS2RitsuLib;
+using STS2RitsuLib.Combat.SecondaryResources;
+
+namespace SilksongMod.Mechanics;
+
+/// <summary>
+/// 大黄蜂全局规则与「灵丝」副资源的统一入口。
+/// 灵丝不再作为 Buff（Power）挂在血条下方，而是使用 RitsuLib 0.6.24 的次级战斗资源（SecondaryResource）框架：
+/// - 独立于储君的辉星（Stars），状态按玩家附加在 PlayerCombatState 上，不读写 PlayerCombatState.Stars；
+/// - 初始 0、上限 9（baseMaxAmount / hardMaxAmount = 9 且 ClampToMaxAmount = true，任意写入都会夹紧）；
+/// - 默认无回合开始保底回丝（TurnStartPolicy.None）；
+/// - 全量操作走 <see cref="SecondaryResourceCmd"/>，记录到 RitsuLib 战斗历史，联机确定性安全；
+/// - 战斗 UI 计数器（<see cref="HornetSilkCounter"/>）与卡面第二费用角标（<see cref="NSecondaryResourceCardCostUi"/>）均由该定义驱动。
+/// </summary>
+public static class SilkResource
+{
+    /// <summary>模组内局部资源 ID；完整 ID 为 SILKSONG_MOD_SECONDARY_RESOURCE_SILK。</summary>
+    public const string LocalId = "silk";
+
+    /// <summary>灵丝上限（硬限制）。</summary>
+    public const int MaxSilk = 9;
+
+    /// <summary>每打出 1 张【织针攻击】卡牌获得的灵丝。</summary>
+    public const int NeedleAttackSilkGain = 1;
+
+    /// <summary>原版手牌上限（CardPile.MaxCardsInHand）。</summary>
+    public const int VanillaMaxHandSize = 10;
+
+    /// <summary>大黄蜂手牌上限（突破原版 10 张限制）。</summary>
+    public const int HornetMaxHandSize = 14;
+
+    /// <summary>卡面耗丝角标槽位：与储君星辉费用图标（StarIcon）相同的卡片左上角槽位。</summary>
+    private static readonly Rect2 CardCostSlot = new(-186f, -189f, 58f, 58f);
+
+    /// <summary>已注册的灵丝副资源定义（须先调用 <see cref="Register"/>）。</summary>
+    public static SecondaryResourceDefinition Definition { get; private set; } = null!;
+
+    /// <summary>灵丝副资源的完整 ID（SILKSONG_MOD_SECONDARY_RESOURCE_SILK）。</summary>
+    public static string Id => Definition.Id;
+
+    /// <summary>
+    /// 在模组初始化阶段注册灵丝副资源、常驻可见性（仅大黄蜂）与卡面耗丝角标 UI。
+    /// 必须在内容包 Apply（卡牌构造并附带 SecondaryCosts）之前调用。
+    /// </summary>
+    public static void Register()
+    {
+        ModSecondaryResourceRegistry registry = RitsuLibFramework.GetSecondaryResourceRegistry(SilksongModInitializer.ModId);
+
+        // 图标：优先模组目录，缺失时回退原版星辉图标占位
+        string iconPath = SilksongAssetPaths.ExistsOrPlaceholder(
+            SilksongAssetPaths.SilkResourceIcon(),
+            SilksongAssetPaths.VanillaSilkResourceIconPlaceholder);
+
+        Definition = registry.Register(LocalId, new SecondaryResourceDefinition(
+            defaultAmount: 0,
+            baseMaxAmount: MaxSilk,
+            minAmount: 0,
+            hardMaxAmount: MaxSilk,
+            turnStartPolicy: SecondaryResourceTurnStartPolicy.None,
+            persistencePolicy: SecondaryResourcePersistencePolicy.Combat,
+            smallIconPath: iconPath,
+            largeIconPath: iconPath)
+        {
+            ClampToMaxAmount = true,
+        });
+
+        // 即使当前灵丝为 0，也始终在大黄蜂的战斗界面显示灵丝计数器
+        registry.AlwaysShowInCombatUiForCharacter<Hornet>(LocalId);
+
+        RegisterCardCostUi(registry);
+    }
+
+    /// <summary>
+    /// 卡面第二费用角标：参照储君星辉费用（StarIcon）的位置，在卡牌左上角显示「灵丝图标 + 耗丝数字」。
+    /// 只有带有灵丝费用的卡牌（如缚丝、耗丝重击）会显示该角标。
+    /// </summary>
+    private static void RegisterCardCostUi(ModSecondaryResourceRegistry registry)
+    {
+        var style = new SecondaryResourceCardCostUiStyle
+        {
+            SlotSize = new Vector2(58f, 58f),
+            IconSize = new Vector2(50f, 50f),
+            FontSize = 26,
+            OutlineSize = 12,
+            LabelOffset = Vector2.Zero,
+            AffordableColor = HornetEnergyCounter.ActiveEnergyFontColor,
+            AffordableOutlineColor = HornetEnergyCounter.ActiveEnergyOutlineColor,
+            UnaffordableColor = HornetEnergyCounter.ZeroEnergyFontColor,
+            UnaffordableOutlineColor = HornetEnergyCounter.ZeroEnergyOutlineColor,
+            ReserveVanillaStarCostSlot = true,
+        };
+
+        registry.RegisterCardUi<NCard, NSecondaryResourceCardCostUi>(
+            "silk_card_cost",
+            _ =>
+            {
+                NSecondaryResourceCardCostUi ui = NSecondaryResourceCardCostUi.Create(Definition, style);
+                // 与 card.tscn 中 StarIcon 相同的锚点与偏移，渲染在 CardContainer（NCard.Body）左上角
+                ui.SetAnchorsPreset(Control.LayoutPreset.Center);
+                ui.AnchorLeft = 0.5f;
+                ui.AnchorTop = 0.5f;
+                ui.AnchorRight = 0.5f;
+                ui.AnchorBottom = 0.5f;
+                ui.OffsetLeft = CardCostSlot.Position.X;
+                ui.OffsetTop = CardCostSlot.Position.Y;
+                ui.OffsetRight = CardCostSlot.End.X;
+                ui.OffsetBottom = CardCostSlot.End.Y;
+                ui.GrowHorizontal = Control.GrowDirection.Both;
+                ui.GrowVertical = Control.GrowDirection.Both;
+                return ui;
+            },
+            ctx => ctx.Node.Refresh(ctx));
+    }
+
+    /// <summary>
+    /// 判断玩家是否属于大黄蜂规则范围：角色是大黄蜂，或持有【大黄蜂遗物】。
+    /// 用于只影响大黄蜂本人，不波及其他原版角色与联机队友。
+    /// </summary>
+    public static bool IsHornetPlayer(Player? player)
+    {
+        return player != null
+               && (player.Character is Hornet || player.GetRelic<HornetStarterRelic>() != null);
+    }
+
+    /// <summary>判断生物是否是对应的大黄蜂玩家生物（非玩家生物一律返回 false）。</summary>
+    public static bool IsHornetCreature(MegaCrit.Sts2.Core.Entities.Creatures.Creature? creature)
+    {
+        return creature != null && creature.Player != null && IsHornetPlayer(creature.Player);
+    }
+
+    /// <summary>读取玩家当前灵丝数量（无战斗状态时返回 0）。</summary>
+    public static int GetSilk(Player? player)
+    {
+        return player != null && ModSecondaryResourceRegistry.HasAny
+            ? SecondaryResourceCmd.Get(player, Id)
+            : 0;
+    }
+
+    /// <summary>读取玩家当前灵丝上限（经钩子修正并夹紧后的值，默认 9）。</summary>
+    public static int GetMaxSilk(Player? player)
+    {
+        if (player == null || !ModSecondaryResourceRegistry.HasAny)
+        {
+            return MaxSilk;
+        }
+
+        return SecondaryResourceCmd.GetMax(player, Id) ?? MaxSilk;
+    }
+
+    /// <summary>灵丝消耗校验接口：当前灵丝是否足够支付 amount。</summary>
+    public static bool CanSpendSilk(Player? player, int amount)
+    {
+        return player != null && amount >= 0 && GetSilk(player) >= amount;
+    }
+
+    /// <summary>增加灵丝（受定义上限 9 约束，不会溢出）。返回操作后的灵丝数量。</summary>
+    public static Task<int> GainSilk(Player player, int amount, AbstractModel? source = null)
+    {
+        if (amount <= 0 || !ModSecondaryResourceRegistry.HasAny)
+        {
+            return Task.FromResult(GetSilk(player));
+        }
+
+        return SecondaryResourceCmd.Gain(player, Id, amount, source);
+    }
+
+    /// <summary>消耗灵丝；不足时返回 false 且不扣除。</summary>
+    public static Task<bool> SpendSilk(Player player, int amount, CardModel? card = null, AbstractModel? source = null)
+    {
+        if (amount <= 0)
+        {
+            return Task.FromResult(true);
+        }
+
+        return ModSecondaryResourceRegistry.HasAny
+            ? SecondaryResourceCmd.Spend(player, Id, amount, card, source)
+            : Task.FromResult(false);
+    }
+
+    /// <summary>
+    /// 创建灵丝副资源悬停提示（本地化键 SILKSONG_MOD_SECONDARY_RESOURCE_SILK.title/.description）。
+    /// 始终传入 MaxAmount，避免描述中的 {MaxAmount} 未绑定。
+    /// </summary>
+    public static HoverTip CreateHoverTip(Player? player = null)
+    {
+        int amount = player != null ? GetSilk(player) : 0;
+        int max = player != null ? GetMaxSilk(player) : MaxSilk;
+        return ModSecondaryResourceRegistry.CreateHoverTip(Id, amount, max);
+    }
+
+    /// <summary>
+    /// 卡池锁定判定：大黄蜂只能获得 HornetCardPool 内的卡牌，仅诅咒牌（Curse）与状态牌（Status）例外。
+    /// </summary>
+    public static bool IsCardAllowedForHornet(CardModel? card)
+    {
+        if (card == null)
+        {
+            return false;
+        }
+
+        if (card.Type is CardType.Curse or CardType.Status)
+        {
+            return true;
+        }
+
+        return card.Pool is HornetCardPool;
+    }
+}

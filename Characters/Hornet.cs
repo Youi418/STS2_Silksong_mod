@@ -36,7 +36,11 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
 
     public override Color NameColor => new Color("C94C3B");
 
-    public override int StartingHp => 80;
+    /// <summary>初始最大生命：50（开局 50/50）。</summary>
+    public override int StartingHp => 50;
+
+    /// <summary>初始能量：5（战斗左下角显示 5/5；重写 CharacterModel.MaxEnergy）。</summary>
+    public override int MaxEnergy => 5;
 
     public override int StartingGold => 99;
 
@@ -45,10 +49,10 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     public override float CastAnimDelay => 0.25f;
 
     /// <summary>
-    /// 能量数字描边色：与 HornetEnergyCounter 的深黑描边（#180808）保持一致，
+    /// 能量数字描边色：与 HornetEnergyCounter 的纯黑描边（#000000）保持一致，
     /// 用于联机状态栏等直接读取角色描边色的能量数字显示。
     /// </summary>
-    public override Color EnergyLabelOutlineColor => new Color("180808FF");
+    public override Color EnergyLabelOutlineColor => new Color("000000FF");
 
     public override Color DialogueColor => new Color("590700");
 
@@ -119,22 +123,28 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     }
 
     /// <summary>
-    /// 初始牌组：独立的大黄蜂基础牌（5 丝针击 + 4 丝线格挡 + 1 穿丝重击）。
+    /// 初始牌组（阶段二）：
+    /// 新版 6 张初始牌骨架（攻击 / 冲刺 / 跳跃 / 下劈 / 缚丝 / 蓄力攻击，各 1 张）+
+    /// 3 张 [测试] 验收牌（格挡验证 / 耗丝重击 / 塞牌过手，各 1 张）。
+    /// 旧临时初始牌（丝针击、丝线格挡、穿丝重击、刺针、织网、凝神、丝枪突刺）已全部移除。
+    /// 3 张测试牌便于实机一键验收，验收完成后可直接从本列表与内容包注册中移除。
     /// </summary>
     protected override IEnumerable<CardModel> LocalStartingDeck
     {
         get
         {
-            yield return ModelDb.Card<HornetStrike>();
-            yield return ModelDb.Card<HornetStrike>();
-            yield return ModelDb.Card<HornetStrike>();
-            yield return ModelDb.Card<HornetStrike>();
-            yield return ModelDb.Card<HornetStrike>();
-            yield return ModelDb.Card<HornetDefend>();
-            yield return ModelDb.Card<HornetDefend>();
-            yield return ModelDb.Card<HornetDefend>();
-            yield return ModelDb.Card<HornetDefend>();
-            yield return ModelDb.Card<HornetBash>();
+            // ---- 新版 6 张初始牌 ----
+            yield return ModelDb.Card<HornetAttack>();
+            yield return ModelDb.Card<HornetDash>();
+            yield return ModelDb.Card<HornetJump>();
+            yield return ModelDb.Card<HornetDive>();
+            yield return ModelDb.Card<HornetBind>();
+            yield return ModelDb.Card<HornetChargeAttack>();
+
+            // ---- 3 张专用测试牌（验收后可移除）----
+            yield return ModelDb.Card<HornetTestBlock>();
+            yield return ModelDb.Card<HornetTestSilkStrike>();
+            yield return ModelDb.Card<HornetTestFillHand>();
         }
     }
 

@@ -1,6 +1,6 @@
 {
   "SILKSONG_MOD_RELIC_HORNET_STARTER_RELIC.title": "Hornet's Relic",
-  "SILKSONG_MOD_RELIC_HORNET_STARTER_RELIC.description": "The 6 cards in your starting deck return to your hand when played.\nStart with [Hunter's Crest] active. Outside combat, click this relic to switch crests.\nThe active crest changes the effects of Attack, Dash Attack, Downslash, Bind, and Charged Attack.\nHornet has 9 Silk capacity and can only obtain cards from her own card pool.",
+  "SILKSONG_MOD_RELIC_HORNET_STARTER_RELIC.description": "The 6 cards in your starting deck return to your hand when played.\nStart with [Hunter's Crest] active. Outside combat, click this relic to switch crests.\nThe active crest changes the effects of Attack, Dash Attack, Downslash, Bind, and Charged Attack.\nHornet has a hand limit of 14, 9 Silk capacity, and can only obtain cards from her own card pool.",
   "SILKSONG_MOD_RELIC_HORNET_STARTER_RELIC.flavor": "An old keepsake carrying a hunter's unbroken oath.",
   "SILKSONG_MOD_RELIC_HUNTER_CREST.title": "Hunter's Crest",
   "SILKSONG_MOD_RELIC_HUNTER_CREST.description": "Can only attack enemies from positions 2, 3, 4, and 5.\nDealing damage with cards that have Needle Attack builds Focus: after 6 consecutive hits, Needle damage is increased to 1.3x; after 12 consecutive hits, to 1.5x. Taking damage resets Focus.",

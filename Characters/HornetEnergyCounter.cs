@@ -7,7 +7,7 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 namespace SilksongMod.Characters;
 
 /// <summary>
-/// 大黄蜂战斗左下角能量计数器（3/3）根脚本。
+/// 大黄蜂战斗左下角能量计数器（当前 5/5，数字由基类按实际能量/上限刷新）根脚本。
 /// 玩法逻辑（能量显示、0 能量变暗/图层切换、出场动画）全部沿用原版 <see cref="NEnergyCounter"/>；
 /// 本类只接管数字配色：
 /// 基类 <c>NEnergyCounter.RefreshLabel()</c> 会在 _Ready 与 StateTracker.CombatStateChanged 中调用
@@ -18,17 +18,17 @@ public partial class HornetEnergyCounter : NEnergyCounter
 {
     // ---- 能量数字配色常量（后续可直接微调）----
 
-    /// <summary>有能量（如 3/3）：大黄蜂绯红主色。</summary>
-    public static readonly Color ActiveEnergyFontColor = new("E63946");
+    /// <summary>非 0 状态（能量 &gt; 0，亦用于灵丝 &gt; 0 与卡面可支付费用）：纯白字体 #FFFFFF。</summary>
+    public static readonly Color ActiveEnergyFontColor = new("FFFFFF");
 
-    /// <summary>有能量：深黑描边，用于在原色白色徽记图标上分离文字。</summary>
-    public static readonly Color ActiveEnergyOutlineColor = new("180808");
+    /// <summary>非 0 状态描边：纯黑 #000000。</summary>
+    public static readonly Color ActiveEnergyOutlineColor = new("000000");
 
-    /// <summary>无能量（0 费）：冷灰主色。</summary>
-    public static readonly Color ZeroEnergyFontColor = new("8A8A8A");
+    /// <summary>为 0 状态（能量 = 0，亦用于灵丝 = 0 与卡面费用不足）：红色字体 #FF4545。</summary>
+    public static readonly Color ZeroEnergyFontColor = new("FF4545");
 
-    /// <summary>无能量：深黑描边。</summary>
-    public static readonly Color ZeroEnergyOutlineColor = new("181818");
+    /// <summary>为 0 状态描边：纯黑 #000000。</summary>
+    public static readonly Color ZeroEnergyOutlineColor = new("000000");
 
     private const int LabelOutlineSize = 20;
     private const int LabelShadowOutlineSize = 20;

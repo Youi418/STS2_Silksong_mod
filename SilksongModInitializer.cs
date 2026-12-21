@@ -4,10 +4,12 @@ using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using SilksongMod.Cards;
 using SilksongMod.Characters;
+using SilksongMod.Mechanics;
 using SilksongMod.Patches;
 using SilksongMod.Pools;
 using SilksongMod.Relics;
 using STS2RitsuLib;
+using STS2RitsuLib.Keywords;
 using STS2RitsuLib.Patching.Core;
 
 namespace SilksongMod;
@@ -21,18 +23,58 @@ public static class SilksongModInitializer
     {
         ScriptManagerBridge.LookupScriptsInAssembly(Assembly.GetExecutingAssembly());
 
+        // 先注册 RitsuLib 次级战斗资源「灵丝」与卡面耗丝角标 UI：
+        // 必须在内容包 Apply（卡牌构造并调用 SecondaryCosts().Set(...)）之前完成。
+        SilkResource.Register();
+
         RitsuLibFramework.CreateContentPack(ModId)
+            // 模组关键词：【织针攻击】（附带卡面描述自动追加与悬停提示）
+            .CardKeywordOwnedByLocNamespace(
+                SilkKeywords.NeedleAttackStem,
+                iconPath: null,
+                cardDescriptionPlacement: ModKeywordCardDescriptionPlacement.AfterCardDescription,
+                includeInCardHoverTip: true)
             .Character<Hornet>()
-            .Card<HornetCardPool, HornetStrike>()
-            .Card<HornetCardPool, HornetDefend>()
-            .Card<HornetCardPool, HornetBash>()
-            .Card<HornetCardPool, HornetSting>()
-            .Card<HornetCardPool, HornetWeave>()
-            .Card<HornetCardPool, HornetFocus>()
-            .Card<HornetCardPool, HornetLance>()
+            // 新版 6 张初始牌
+            .Card<HornetCardPool, HornetAttack>()
+            .Card<HornetCardPool, HornetDash>()
+            .Card<HornetCardPool, HornetJump>()
+            .Card<HornetCardPool, HornetDive>()
+            .Card<HornetCardPool, HornetBind>()
+            .Card<HornetCardPool, HornetChargeAttack>()
+            // 3 张 [测试] 验收牌 + 1 张生成的占位令牌牌（Token 稀有度，不进入随机卡池）
+            .Card<HornetCardPool, HornetTestBlock>()
+            .Card<HornetCardPool, HornetTestSilkStrike>()
+            .Card<HornetCardPool, HornetTestFillHand>()
+            .Card<HornetCardPool, HornetFillerCard>()
+            // 9 张 [占位] 奖励池占位牌：覆盖 Common / Uncommon / Rare × Attack / Skill / Power，
+            // 防止战后卡牌奖励（3 选 1）与商店因缺少常规稀有度卡牌而生成失败；正式卡池内容补齐后整组移除。
+            .Card<HornetCardPool, HornetPlaceholderCommonAttack>()
+            .Card<HornetCardPool, HornetPlaceholderCommonSkill>()
+            .Card<HornetCardPool, HornetPlaceholderCommonPower>()
+            .Card<HornetCardPool, HornetPlaceholderUncommonAttack>()
+            .Card<HornetCardPool, HornetPlaceholderUncommonSkill>()
+            .Card<HornetCardPool, HornetPlaceholderUncommonPower>()
+            .Card<HornetCardPool, HornetPlaceholderRareAttack>()
+            .Card<HornetCardPool, HornetPlaceholderRareSkill>()
+            .Card<HornetCardPool, HornetPlaceholderRarePower>()
             .Relic<HornetRelicPool, HornetStarterRelic>()
             .Relic<HornetRelicPool, HunterCrest>()
             .Apply();
+
+        // 全局规则补丁：完全无格挡、灵丝计数器挂载、卡池锁定（上游过滤 + 入牌堆底层兜底）
+        var rulePatcher = RitsuLibFramework.CreatePatcher(ModId, "HornetRulePatches");
+        rulePatcher.RegisterPatch<HornetBlockBanCommandPatch>();
+        rulePatcher.RegisterPatch<HornetBlockBanInternalPatch>();
+        rulePatcher.RegisterPatch<HornetSilkCounterAttachPatch>();
+        rulePatcher.RegisterPatch<HornetCardPoolLockRewardOptionsPatch>();
+        rulePatcher.RegisterPatch<HornetCardPoolLockMerchantPoolPatch>();
+        rulePatcher.RegisterPatch<HornetCardPoolLockMerchantColorlessPatch>();
+        rulePatcher.RegisterPatch<HornetCardPoolLockDistinctCombatPatch>();
+        rulePatcher.RegisterPatch<HornetCardPoolLockForCombatPatch>();
+        rulePatcher.RegisterPatch<HornetCardPoolLockTransformationPatch>();
+        rulePatcher.RegisterPatch<HornetCardPoolLockPileAddPatch>();
+        rulePatcher.PatchAll();
 
         var patcher = RitsuLibFramework.CreatePatcher(ModId, "CardVisualPatches");
         patcher.RegisterPatch<HornetCardRenderPatch>();

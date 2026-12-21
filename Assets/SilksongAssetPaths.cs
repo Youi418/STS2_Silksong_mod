@@ -123,6 +123,20 @@ public static class SilksongAssetPaths
         return ResourceLoader.Exists(modPath) ? modPath : placeholderPath ?? modPath;
     }
 
+    // ---- 战斗副资源「灵丝」图标 ----
+
+    /// <summary>灵丝副资源图标：res://silksong_mod/images/ui/combat/silk/silk_icon.png（白色本体，禁止染色）。</summary>
+    public static string SilkResourceIcon() =>
+        $"{ModImageRoot}/ui/combat/silk/silk_icon.png";
+
+    /// <summary>灵丝图标缺失时的原版占位兜底（原版星辉图标）。</summary>
+    public const string VanillaSilkResourceIconPlaceholder =
+        "res://images/ui/combat/energy_star.png";
+
+    /// <summary>原版卡图占位（BETA 占位图，模组卡图尚未放置时兜底，避免卡面空白）。</summary>
+    public const string VanillaCardPortraitPlaceholder =
+        "res://images/packed/card_portraits/beta.png";
+
     // ---- 卡牌图片 ----
 
     /// <summary>卡牌主卡图 PNG（推荐用于模组卡牌）：.../packed/card_portraits/hornet/{cardEntry}.png</summary>
