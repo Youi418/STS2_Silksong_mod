@@ -6,7 +6,7 @@ namespace SilksongMod.Cards;
 /// 猎手专属：造成 2 段伤害，每段为当前普通攻击牌伤害的 1.4 倍（按 STS2 原版口径向下截断）；
 /// 打出后统一变回通用「蓄力」并解除蓄力状态与全部禁用。
 /// </summary>
-public sealed class HunterChargeAttack : HornetCrestChargeAttackCard
+public sealed class HunterChargeAttack : LittleHornetCrestChargeAttackCard
 {
     private const decimal HunterChargeDamageMultiplier = 1.4m;
     private const int HunterChargeHitCount = 2;

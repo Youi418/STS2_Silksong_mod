@@ -11,7 +11,7 @@ namespace SilksongMod.Cards;
 /// 猎手专属：目标敌人相对大黄蜂为正对且实际命中（含被格挡；1/6 空挥不触发）时，
 /// 10% 概率触发拼刀（双方互相正对、目标意图为攻击且实际命中；目标本回合失去 1 点力量，同回合可叠加）。
 /// </summary>
-public sealed class HunterAttack : HornetCrestAttackCard
+public sealed class HunterAttack : LittleHornetCrestAttackCard
 {
     protected override string AssetEntry => "silksong_mod_card_hunter_attack";
 

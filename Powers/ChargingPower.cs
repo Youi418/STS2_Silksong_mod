@@ -121,7 +121,7 @@ public sealed class ChargingPower : ModPowerTemplate
         }
 
         Flash();
-        await HornetChargeRules.BreakChargeAsync(player);
+        await LittleHornetChargeRules.BreakChargeAsync(player);
     }
 
     /// <summary>
@@ -135,12 +135,12 @@ public sealed class ChargingPower : ModPowerTemplate
             return Task.CompletedTask;
         }
 
-        if (cardPlay.Card is HornetCharge or HornetCrestChargeAttackCard)
+        if (cardPlay.Card is LittleHornetCharge or LittleHornetCrestChargeAttackCard)
         {
             return Task.CompletedTask;
         }
 
-        HornetChargeRules.SetChargeAttackCostToZero(base.Owner.Player);
+        LittleHornetChargeRules.SetChargeAttackCostToZero(base.Owner.Player);
         return Task.CompletedTask;
     }
 
@@ -153,6 +153,6 @@ public sealed class ChargingPower : ModPowerTemplate
             return;
         }
 
-        await HornetChargeRules.EnsureFormMatchesChargingStateAsync(player);
+        await LittleHornetChargeRules.EnsureFormMatchesChargingStateAsync(player);
     }
 }

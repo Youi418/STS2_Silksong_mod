@@ -7,7 +7,7 @@ namespace SilksongMod.Mechanics;
 
 /// <summary>
 /// 大黄蜂专属卡牌关键词/标记的统一入口。
-/// - 【织针攻击】：打出带有该关键词的卡牌时，由 <see cref="Relics.HornetStarterRelic.AfterCardPlayed"/> 统一为大黄蜂增加灵丝；
+/// - 【织针攻击】：打出带有该关键词的卡牌时，由 <see cref="Relics.LittleHornetStarterRelic.AfterCardPlayed"/> 统一为大黄蜂增加灵丝；
 /// - 【滞空】：处于空中状态时，打出带有该词条的卡牌不会落地；
 /// - 【限空】：仅能在空中状态打出；空中状态抽牌时优先抽取带有该词条的卡牌；
 /// - 【佩戴】：大黄蜂体系一等核心词条。带有该词条的牌在战斗中强制常驻手牌（期望清单对账），

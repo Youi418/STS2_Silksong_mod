@@ -6,7 +6,7 @@ using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Audio;
 using MegaCrit.Sts2.Core.Saves;
 using SilksongMod.Assets;
-using SilksongMod.Characters;
+using SilksongMod.Mechanics;
 
 namespace SilksongMod.Audio;
 
@@ -18,21 +18,14 @@ namespace SilksongMod.Audio;
 /// </summary>
 internal static class HornetSelectAudio
 {
-    private const string HornetCharacterId = "hornet";
     private const string ControllerNodeName = "SilksongModHornetSelectAudio";
 
     private static HornetSelectAudioController? _controller;
 
-    /// <summary>判断角色模型是否为大黄蜂（类型或 ModelId 双重匹配）。</summary>
+    /// <summary>判断角色模型是否属于共享大黄蜂选人音频的角色（小黄蜂与新大黄蜂均生效）。</summary>
     public static bool IsHornet(CharacterModel? character)
     {
-        if (character == null)
-        {
-            return false;
-        }
-
-        return character is Hornet
-               || string.Equals(character.Id.Entry, HornetCharacterId, StringComparison.OrdinalIgnoreCase);
+        return SilksongCharacterHelpers.UsesHornetVisualsAndAudio(character);
     }
 
     /// <summary>判断 SfxCmd.Play 请求的路径是否为大黄蜂选中音效内部标记。</summary>

@@ -8,7 +8,8 @@ using MegaCrit.Sts2.Core.Models.PotionPools;
 namespace SilksongMod.Pools;
 
 /// <summary>
-/// 大黄蜂专属药水池占位：暂未制作正式药水，先复用原版铁甲战士药水池内容与视觉资源。
+/// 新「大黄蜂（Hornet）」专属药水池占位：暂未制作正式药水，先复用原版铁甲战士药水池内容与视觉资源；
+/// 独立于小黄蜂药水池（LittleHornetPotionPool）。
 /// </summary>
 public sealed class HornetPotionPool : PotionPoolModel
 {

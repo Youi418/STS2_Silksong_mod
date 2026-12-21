@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Nodes.Vfx;
 using SilksongMod.Assets;
 using SilksongMod.Cards;
+using SilksongMod.Mechanics;
 using SilksongMod.Pools;
 using SilksongMod.Relics;
 using STS2RitsuLib.Scaffolding.Characters;
@@ -15,11 +16,11 @@ using STS2RitsuLib.Scaffolding.Visuals.StateMachine;
 namespace SilksongMod.Characters;
 
 /// <summary>
-/// 可运行角色：大黄蜂（Hornet）。
-/// 战斗视觉已接入模组自有非 Spine 序列帧场景（hornet.tscn）；其余界面/音效资源暂通过 PlaceholderCharacterId 复用原版铁甲战士，
-/// 选人界面专属音效/BGM 由独立双轨音频控制器播放。
+/// 可运行角色：新「大黄蜂（Hornet）」白板角色。
+/// 共享小黄蜂的全部美术、音频、卡框、能量球与灵丝 UI，但采用标准 STS2 白板规则：
+/// 75 最大生命、3 初始能量、标准 10 手牌上限，允许格挡与升级，无六身位/朝向/空中限制。
 /// </summary>
-public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPool, HornetPotionPool>
+public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPool, HornetPotionPool>, ISilksongHornetCharacter
 {
     /// <summary>
     /// 占位阶段复用铁甲战士的专属资源，避免缺失贴图/场景/音效导致报错。
@@ -36,11 +37,11 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
 
     public override Color NameColor => new Color("C94C3B");
 
-    /// <summary>初始最大生命：50（开局 50/50）。</summary>
-    public override int StartingHp => 50;
+    /// <summary>标准白板初始最大生命：75（开局 75/75）。</summary>
+    public override int StartingHp => 75;
 
-    /// <summary>初始能量：15（战斗左下角显示 15/15；重写 CharacterModel.MaxEnergy）。</summary>
-    public override int MaxEnergy => 15;
+    /// <summary>标准白板初始能量：3。</summary>
+    public override int MaxEnergy => 3;
 
     public override int StartingGold => 99;
 
@@ -138,30 +139,30 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     }
 
     /// <summary>
-    /// 初始牌组：严格 6 张初始牌（攻击 / 冲刺 / 跳跃 / 下劈 / 缚丝 / 蓄力，各 1 张），
-    /// 全部永久带有【佩戴】。「冲刺攻击」「蓄力攻击」为对应牌的临时形态，不单独进入牌组。
-    /// 全部测试牌与旧临时初始牌已彻底移除。
+    /// 标准白板起步牌组（9 张）：4 张「织针打击」+ 4 张「披风格挡」+ 1 张产/耗丝占位牌「丝线编织」。
     /// </summary>
     protected override IEnumerable<CardModel> LocalStartingDeck
     {
         get
         {
-            yield return ModelDb.Card<HunterAttack>();
-            yield return ModelDb.Card<HornetDash>();
-            yield return ModelDb.Card<HornetJump>();
-            yield return ModelDb.Card<HunterDive>();
-            yield return ModelDb.Card<HunterBind>();
-            yield return ModelDb.Card<HornetCharge>();
+            yield return ModelDb.Card<HornetStrike>();
+            yield return ModelDb.Card<HornetStrike>();
+            yield return ModelDb.Card<HornetStrike>();
+            yield return ModelDb.Card<HornetStrike>();
+            yield return ModelDb.Card<HornetDefend>();
+            yield return ModelDb.Card<HornetDefend>();
+            yield return ModelDb.Card<HornetDefend>();
+            yield return ModelDb.Card<HornetDefend>();
+            yield return ModelDb.Card<HornetSilkWeave>();
         }
     }
 
     /// <summary>
-    /// 大黄蜂初始遗物：自带【大黄蜂遗物】并默认激活【猎手纹章】。
+    /// 新大黄蜂最小初始遗物占位（不挂载佩戴/纹章/六身位机制）。
     /// </summary>
     protected override IReadOnlyList<RelicModel> LocalStartingRelics =>
     [
-        ModelDb.Relic<HornetStarterRelic>(),
-        ModelDb.Relic<HunterCrest>()
+        ModelDb.Relic<HornetBaseRelic>()
     ];
 
     /// <summary>

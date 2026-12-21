@@ -63,7 +63,7 @@ public static class HunterFocusRules
     /// <summary>猎手纹章激活且累计命中达到阈值时的独立增伤倍率；否则 1.0。</summary>
     public static decimal GetFocusMultiplier(Player? player)
     {
-        if (player == null || !HornetRules.IsHunterCrestActive(player))
+        if (player == null || !LittleHornetRules.IsHunterCrestActive(player))
         {
             return 1m;
         }
@@ -100,7 +100,7 @@ public static class HunterFocusRules
         }
 
         HunterFocusPower? power = player.Creature.GetPower<HunterFocusPower>();
-        bool active = HornetRules.IsHunterCrestActive(player) && CombatManager.Instance.IsInProgress;
+        bool active = LittleHornetRules.IsHunterCrestActive(player) && CombatManager.Instance.IsInProgress;
         int hits = GetFocusHits(player);
         if (!active || hits <= 0)
         {
@@ -133,7 +133,7 @@ public static class HunterFocusRules
     /// </summary>
     public static async Task AddFocusHitsAsync(Player? player, int hits, CardModel? source = null)
     {
-        if (player == null || hits <= 0 || !HornetRules.IsHunterCrestActive(player))
+        if (player == null || hits <= 0 || !LittleHornetRules.IsHunterCrestActive(player))
         {
             return;
         }
@@ -168,7 +168,7 @@ public static class HunterFocusRules
     }
 
     /// <summary>
-    /// 订阅 <see cref="HornetSpatialRules.SingleHpLossNotified"/> 的回调：
+    /// 订阅 <see cref="LittleHornetSpatialRules.SingleHpLossNotified"/> 的回调：
     /// 3↔4 碰撞固定 10 点伤害等通过预留事件清零专注。
     /// </summary>
     public static void OnSingleHpLossNotified(Player owner, int amount)
@@ -191,23 +191,23 @@ public static class HunterFocusRules
     // ===== 10% 拼刀 =====
 
     /// <summary>大黄蜂自身是否正对敌人（复用 8 组合几何判定：1～3 号位朝右或 4～6 号位朝左）。</summary>
-    public static bool IsHornetFacingEnemy(Player? player)
+    public static bool IsLittleHornetFacingEnemy(Player? player)
     {
-        int position = HornetSpatialRules.GetHornetPosition(player);
-        FacingDirection facing = HornetSpatialRules.GetHornetFacing(player);
-        return HornetSpatialRules.IsHornetFacingEnemies(position, facing);
+        int position = LittleHornetSpatialRules.GetLittleHornetPosition(player);
+        FacingDirection facing = LittleHornetSpatialRules.GetLittleHornetFacing(player);
+        return LittleHornetSpatialRules.IsLittleHornetFacingEnemies(position, facing);
     }
 
     /// <summary>指定敌人是否正对大黄蜂（复用 8 组合几何判定）。</summary>
-    public static bool IsEnemyFacingHornet(Player? player, Creature? enemy)
+    public static bool IsEnemyFacingLittleHornet(Player? player, Creature? enemy)
     {
-        FacingDirection? enemyFacing = HornetSpatialRules.GetFacing(enemy);
+        FacingDirection? enemyFacing = LittleHornetSpatialRules.GetFacing(enemy);
         if (!enemyFacing.HasValue)
         {
             return false;
         }
 
-        return HornetSpatialRules.IsEnemyFacingHornet(HornetSpatialRules.GetHornetPosition(player), enemyFacing.Value);
+        return LittleHornetSpatialRules.IsEnemyFacingLittleHornet(LittleHornetSpatialRules.GetLittleHornetPosition(player), enemyFacing.Value);
     }
 
     /// <summary>目标当前行动意图是否为攻击（Attack / DeathBlow 等）。</summary>
@@ -253,17 +253,17 @@ public static class HunterFocusRules
             || landedHits <= 0
             || player.Creature.IsDead
             || CombatManager.Instance.IsOverOrEnding
-            || !HornetRules.IsHunterCrestActive(player))
+            || !LittleHornetRules.IsHunterCrestActive(player))
         {
             return;
         }
 
-        if (!IsHornetFacingEnemy(player) || !IsTargetIntendingAttack(target))
+        if (!IsLittleHornetFacingEnemy(player) || !IsTargetIntendingAttack(target))
         {
             return;
         }
 
-        if (requireEnemyFacingHornet && !IsEnemyFacingHornet(player, target))
+        if (requireEnemyFacingHornet && !IsEnemyFacingLittleHornet(player, target))
         {
             return;
         }
@@ -300,7 +300,7 @@ public static class HunterFocusRules
 
     /// <summary>
     /// 敌方回合结束时恢复本回合拼刀造成的全部实际力量损失（仅恢复仍存活的敌人），随后清空追踪字典。
-    /// 由 <see cref="HornetStarterRelic.AfterSideTurnEnd"/> 在敌方回合结束时调用。
+    /// 由 <see cref="LittleHornetStarterRelic.AfterSideTurnEnd"/> 在敌方回合结束时调用。
     /// </summary>
     public static async Task RestoreParryStrengthAsync(
         PlayerChoiceContext choiceContext,

@@ -8,7 +8,8 @@ using MegaCrit.Sts2.Core.Models.RelicPools;
 namespace SilksongMod.Pools;
 
 /// <summary>
-/// 大黄蜂专属遗物池占位：暂未制作正式遗物，先复用原版铁甲战士遗物池内容与视觉资源。
+/// 新「大黄蜂（Hornet）」专属遗物池占位：暂未制作正式遗物，先复用原版铁甲战士遗物池内容与视觉资源；
+/// 独立于小黄蜂遗物池（LittleHornetRelicPool）。
 /// </summary>
 public sealed class HornetRelicPool : RelicPoolModel
 {

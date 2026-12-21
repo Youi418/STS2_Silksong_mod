@@ -11,13 +11,13 @@ namespace SilksongMod.Relics;
 
 /// <summary>
 /// 初始纹章遗物「猎手纹章」：
-/// - 继承通用纹章底座 <see cref="HornetCrestRelic"/>（不可丢失、四色插槽数据模型、存档持久化、装牌联动【佩戴】）；
+/// - 继承通用纹章底座 <see cref="LittleHornetCrestRelic"/>（不可丢失、四色插槽数据模型、存档持久化、装牌联动【佩戴】）；
 /// - 开局默认解锁 1 白、1 红、1 蓝、1 黄（共 4 槽），其余槽位锁定；
 /// - 总槽位配置暂定 白 2 / 红 2 / 蓝 1 / 黄 2（共 7 槽，不超过单纹章 7 槽上限），后续按猎手纹章独立文档微调；
 /// - 累计专注命中次数（0～12）通过 [SavedProperty] 持久化，跨战斗与读档均不清零；
 /// - 攻击范围（2～5 号位）、专注增伤（6 层 ×1.3 / 12 层 ×1.5）、10% 拼刀与下劈锁位移由 HunterFocusRules 统一实现。
 /// </summary>
-public sealed class HunterCrest : HornetCrestRelic
+public sealed class HunterCrest : LittleHornetCrestRelic
 {
     /// <summary>
     /// 对应 ModelId：SILKSONG_MOD_RELIC_HUNTER_CREST；资源文件名使用其全小写形式。
@@ -49,7 +49,7 @@ public sealed class HunterCrest : HornetCrestRelic
     /// <summary>猎手纹章射程：仅在 2～5 号位可命中，1/6 号位空挥。</summary>
     public override bool IsNeedleAttackInRange(Player? player)
     {
-        return HornetSpatialRules.IsInHunterRange(player);
+        return LittleHornetSpatialRules.IsInHunterRange(player);
     }
 
     // 初始默认解锁：1 白、1 红、1 蓝、1 黄（其余锁定，由「忆境记忆盒」解锁）。

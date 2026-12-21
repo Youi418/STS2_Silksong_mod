@@ -40,7 +40,7 @@ public static class SilkResource
     public const int VanillaMaxHandSize = 10;
 
     /// <summary>大黄蜂手牌上限（突破原版 10 张限制）。</summary>
-    public const int HornetMaxHandSize = 14;
+    public const int LittleHornetMaxHandSize = 14;
 
     /// <summary>卡面耗丝角标槽位：与储君星辉费用图标（StarIcon）相同的卡片左上角槽位。</summary>
     private static readonly Rect2 CardCostSlot = new(-186f, -189f, 58f, 58f);
@@ -77,7 +77,8 @@ public static class SilkResource
             ClampToMaxAmount = true,
         });
 
-        // 即使当前灵丝为 0，也始终在大黄蜂的战斗界面显示灵丝计数器
+        // 即使当前灵丝为 0，也始终在共享该资源的两名角色的战斗界面显示灵丝计数器
+        registry.AlwaysShowInCombatUiForCharacter<LittleHornet>(LocalId);
         registry.AlwaysShowInCombatUiForCharacter<Hornet>(LocalId);
 
         RegisterCardCostUi(registry);
@@ -123,22 +124,6 @@ public static class SilkResource
                 return ui;
             },
             ctx => ctx.Node.Refresh(ctx));
-    }
-
-    /// <summary>
-    /// 判断玩家是否属于大黄蜂规则范围：角色是大黄蜂，或持有【大黄蜂遗物】。
-    /// 用于只影响大黄蜂本人，不波及其他原版角色与联机队友。
-    /// </summary>
-    public static bool IsHornetPlayer(Player? player)
-    {
-        return player != null
-               && (player.Character is Hornet || player.GetRelic<HornetStarterRelic>() != null);
-    }
-
-    /// <summary>判断生物是否是对应的大黄蜂玩家生物（非玩家生物一律返回 false）。</summary>
-    public static bool IsHornetCreature(MegaCrit.Sts2.Core.Entities.Creatures.Creature? creature)
-    {
-        return creature != null && creature.Player != null && IsHornetPlayer(creature.Player);
     }
 
     /// <summary>读取玩家当前灵丝数量（无战斗状态时返回 0）。</summary>
@@ -242,9 +227,9 @@ public static class SilkResource
     }
 
     /// <summary>
-    /// 卡池锁定判定：大黄蜂只能获得 HornetCardPool 内的卡牌，仅诅咒牌（Curse）与状态牌（Status）例外。
+    /// 卡池锁定判定：大黄蜂只能获得 LittleHornetCardPool 内的卡牌，仅诅咒牌（Curse）与状态牌（Status）例外。
     /// </summary>
-    public static bool IsCardAllowedForHornet(CardModel? card)
+    public static bool IsCardAllowedForLittleHornet(CardModel? card)
     {
         if (card == null)
         {
@@ -256,7 +241,7 @@ public static class SilkResource
             return true;
         }
 
-        return card.Pool is HornetCardPool;
+        return card.Pool is LittleHornetCardPool;
     }
 
     /// <summary>
@@ -327,9 +312,9 @@ public static class SilkResource
     /// 生成池统一过滤：大黄蜂的奖励、商店、事件发牌、药水生成、随机变形候选都必须满足
     /// 「属于 HornetCardPool（或诅咒/状态） + 非 Token 衍生牌 + 牌组中尚无同名牌」。
     /// </summary>
-    public static bool IsCardGeneratableForHornet(Player? player, CardModel? card)
+    public static bool IsCardGeneratableForLittleHornet(Player? player, CardModel? card)
     {
-        if (card == null || !IsCardAllowedForHornet(card))
+        if (card == null || !IsCardAllowedForLittleHornet(card))
         {
             return false;
         }

@@ -46,7 +46,7 @@ public sealed class HornetSilkCounterAttachPatch : IPatchMethod
         try
         {
             Player? localPlayer = LocalContext.GetMe(__0);
-            if (localPlayer == null || !SilkResource.IsHornetPlayer(localPlayer))
+            if (localPlayer == null || !SilksongCharacterHelpers.UsesSilkResource(localPlayer))
             {
                 return;
             }

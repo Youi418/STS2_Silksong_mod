@@ -50,18 +50,34 @@ public static class SilksongModInitializer
                 iconPath: null,
                 cardDescriptionPlacement: ModKeywordCardDescriptionPlacement.AfterCardDescription,
                 includeInCardHoverTip: true)
+            // 两名角色：小黄蜂（LittleHornet，保留实验性六身位/猎手纹章机制）与新大黄蜂（Hornet，白板重做骨架）
+            .Character<LittleHornet>()
             .Character<Hornet>()
-            // 3 张通用固定牌（冲刺/跳跃/蓄力）+ 猎手纹章 5 张专属牌（含 2 张 Token 衍生形态，不进随机卡池/奖励池）
-            .Card<HornetCardPool, HunterAttack>()
-            .Card<HornetCardPool, HornetDash>()
-            .Card<HornetCardPool, HunterDashAttack>()
-            .Card<HornetCardPool, HornetJump>()
-            .Card<HornetCardPool, HunterDive>()
-            .Card<HornetCardPool, HunterBind>()
-            .Card<HornetCardPool, HornetCharge>()
-            .Card<HornetCardPool, HunterChargeAttack>()
-            // 9 张 [占位] 奖励池占位牌：覆盖 Common / Uncommon / Rare × Attack / Skill / Power，
-            // 防止战后卡牌奖励（3 选 1）与商店因缺少常规稀有度卡牌而生成失败；正式卡池内容补齐后整组移除。
+            // 小黄蜂：3 张通用固定牌（冲刺/跳跃/蓄力）+ 猎手纹章 5 张专属牌（含 2 张 Token 衍生形态）
+            .Card<LittleHornetCardPool, HunterAttack>()
+            .Card<LittleHornetCardPool, LittleHornetDash>()
+            .Card<LittleHornetCardPool, HunterDashAttack>()
+            .Card<LittleHornetCardPool, LittleHornetJump>()
+            .Card<LittleHornetCardPool, HunterDive>()
+            .Card<LittleHornetCardPool, HunterBind>()
+            .Card<LittleHornetCardPool, LittleHornetCharge>()
+            .Card<LittleHornetCardPool, HunterChargeAttack>()
+            // 小黄蜂 9 张防崩奖励占位牌（Common / Uncommon / Rare × Attack / Skill / Power）
+            .Card<LittleHornetCardPool, LittleHornetPlaceholderCommonAttack>()
+            .Card<LittleHornetCardPool, LittleHornetPlaceholderCommonSkill>()
+            .Card<LittleHornetCardPool, LittleHornetPlaceholderCommonPower>()
+            .Card<LittleHornetCardPool, LittleHornetPlaceholderUncommonAttack>()
+            .Card<LittleHornetCardPool, LittleHornetPlaceholderUncommonSkill>()
+            .Card<LittleHornetCardPool, LittleHornetPlaceholderUncommonPower>()
+            .Card<LittleHornetCardPool, LittleHornetPlaceholderRareAttack>()
+            .Card<LittleHornetCardPool, LittleHornetPlaceholderRareSkill>()
+            .Card<LittleHornetCardPool, LittleHornetPlaceholderRarePower>()
+            .Relic<LittleHornetRelicPool, LittleHornetStarterRelic>()
+            .Relic<LittleHornetRelicPool, HunterCrest>()
+            // 新大黄蜂：白板起步牌（4 织针打击 + 4 披风格挡 + 1 丝线编织）与独立防崩奖励占位牌
+            .Card<HornetCardPool, HornetStrike>()
+            .Card<HornetCardPool, HornetDefend>()
+            .Card<HornetCardPool, HornetSilkWeave>()
             .Card<HornetCardPool, HornetPlaceholderCommonAttack>()
             .Card<HornetCardPool, HornetPlaceholderCommonSkill>()
             .Card<HornetCardPool, HornetPlaceholderCommonPower>()
@@ -71,57 +87,56 @@ public static class SilksongModInitializer
             .Card<HornetCardPool, HornetPlaceholderRareAttack>()
             .Card<HornetCardPool, HornetPlaceholderRareSkill>()
             .Card<HornetCardPool, HornetPlaceholderRarePower>()
-            .Relic<HornetRelicPool, HornetStarterRelic>()
-            .Relic<HornetRelicPool, HunterCrest>()
-            // 专属状态 Power：空中 / 蓄力 / 身位 / 朝左 / 朝右 / 猎手专注
+            .Relic<HornetRelicPool, HornetBaseRelic>()
+            // 小黄蜂专属状态 Power：空中 / 蓄力 / 身位 / 朝左 / 朝右 / 猎手专注
             .Power<AirbornePower>()
             .Power<ChargingPower>()
-            .Power<HornetPositionPower>()
+            .Power<LittleHornetPositionPower>()
             .Power<FacingLeftPower>()
             .Power<FacingRightPower>()
             .Power<HunterFocusPower>()
             .Apply();
 
         // 阶段 B：订阅空间系统预留的单次生命损失事件（碰撞 10 点固定伤害清零猎手专注）。
-        HornetSpatialRules.SingleHpLossNotified -= HunterFocusRules.OnSingleHpLossNotified;
-        HornetSpatialRules.SingleHpLossNotified += HunterFocusRules.OnSingleHpLossNotified;
+        LittleHornetSpatialRules.SingleHpLossNotified -= HunterFocusRules.OnSingleHpLossNotified;
+        LittleHornetSpatialRules.SingleHpLossNotified += HunterFocusRules.OnSingleHpLossNotified;
 
         // 全局规则补丁：无格挡、灵丝计数器、空中优先抽限空/全反伤免疫、卡池锁定与牌组唯一性、
         // 全局禁升级、不可丢失遗物保护、纹章状态读档同步、【佩戴】防删/防变形/对账
-        var rulePatcher = RitsuLibFramework.CreatePatcher(ModId, "HornetRulePatches");
-        rulePatcher.RegisterPatch<HornetBlockBanCommandPatch>();
-        rulePatcher.RegisterPatch<HornetBlockBanInternalPatch>();
-        rulePatcher.RegisterPatch<HornetNoUpgradeCardPatch>();
-        rulePatcher.RegisterPatch<HornetNoUpgradeInternalPatch>();
-        rulePatcher.RegisterPatch<HornetProtectedRelicMeltPatch>();
-        rulePatcher.RegisterPatch<HornetProtectedRelicRemovePatch>();
-        rulePatcher.RegisterPatch<HornetProtectedRelicReplacePatch>();
-        rulePatcher.RegisterPatch<HornetProtectedRelicTradablePatch>();
-        rulePatcher.RegisterPatch<HornetCrestInventorySyncPatch>();
+        var rulePatcher = RitsuLibFramework.CreatePatcher(ModId, "LittleHornetRulePatches");
+        rulePatcher.RegisterPatch<LittleHornetBlockBanCommandPatch>();
+        rulePatcher.RegisterPatch<LittleHornetBlockBanInternalPatch>();
+        rulePatcher.RegisterPatch<LittleHornetNoUpgradeCardPatch>();
+        rulePatcher.RegisterPatch<LittleHornetNoUpgradeInternalPatch>();
+        rulePatcher.RegisterPatch<LittleHornetProtectedRelicMeltPatch>();
+        rulePatcher.RegisterPatch<LittleHornetProtectedRelicRemovePatch>();
+        rulePatcher.RegisterPatch<LittleHornetProtectedRelicReplacePatch>();
+        rulePatcher.RegisterPatch<LittleHornetProtectedRelicTradablePatch>();
+        rulePatcher.RegisterPatch<LittleHornetCrestInventorySyncPatch>();
         rulePatcher.RegisterPatch<HornetSilkCounterAttachPatch>();
-        rulePatcher.RegisterPatch<HornetAirborneDrawPriorityPatch>();
-        rulePatcher.RegisterPatch<HornetThornsImmunityPatch>();
-        rulePatcher.RegisterPatch<HornetFlameBarrierImmunityPatch>();
-        rulePatcher.RegisterPatch<HornetReflectImmunityPatch>();
-        rulePatcher.RegisterPatch<HornetWornRetainPatch>();
-        rulePatcher.RegisterPatch<HornetWornRemovablePatch>();
-        rulePatcher.RegisterPatch<HornetWornDeckTransformablePatch>();
-        rulePatcher.RegisterPatch<HornetWornDeckRemoveGuardPatch>();
-        rulePatcher.RegisterPatch<HornetWornTransformGuardPatch>();
-        rulePatcher.RegisterPatch<HornetWornAddDuplicateGuardPatch>();
-        rulePatcher.RegisterPatch<HornetCardPoolLockRewardOptionsPatch>();
-        rulePatcher.RegisterPatch<HornetCardPoolLockMerchantPoolPatch>();
-        rulePatcher.RegisterPatch<HornetCardPoolLockMerchantColorlessPatch>();
-        rulePatcher.RegisterPatch<HornetCardPoolLockDistinctCombatPatch>();
-        rulePatcher.RegisterPatch<HornetCardPoolLockForCombatPatch>();
-        rulePatcher.RegisterPatch<HornetCardPoolLockTransformationPatch>();
-        rulePatcher.RegisterPatch<HornetCardPoolLockPileAddPatch>();
+        rulePatcher.RegisterPatch<LittleHornetAirborneDrawPriorityPatch>();
+        rulePatcher.RegisterPatch<LittleHornetThornsImmunityPatch>();
+        rulePatcher.RegisterPatch<LittleHornetFlameBarrierImmunityPatch>();
+        rulePatcher.RegisterPatch<LittleHornetReflectImmunityPatch>();
+        rulePatcher.RegisterPatch<LittleHornetWornRetainPatch>();
+        rulePatcher.RegisterPatch<LittleHornetWornRemovablePatch>();
+        rulePatcher.RegisterPatch<LittleHornetWornDeckTransformablePatch>();
+        rulePatcher.RegisterPatch<LittleHornetWornDeckRemoveGuardPatch>();
+        rulePatcher.RegisterPatch<LittleHornetWornTransformGuardPatch>();
+        rulePatcher.RegisterPatch<LittleHornetWornAddDuplicateGuardPatch>();
+        rulePatcher.RegisterPatch<LittleHornetCardPoolLockRewardOptionsPatch>();
+        rulePatcher.RegisterPatch<LittleHornetCardPoolLockMerchantPoolPatch>();
+        rulePatcher.RegisterPatch<LittleHornetCardPoolLockMerchantColorlessPatch>();
+        rulePatcher.RegisterPatch<LittleHornetCardPoolLockDistinctCombatPatch>();
+        rulePatcher.RegisterPatch<LittleHornetCardPoolLockForCombatPatch>();
+        rulePatcher.RegisterPatch<LittleHornetCardPoolLockTransformationPatch>();
+        rulePatcher.RegisterPatch<LittleHornetCardPoolLockPileAddPatch>();
         // 阶段 A：六身位空间系统（多段攻击前 3 段免疫、敌人行动段数重置、身位/朝向 Power 不可移除）
-        rulePatcher.RegisterPatch<HornetMultiAttackSegmentImmunityPatch>();
-        rulePatcher.RegisterPatch<HornetEnemyMoveSegmentResetPatch>();
-        rulePatcher.RegisterPatch<HornetSpatialPowerRemovalGuardPatch>();
+        rulePatcher.RegisterPatch<LittleHornetMultiAttackSegmentImmunityPatch>();
+        rulePatcher.RegisterPatch<LittleHornetEnemyMoveSegmentResetPatch>();
+        rulePatcher.RegisterPatch<LittleHornetSpatialPowerRemovalGuardPatch>();
         // 阶段 B：伤害融合减伤 / 单段 20 上限 / 猎手专注独立增伤（Hook.ModifyDamage Postfix）
-        rulePatcher.RegisterPatch<HornetDamageModifierPatch>();
+        rulePatcher.RegisterPatch<LittleHornetDamageModifierPatch>();
         rulePatcher.PatchAll();
 
         var patcher = RitsuLibFramework.CreatePatcher(ModId, "CardVisualPatches");

@@ -18,14 +18,14 @@ namespace SilksongMod.Powers;
 /// <summary>
 /// 空中状态（专属状态 Power，非叠层：<see cref="PowerStackType.Single"/>）：
 /// - 进入：跳跃、猎手纹章【冲刺攻击】等；重复进入不叠加层数，仅维持状态存在；
-/// - 空中减伤：受到的所有非碰撞伤害 ×0.5，与身位减伤叠乘（由 HornetSpatialRules.ApplyHornetDamageModifiers
+/// - 空中减伤：受到的所有非碰撞伤害 ×0.5，与身位减伤叠乘（由 LittleHornetSpatialRules.ApplyLittleHornetDamageModifiers
 ///   在 Hook.ModifyDamage 统一结算）；
 /// - 空中免疫所有攻击敌人时触发的反弹伤害：由 Patches/HornetAirbornePatches.cs 拦截；
 /// - 空中仅禁用「跳跃」；「冲刺」每次滞空最多打出 1 次（由 <see cref="HasUsedAirDash"/> 记录，落地自动重置）；解锁【限空】牌；
 ///   各卡牌可打出性由其自身 IsPlayableInCurrentState 判定；
 /// - 空中抽牌优先【限空】（由 Patches/HornetAirbornePatches.cs 拦截 CardPileCmd.DrawInternal）；
 /// - 落地：在空中打出不带【滞空】且非空中来源牌的牌后立即落地；回合结束时若未落地，则在怪物行动前自动落地
-///   （披风类延长效果 TODO：见 HornetRules.CanExtendAirborneThroughTurnEnd）；
+///   （披风类延长效果 TODO：见 LittleHornetRules.CanExtendAirborneThroughTurnEnd）；
 /// - 落地清理：移除时重置「下劈」费用递增回 1 费，并解除下劈命中造成的身位位移锁定。
 /// 图标：优先模组 ui/combat/powers/airborne_power.png，缺失时回退原版 soar_power.png 占位。
 /// </summary>
@@ -79,7 +79,7 @@ public sealed class AirbornePower : ModPowerTemplate
     {
         HasUsedAirDash = false;
         DiveMovementLocked = false;
-        HornetRules.ResetDiveCosts(base.Owner.Player);
+        LittleHornetRules.ResetDiveCosts(base.Owner.Player);
         return Task.CompletedTask;
     }
 
@@ -89,7 +89,7 @@ public sealed class AirbornePower : ModPowerTemplate
         GetInternalData<Data>().HasUsedAirDash = false;
         GetInternalData<Data>().DiveMovementLocked = false;
         GetInternalData<Data>().AirborneAtPlayStart.Clear();
-        HornetRules.ResetDiveCosts(oldOwner.Player);
+        LittleHornetRules.ResetDiveCosts(oldOwner.Player);
         return Task.CompletedTask;
     }
 
@@ -126,7 +126,7 @@ public sealed class AirbornePower : ModPowerTemplate
         CardModel card = cardPlay.Card;
 
         // 仅在空中状态打出「冲刺」时计为已使用空中冲刺（地面冲刺不计入）。
-        if (card is HornetDash)
+        if (card is LittleHornetDash)
         {
             HasUsedAirDash = true;
         }
@@ -136,7 +136,7 @@ public sealed class AirbornePower : ModPowerTemplate
             return;
         }
 
-        if (card is IHornetAirborneSource)
+        if (card is ILittleHornetAirborneSource)
         {
             return;
         }
@@ -158,7 +158,7 @@ public sealed class AirbornePower : ModPowerTemplate
             return;
         }
 
-        if (HornetRules.CanExtendAirborneThroughTurnEnd(base.Owner.Player))
+        if (LittleHornetRules.CanExtendAirborneThroughTurnEnd(base.Owner.Player))
         {
             return;
         }
