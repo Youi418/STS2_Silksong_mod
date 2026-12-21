@@ -9,7 +9,8 @@ namespace SilksongMod.Cards;
 
 /// <summary>
 /// 初始牌「跳跃」：
-/// 1 费技能，【滞空】【佩戴】；打出后使大黄蜂进入空中状态（重复进入不叠加层数）。
+/// 1 费技能，【佩戴】（无【滞空】）；打出后直接进入空中状态（进入空中类牌不触发当次落地）。
+/// 空中状态下禁用，落地后解除。
 /// </summary>
 public sealed class HornetJump : HornetInitialCardTemplate, IHornetAirborneSource
 {
@@ -22,10 +23,13 @@ public sealed class HornetJump : HornetInitialCardTemplate, IHornetAirborneSourc
 
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(AssetEntry);
 
-    protected override IEnumerable<CardKeyword> InitialKeywords =>
-    [
-        SilkKeywords.StayAirborneKeyword
-    ];
+    protected override IEnumerable<CardKeyword> InitialKeywords => [];
+
+    /// <summary>空中状态下禁用「跳跃」；蓄力期间允许打出（用于触发蓄力攻击减费）。</summary>
+    protected override bool IsPlayableInCurrentState()
+    {
+        return base.Owner == null || !HornetRules.IsAirborne(base.Owner);
+    }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {

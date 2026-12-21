@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
@@ -14,10 +13,11 @@ using STS2RitsuLib.Scaffolding.Content;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 衍生初始形态牌「冲刺攻击」（由「冲刺」将手牌中的「攻击」原地替换得到，共用 1 个手牌位；
+/// 衍生初始形态牌「冲刺攻击」（由「冲刺」将手牌中的「攻击」原地替换得到，共用 1 个牌位；
 /// 令牌稀有度且不显示于卡牌库，不进入随机卡池/奖励池）：
-/// 1 费，【织针攻击】【佩戴】，造成 6 点伤害（回 1 丝）；
-/// 猎手纹章（默认）：打出后进入空中状态；
+/// 2 费，【织针攻击】【佩戴】，造成 6 点伤害（实际命中结算 1 段含被格挡时回复 1 点灵丝）；
+/// 猎手纹章（默认）：命中敌人后进入空中状态（1/6 号位空挥留待六身位阶段 TODO）；
+/// 蓄力期间随「攻击」一并处于禁用状态；
 /// 打出后变回「攻击」（<see cref="CardModel.TransformIntoAfterPlay"/>）并按初始牌规则强制回手。
 /// TODO（后续阶段）：六身位位移/绕背；其他纹章下冲刺攻击的差异化效果。
 /// </summary>
@@ -26,11 +26,15 @@ public sealed class HornetDashAttack : HornetInitialCardTemplate, IHornetAirborn
     private const string AssetEntry = "silksong_mod_card_hornet_dash_attack";
 
     public HornetDashAttack()
-        : base(1, CardType.Attack, CardRarity.Token, TargetType.AnyEnemy, false)
+        : base(2, CardType.Attack, CardRarity.Token, TargetType.AnyEnemy, false)
     {
     }
 
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(AssetEntry);
+
+    public override bool CanBeGeneratedInCombat => false;
+
+    public override bool CanBeGeneratedByModifiers => false;
 
     protected override IEnumerable<CardKeyword> InitialKeywords =>
     [
@@ -47,17 +51,26 @@ public sealed class HornetDashAttack : HornetInitialCardTemplate, IHornetAirborn
         new DamageVar(6m, ValueProp.Move)
     ];
 
+    /// <summary>蓄力期间禁用（由「攻击」在蓄力期间替换而来，与「攻击」同享禁用态）。</summary>
+    protected override bool IsPlayableInCurrentState()
+    {
+        return base.Owner == null || !HornetRules.IsCharging(base.Owner);
+    }
+
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target, "cardPlay.Target");
-        await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue)
-            .FromCard(this, cardPlay)
-            .Targeting(cardPlay.Target)
-            .WithHitFx("vfx/vfx_attack_slash")
-            .Execute(choiceContext);
+        int landedHits = await HornetRules.ExecuteNeedleAttackAsync(
+            choiceContext,
+            base.Owner,
+            this,
+            cardPlay,
+            cardPlay.Target,
+            base.DynamicVars.Damage.BaseValue);
 
-        // 猎手纹章：打出后进入空中状态（通过 IHornetAirborneSource 标记，本牌在空中打出也不触发落地）。
-        if (HornetRules.IsHunterCrestActive(base.Owner))
+        // 猎手纹章：命中敌人后进入空中状态（含被完全格挡；空挥/目标已死时不进入）。
+        // TODO(六身位): 1/6 号位空挥不进入空中。
+        if (landedHits > 0 && HornetRules.IsHunterCrestActive(base.Owner))
         {
             await HornetRules.EnterAirborneAsync(choiceContext, base.Owner, this);
         }

@@ -3,41 +3,46 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Saves.Runs;
 using SilksongMod.Assets;
 using SilksongMod.Cards;
 using SilksongMod.Mechanics;
 using SilksongMod.Pools;
+using SilksongMod.UI;
 using STS2RitsuLib.Combat.HandSize;
+using STS2RitsuLib.Interactions.RightClick;
 using STS2RitsuLib.Scaffolding.Content;
 
 namespace SilksongMod.Relics;
 
 /// <summary>
-/// 大黄蜂初始遗物「大黄蜂遗物」（暂定名）。
-/// 当前阶段承载的全局规则：
-/// - 【佩戴】期望清单强制对账（<see cref="HornetWornRules"/>）：初始 6 张牌（含临时形态「冲刺攻击」）
+/// 大黄蜂初始遗物「大黄蜂遗物」（暂定名，不可丢失/不可替换）：
+/// - 【佩戴】期望清单强制对账（<see cref="HornetWornRules"/>）：初始 6 张牌（含「冲刺攻击」「蓄力攻击」临时形态）
 ///   永久带有【佩戴】；战斗开始时全部【佩戴】牌直接置入手牌（不占用第一回合常规抽牌）；
-///   战斗中任意时刻缺失（打出、耗尽、强制弃牌、外部变形、Boss 删牌/偷牌等）都会被事件驱动对账拉回原实例或按原型重建；
-///   回合结束由 ShouldRetainThisTurn 补丁原生留手（不再叠加原版【保留】关键词）；
+///   战斗中任意时刻缺失都会被事件驱动对账拉回原实例或按原型重建；
+///   回合结束由 ShouldRetainThisTurn 补丁原生留手；
 ///   若【佩戴】牌回手时手牌已达 14 张上限，将手牌中「最后获得的非【佩戴】牌」送回抽牌堆顶端。
-/// - 冲刺形态：下一张打出的牌不是「冲刺攻击」或回合结束时，将手牌中的「冲刺攻击」还原为「攻击」。
+/// - 形态还原：下一张打出的牌不是「冲刺攻击」或回合结束时，将手牌中的「冲刺攻击」还原为「攻击」；
+///   「蓄力 ↔ 蓄力攻击」由 <see cref="ChargingPower"/> 与 <see cref="HornetChargeRules"/> 管理。
 /// - 灵丝系统：使用 RitsuLib 次级战斗资源（<see cref="SilkResource"/>）独立存储，初始 0、上限 9、无回合开始保底回丝；
-///   每打出 1 张【织针攻击】卡牌，通过 <see cref="AfterCardPlayed"/> 回复 1 点灵丝（不超过 9）；
-///   「蓄力攻击」打出当回合不回丝，改由延后结算的命中次数触发回丝。
+///   每张【织针攻击】按实际命中结算段数回复灵丝（由 HornetRules.ExecuteNeedleAttackAsync 统一结算），
+///   每场战斗结束与开始时清零重置。
 /// - 手牌上限：持有本遗物的玩家手牌上限突破至 14 张（通过 RitsuLib 的 <see cref="IMaxHandSizeModifier"/>
 ///   按玩家计算，不影响其他原版角色与联机队友）。
-/// - 卡池锁定：持有本遗物的玩家只能获得 HornetCardPool 内的卡牌（诅咒牌 Curse、状态牌 Status 除外），
-///   通过奖励选项钩子与补丁（Patches/HornetCardPoolLockPatches.cs）双层拦截。
-/// 纹章切换留待后续阶段接入。
+/// - 卡池锁定与牌组唯一性：持有本遗物的玩家只能获得 HornetCardPool 内且牌组中尚不存在的非 Token 卡牌
+///   （诅咒牌 Curse、状态牌 Status 除外），通过奖励选项钩子与补丁（Patches/HornetCardPoolLockPatches.cs）多层拦截。
+/// - 纹章管理：非战斗时间右键点击本遗物打开「纹章切换与四色插槽管理」弹窗（战斗与事件战斗中严格禁止）。
 /// </summary>
-public sealed class HornetStarterRelic : ModRelicTemplate, IMaxHandSizeModifier
+public sealed class HornetStarterRelic : ModRelicTemplate, IMaxHandSizeModifier, IHornetProtectedRelic, IModRightClickableRelic
 {
     /// <summary>
     /// 对应 ModelId：SILKSONG_MOD_RELIC_HORNET_STARTER_RELIC；资源文件名使用其全小写形式。
@@ -64,20 +69,58 @@ public sealed class HornetStarterRelic : ModRelicTemplate, IMaxHandSizeModifier
             SilksongAssetPaths.VanillaRelicBigIconPlaceholder));
 
     /// <summary>
-    /// 当前激活的纹章类型，默认指向游戏开局自带的【猎手纹章】。
-    /// 后续纹章系统统一读写此状态字段（并接入存档持久化与联机同步），本轮仅作占位。
+    /// [SavedProperty] 当前激活纹章遗物的 ModelId Entry。
+    /// 空字符串表示初始默认【猎手纹章】；切换纹章时写入对应纹章遗物的 Id.Entry 并随存档持久化。
     /// </summary>
-    public Type ActiveCrestType { get; private set; } = typeof(HunterCrest);
+    [SavedProperty]
+    public string ActiveCrestId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 当前激活的纹章类型：优先按 <see cref="ActiveCrestId"/> 在玩家持有的纹章遗物中解析；
+    /// 未设置或无效时回退为开局默认的【猎手纹章】。
+    /// </summary>
+    public Type ActiveCrestType
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(ActiveCrestId) || !base.IsMutable)
+            {
+                return typeof(HunterCrest);
+            }
+
+            Player? owner = base.Owner;
+            if (owner != null)
+            {
+                foreach (RelicModel relic in owner.Relics)
+                {
+                    if (relic is HornetCrestRelic && string.Equals(relic.Id.Entry, ActiveCrestId, StringComparison.Ordinal))
+                    {
+                        return relic.GetType();
+                    }
+                }
+            }
+
+            return typeof(HunterCrest);
+        }
+    }
 
     // ===== 【佩戴】期望清单强制对账 / 留手 / 满手牌挤出 =====
 
     /// <summary>
     /// 战斗开始：NCombatRoom / NPlayerHand 与抽牌堆初始化完成后（Hook.BeforeCombatStart），
-    /// 初始化本场【佩戴】台账并把抽牌堆中所有【佩戴】牌直接置入手牌，不占用第一回合常规抽牌数量。
+    /// 先同步纹章状态与【佩戴】关键词，再初始化本场【佩戴】台账并把抽牌堆中所有【佩戴】牌直接置入手牌，
+    /// 不占用第一回合常规抽牌数量。
     /// </summary>
     public override async Task BeforeCombatStart()
     {
-        if (base.Owner?.PlayerCombatState != null)
+        if (base.Owner == null)
+        {
+            return;
+        }
+
+        HornetCrestRules.SyncPlayerCrestState(base.Owner);
+        SilkResource.ResetSilk(base.Owner, this);
+        if (base.Owner.PlayerCombatState != null)
         {
             await HornetWornRules.DeliverWornCardsToHandAtCombatStartAsync(base.Owner);
         }
@@ -145,7 +188,8 @@ public sealed class HornetStarterRelic : ModRelicTemplate, IMaxHandSizeModifier
 
     /// <summary>
     /// 出牌后结算：
-    /// - 【织针攻击】回 1 灵丝（「蓄力攻击」打出当回合不回丝，改由延后结算命中时回丝）；
+    /// - 【织针攻击】的灵丝回复已改为在伤害实际命中结算时逐段由
+    ///   <see cref="HornetRules.ExecuteNeedleAttackAsync"/> 结算（含被完全格挡、0 血情况）；
     /// - 【佩戴】牌回手前检查手牌是否达到 14 张上限，若已满则把最后获得的非【佩戴】牌送回抽牌堆顶；
     /// - 出牌结束后触发一次强制对账，补回任何缺失的【佩戴】槽位。
     /// 所有客户端按相同出牌顺序执行，灵丝变更经 SecondaryResourceCmd 记录到 RitsuLib 战斗历史，联机确定性安全。
@@ -155,11 +199,6 @@ public sealed class HornetStarterRelic : ModRelicTemplate, IMaxHandSizeModifier
         if (cardPlay.Card.Owner?.Creature != base.Owner.Creature)
         {
             return;
-        }
-
-        if (SilkKeywords.IsNeedleAttack(cardPlay.Card) && cardPlay.Card is not HornetChargeAttack)
-        {
-            await SilkResource.GainSilk(base.Owner, SilkResource.NeedleAttackSilkGain, this);
         }
 
         if (cardPlay.Player == base.Owner
@@ -173,6 +212,13 @@ public sealed class HornetStarterRelic : ModRelicTemplate, IMaxHandSizeModifier
         {
             await HornetWornRules.ReconcileWornCardsAsync(base.Owner);
         }
+    }
+
+    /// <summary>战斗结束时清零灵丝（每场战斗独立，不跨战斗保留）。</summary>
+    public override Task AfterCombatEnd(CombatRoom room)
+    {
+        SilkResource.ResetSilk(base.Owner, this);
+        return Task.CompletedTask;
     }
 
     // ===== 【佩戴】事件驱动强制对账触发点 =====
@@ -309,7 +355,8 @@ public sealed class HornetStarterRelic : ModRelicTemplate, IMaxHandSizeModifier
             return false;
         }
 
-        int removed = cardRewardOptions.RemoveAll(result => result.Card == null || !SilkResource.IsCardAllowedForHornet(result.Card));
+        int removed = cardRewardOptions.RemoveAll(result =>
+            result.Card == null || !SilkResource.IsCardGeneratableForHornet(player, result.Card));
         return removed > 0;
     }
 
@@ -319,32 +366,113 @@ public sealed class HornetStarterRelic : ModRelicTemplate, IMaxHandSizeModifier
         return currentMaxHandSize;
     }
 
-    // ===== 扩展口：非战斗点击切换纹章 =====
-    // 按设计总纲：仅在非战斗时间点击本遗物即可切换纹章，战斗中没有任何更换手段。
-    // 已核对 RitsuLib 0.6.24 能力：提供 IModRightClickableRelic（右键 / 手柄取消键触发的同步交互），
-    // 后续接入步骤：
-    //   1. 让本类实现 IModRightClickableRelic，或在 Initialize 中用 RitsuLibFramework.RegisterRightClick 注册绑定；
-    //   2. 在 CanExecuteRightClick 中用 !CombatManager.Instance.IsInProgress 拦截战斗内点击；
-    //   3. 在 OnRightClick 中调用 TrySwitchActiveCrest，并同步刷新遗物状态与联机端。
-    // 本轮暂不挂接任何点击事件，也不编写会抛错/空转的报错逻辑，保证骨架可安全运行。
+    // ===== 纹章切换与非战斗右键菜单 =====
 
-    /// <summary>当前是否处于允许切换纹章的非战斗状态。</summary>
+    /// <summary>当前是否处于允许切换纹章/装卸插槽的非战斗状态（战斗与事件战斗中恒为 false）。</summary>
     public bool CanSwitchCrestNow => !CombatManager.Instance.IsInProgress;
 
     /// <summary>
-    /// 纹章切换扩展口：仅在非战斗状态下校验纹章类型并更新 <see cref="ActiveCrestType"/>。
-    /// 后续阶段补全“持有对应纹章遗物校验、遗物状态刷新与联机同步”。
+    /// 右键本地快速筛选：仅本遗物响应。战斗中给出轻提示并返回 false（不打开菜单、不抛异常）。
     /// </summary>
-    public bool TrySwitchActiveCrest(Type crestType)
+    public bool CanHandleRightClickLocal(ModRightClickContext context)
     {
-        if (!CanSwitchCrestNow
-            || !typeof(RelicModel).IsAssignableFrom(crestType)
-            || crestType == typeof(HornetStarterRelic))
+        if (!ReferenceEquals(context.Model, this))
         {
             return false;
         }
 
-        ActiveCrestType = crestType;
+        if (CombatManager.Instance.IsInProgress)
+        {
+            HornetCrestMenu.ShowCombatBlockedToast();
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>右键同步执行前校验：非战斗时间且属于大黄蜂玩家。</summary>
+    public bool CanExecuteRightClick(ModRightClickExecutionContext context)
+    {
+        return !CombatManager.Instance.IsInProgress
+               && context.Player != null
+               && SilkResource.IsHornetPlayer(context.Player);
+    }
+
+    /// <summary>右键点击：仅在本地玩家端打开「纹章切换与四色插槽管理」弹窗。</summary>
+    public Task OnRightClick(ModRightClickExecutionContext context)
+    {
+        if (context.Player == null
+            || !LocalContext.IsMe(context.Player)
+            || CombatManager.Instance.IsInProgress)
+        {
+            return Task.CompletedTask;
+        }
+
+        HornetCrestMenu.Open(context.Player);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// 切换激活纹章（仅非战斗时间；需已持有目标纹章遗物）。
+    /// 从当前纹章切换到另一纹章时自动卸下旧纹章全部槽位卡牌（解除【佩戴】）；切换到当前纹章自身仅刷新状态，
+    /// 不卸下卡牌（供「猎手 → 猎手」重新装卸槽位）。
+    /// </summary>
+    public bool TrySwitchActiveCrest(Type crestType)
+    {
+        if (!CanSwitchCrestNow || base.Owner == null || !typeof(HornetCrestRelic).IsAssignableFrom(crestType))
+        {
+            return false;
+        }
+
+        return TrySwitchActiveCrest(base.Owner, crestType);
+    }
+
+    /// <summary>切换激活纹章到指定遗物实例。</summary>
+    public bool TrySwitchActiveCrest(Player owner, HornetCrestRelic target)
+    {
+        return target != null && TrySwitchActiveCrest(owner, target.GetType());
+    }
+
+    private bool TrySwitchActiveCrest(Player owner, Type crestType)
+    {
+        if (!CanSwitchCrestNow || owner == null || !owner.Relics.Contains(this))
+        {
+            return false;
+        }
+
+        HornetCrestRelic? target = null;
+        HornetCrestRelic? current = null;
+        foreach (RelicModel relic in owner.Relics)
+        {
+            if (relic is not HornetCrestRelic crest)
+            {
+                continue;
+            }
+
+            if (crest.GetType() == crestType)
+            {
+                target = crest;
+            }
+
+            if (crest.GetType() == ActiveCrestType)
+            {
+                current = crest;
+            }
+        }
+
+        if (target == null)
+        {
+            return false;
+        }
+
+        if (current != null && !ReferenceEquals(current, target))
+        {
+            // 切换纹章：自动卸下旧纹章槽位全部卡牌，解除【佩戴】。
+            current.UnequipAll(owner);
+        }
+
+        ActiveCrestId = target.Id.Entry;
+        HornetCrestRules.SyncPlayerCrestState(owner);
         return true;
     }
 }

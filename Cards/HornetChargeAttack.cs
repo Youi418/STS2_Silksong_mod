@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Mechanics;
 using SilksongMod.Powers;
@@ -14,29 +14,36 @@ using STS2RitsuLib.Scaffolding.Content;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 初始牌「蓄力攻击」：
-/// 1 费，【织针攻击】【佩戴】。打出当回合不造成伤害、不回丝，向目标挂起「下回合开始时结算」的延后伤害
-/// （通过 <see cref="ChargeAttackPendingPower"/> 记录目标）。
-/// 默认猎手纹章：下回合造成 2 段伤害（每段为当前普通「攻击」牌伤害的 1.4 倍），每段命中触发 1 次【织针攻击】
-/// （共回复 2 点灵丝）；目标已死亡时安全跳过。
-/// 注意：本牌虽带有【织针攻击】关键词，但打出当回合由 HornetStarterRelic.AfterCardPlayed 特别跳过回丝，
-/// 改由延后结算命中时回丝，避免当回合与结算回合重复回丝。
-/// TODO（后续阶段）：其他纹章的蓄力攻击差异化效果。
+/// 衍生形态牌「蓄力攻击」（由「蓄力」原地替换得到，共用 1 个【佩戴】逻辑槽位；
+/// 令牌稀有度且不显示于卡牌库，不进入随机卡池/奖励池）：
+/// 默认 1 费，【织针攻击】【滞空】【佩戴】，空中可打。
+/// - 在手期间每打出一张不被禁用的牌（非自身），费用变为 0 且保持；
+/// - 猎手纹章：造成 2 段伤害，每段为当前普通「攻击」牌伤害的 1.4 倍（按 STS2 原版取整口径向下截断），
+///   每命中 1 段（含被完全格挡）回复 1 点灵丝；
+/// - 打出后变回「蓄力」并解除蓄力状态与全部禁用；
+/// - 若本回合未打出，敌方回合结束时未受到敌人伤害则保留至下回合（0 费保持、禁用延续），
+///   受到敌人伤害则由 <see cref="Powers.ChargingPower"/> 打断变回「蓄力」并解除禁用。
+/// TODO（后续阶段）：其他纹章的差异化效果；攻击牌伤害接入织针升级与猎手专注倍率。
 /// </summary>
 public sealed class HornetChargeAttack : HornetInitialCardTemplate
 {
     private const string AssetEntry = "silksong_mod_card_hornet_charge_attack";
 
     public HornetChargeAttack()
-        : base(1, CardType.Attack, CardRarity.Basic, TargetType.AnyEnemy, true)
+        : base(1, CardType.Attack, CardRarity.Token, TargetType.AnyEnemy, false)
     {
     }
 
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(AssetEntry);
 
+    public override bool CanBeGeneratedInCombat => false;
+
+    public override bool CanBeGeneratedByModifiers => false;
+
     protected override IEnumerable<CardKeyword> InitialKeywords =>
     [
-        SilkKeywords.NeedleAttackKeyword
+        SilkKeywords.NeedleAttackKeyword,
+        SilkKeywords.StayAirborneKeyword
     ];
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
@@ -46,24 +53,32 @@ public sealed class HornetChargeAttack : HornetInitialCardTemplate
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(HornetAttack.BaseDamage, ValueProp.Move)
+        new DamageVar(
+            decimal.Truncate(HornetAttack.BaseDamage * HornetRules.HunterChargeMultiplier),
+            ValueProp.Move)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target, "cardPlay.Target");
 
-        ChargeAttackPendingPower? power = base.Owner.Creature.GetPower<ChargeAttackPendingPower>();
-        if (power == null)
-        {
-            power = await PowerCmd.Apply<ChargeAttackPendingPower>(
-                choiceContext,
-                base.Owner.Creature,
-                1m,
-                base.Owner.Creature,
-                this);
-        }
+        bool hunterCrest = HornetRules.IsHunterCrestActive(base.Owner);
+        int hits = hunterCrest ? HornetRules.HunterChargeHits : 1;
+        decimal multiplier = hunterCrest ? HornetRules.HunterChargeMultiplier : 1m;
 
-        power?.AddPendingCharge(cardPlay.Target.CombatId);
+        // 按 STS2 原版伤害结算口径：小数部分直接截断（如 6 × 1.4 = 8.4 → 8）。
+        decimal perHitDamage = Math.Max(0m, decimal.Truncate(HornetRules.GetCurrentAttackDamage(base.Owner) * multiplier));
+        await HornetRules.ExecuteNeedleAttackAsync(
+            choiceContext,
+            base.Owner,
+            this,
+            cardPlay,
+            cardPlay.Target,
+            perHitDamage,
+            hits);
+
+        // 打出后解除蓄力状态并变回「蓄力」（由 OnPlayWrapper 在结算后执行 Transform 并强制回手）。
+        await HornetChargeRules.EndChargeAsync(base.Owner);
+        base.TransformIntoAfterPlay = base.CombatState?.CreateCard<HornetCharge>(base.Owner);
     }
 }

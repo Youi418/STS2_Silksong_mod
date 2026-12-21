@@ -39,8 +39,8 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     /// <summary>初始最大生命：50（开局 50/50）。</summary>
     public override int StartingHp => 50;
 
-    /// <summary>初始能量：5（战斗左下角显示 5/5；重写 CharacterModel.MaxEnergy）。</summary>
-    public override int MaxEnergy => 5;
+    /// <summary>初始能量：15（战斗左下角显示 15/15；重写 CharacterModel.MaxEnergy）。</summary>
+    public override int MaxEnergy => 15;
 
     public override int StartingGold => 99;
 
@@ -138,29 +138,20 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     }
 
     /// <summary>
-    /// 初始牌组：
-    /// 新版 6 张初始牌（攻击 / 冲刺 / 跳跃 / 下劈 / 缚丝 / 蓄力攻击，各 1 张）+
-    /// 4 张 [测试] 验收牌（格挡验证 / 耗丝重击 / 塞牌过手 / 限空抽牌测试，各 1 张）。
-    /// 旧临时初始牌（丝针击、丝线格挡、穿丝重击、刺针、织网、凝神、丝枪突刺）已全部移除。
-    /// 4 张测试牌便于实机一键验收，验收完成后可直接从本列表与内容包注册中移除。
+    /// 初始牌组：严格 6 张初始牌（攻击 / 冲刺 / 跳跃 / 下劈 / 缚丝 / 蓄力，各 1 张），
+    /// 全部永久带有【佩戴】。「冲刺攻击」「蓄力攻击」为对应牌的临时形态，不单独进入牌组。
+    /// 全部测试牌与旧临时初始牌已彻底移除。
     /// </summary>
     protected override IEnumerable<CardModel> LocalStartingDeck
     {
         get
         {
-            // ---- 新版 6 张初始牌 ----
             yield return ModelDb.Card<HornetAttack>();
             yield return ModelDb.Card<HornetDash>();
             yield return ModelDb.Card<HornetJump>();
             yield return ModelDb.Card<HornetDive>();
             yield return ModelDb.Card<HornetBind>();
-            yield return ModelDb.Card<HornetChargeAttack>();
-
-            // ---- 4 张专用测试牌（验收后可移除）----
-            yield return ModelDb.Card<HornetTestBlock>();
-            yield return ModelDb.Card<HornetTestSilkStrike>();
-            yield return ModelDb.Card<HornetTestFillHand>();
-            yield return ModelDb.Card<HornetTestAirborneDraw>();
+            yield return ModelDb.Card<HornetCharge>();
         }
     }
 

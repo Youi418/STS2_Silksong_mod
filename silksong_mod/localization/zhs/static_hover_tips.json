@@ -1,4 +1,4 @@
 {
   "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.title": "灵丝",
-  "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.description": "当前灵丝：{Amount} / {MaxAmount}（上限 9 点）。\n打出带有【织针攻击】的卡牌时获得 1 点[gold]灵丝[/gold]；灵丝不足时无法打出耗丝牌。每场战斗开始时灵丝为 0，且没有回合开始保底回丝。"
+  "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.description": "当前灵丝：{Amount} / {MaxAmount}（上限 9 点）。\n【织针攻击】每实际命中并结算 1 段伤害（包括被格挡），获得 1 点[gold]灵丝[/gold]；灵丝不足时无法打出耗丝牌。每场战斗结束时灵丝清零，且没有回合开始保底回丝。"
 }

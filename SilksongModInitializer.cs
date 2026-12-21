@@ -51,20 +51,15 @@ public static class SilksongModInitializer
                 cardDescriptionPlacement: ModKeywordCardDescriptionPlacement.AfterCardDescription,
                 includeInCardHoverTip: true)
             .Character<Hornet>()
-            // 新版 6 张初始牌 + 1 张衍生形态牌「冲刺攻击」（Token，不进随机卡池/奖励池）
+            // 6 张初始牌 + 2 张衍生形态牌（Token，不进随机卡池/奖励池）
             .Card<HornetCardPool, HornetAttack>()
             .Card<HornetCardPool, HornetDash>()
             .Card<HornetCardPool, HornetDashAttack>()
             .Card<HornetCardPool, HornetJump>()
             .Card<HornetCardPool, HornetDive>()
             .Card<HornetCardPool, HornetBind>()
+            .Card<HornetCardPool, HornetCharge>()
             .Card<HornetCardPool, HornetChargeAttack>()
-            // 4 张 [测试] 验收牌 + 1 张生成的占位令牌牌（Token 稀有度，不进入随机卡池）
-            .Card<HornetCardPool, HornetTestBlock>()
-            .Card<HornetCardPool, HornetTestSilkStrike>()
-            .Card<HornetCardPool, HornetTestFillHand>()
-            .Card<HornetCardPool, HornetTestAirborneDraw>()
-            .Card<HornetCardPool, HornetFillerCard>()
             // 9 张 [占位] 奖励池占位牌：覆盖 Common / Uncommon / Rare × Attack / Skill / Power，
             // 防止战后卡牌奖励（3 选 1）与商店因缺少常规稀有度卡牌而生成失败；正式卡池内容补齐后整组移除。
             .Card<HornetCardPool, HornetPlaceholderCommonAttack>()
@@ -78,18 +73,28 @@ public static class SilksongModInitializer
             .Card<HornetCardPool, HornetPlaceholderRarePower>()
             .Relic<HornetRelicPool, HornetStarterRelic>()
             .Relic<HornetRelicPool, HunterCrest>()
-            // 专属状态与延后结算 Power
+            // 专属状态 Power：空中 / 蓄力
             .Power<AirbornePower>()
-            .Power<ChargeAttackPendingPower>()
+            .Power<ChargingPower>()
             .Apply();
 
-        // 全局规则补丁：完全无格挡、灵丝计数器挂载、空中优先抽限空/免疫荆棘、卡池锁定（上游过滤 + 入牌堆底层兜底）
+        // 全局规则补丁：无格挡、灵丝计数器、空中优先抽限空/全反伤免疫、卡池锁定与牌组唯一性、
+        // 全局禁升级、不可丢失遗物保护、纹章状态读档同步、【佩戴】防删/防变形/对账
         var rulePatcher = RitsuLibFramework.CreatePatcher(ModId, "HornetRulePatches");
         rulePatcher.RegisterPatch<HornetBlockBanCommandPatch>();
         rulePatcher.RegisterPatch<HornetBlockBanInternalPatch>();
+        rulePatcher.RegisterPatch<HornetNoUpgradeCardPatch>();
+        rulePatcher.RegisterPatch<HornetNoUpgradeInternalPatch>();
+        rulePatcher.RegisterPatch<HornetProtectedRelicMeltPatch>();
+        rulePatcher.RegisterPatch<HornetProtectedRelicRemovePatch>();
+        rulePatcher.RegisterPatch<HornetProtectedRelicReplacePatch>();
+        rulePatcher.RegisterPatch<HornetProtectedRelicTradablePatch>();
+        rulePatcher.RegisterPatch<HornetCrestInventorySyncPatch>();
         rulePatcher.RegisterPatch<HornetSilkCounterAttachPatch>();
         rulePatcher.RegisterPatch<HornetAirborneDrawPriorityPatch>();
         rulePatcher.RegisterPatch<HornetThornsImmunityPatch>();
+        rulePatcher.RegisterPatch<HornetFlameBarrierImmunityPatch>();
+        rulePatcher.RegisterPatch<HornetReflectImmunityPatch>();
         rulePatcher.RegisterPatch<HornetWornRetainPatch>();
         rulePatcher.RegisterPatch<HornetWornRemovablePatch>();
         rulePatcher.RegisterPatch<HornetWornDeckTransformablePatch>();

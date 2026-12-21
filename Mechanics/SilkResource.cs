@@ -167,12 +167,32 @@ public static class SilkResource
     /// <summary>增加灵丝（受定义上限 9 约束，不会溢出）。返回操作后的灵丝数量。</summary>
     public static Task<int> GainSilk(Player player, int amount, AbstractModel? source = null)
     {
-        if (amount <= 0 || !ModSecondaryResourceRegistry.HasAny)
+        if (amount <= 0 || ModSecondaryResourceRegistry.HasAny == false)
         {
             return Task.FromResult(GetSilk(player));
         }
 
         return SecondaryResourceCmd.Gain(player, Id, amount, source);
+    }
+
+    /// <summary>
+    /// 将灵丝清零重置（每场战斗结束/开始时调用；资源默认值即为 0）。
+    /// </summary>
+    public static void ResetSilk(Player? player, AbstractModel? source = null)
+    {
+        if (player == null || !ModSecondaryResourceRegistry.HasAny || player.PlayerCombatState == null)
+        {
+            return;
+        }
+
+        try
+        {
+            SecondaryResourceCmd.Reset(player, Id, toMax: false, source);
+        }
+        catch (System.Exception)
+        {
+            // 战斗清理阶段资源可能已随战斗状态销毁：安全忽略，不影响流程。
+        }
     }
 
     /// <summary>消耗灵丝；不足时返回 false 且不扣除。</summary>
@@ -215,5 +235,88 @@ public static class SilkResource
         }
 
         return card.Pool is HornetCardPool;
+    }
+
+    /// <summary>
+    /// 牌组唯一性判定：除诅咒牌、状态牌外，大黄蜂牌组中不允许出现第二张同名牌。
+    /// 仅检查玩家当前牌组（Deck）中的同名卡牌。
+    /// </summary>
+    public static bool IsCardDuplicateInDeck(Player? player, CardModel? card)
+    {
+        if (player == null || card == null)
+        {
+            return false;
+        }
+
+        if (card.Type is CardType.Curse or CardType.Status)
+        {
+            return false;
+        }
+
+        CardPile deck = player.Deck;
+        foreach (CardModel existing in deck.Cards)
+        {
+            if (existing != null && !ReferenceEquals(existing, card) && existing.Id == card.Id)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 牌组唯一性判定（战斗内副本）：除诅咒牌、状态牌外，战斗牌堆中已存在同名卡牌时视为重复副本。
+    /// 用于拦截战斗内克隆/复制/药水生成等同名副本的入堆。
+    /// </summary>
+    public static bool IsCardDuplicateInCombat(Player? player, CardModel? card)
+    {
+        if (player == null || card == null)
+        {
+            return false;
+        }
+
+        if (card.Type is CardType.Curse or CardType.Status)
+        {
+            return false;
+        }
+
+        PlayerCombatState? pcs = player.PlayerCombatState;
+        if (pcs == null)
+        {
+            return false;
+        }
+
+        foreach (CardModel existing in pcs.AllCards)
+        {
+            if (existing != null
+                && !existing.HasBeenRemovedFromState
+                && !ReferenceEquals(existing, card)
+                && existing.Id == card.Id)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 生成池统一过滤：大黄蜂的奖励、商店、事件发牌、药水生成、随机变形候选都必须满足
+    /// 「属于 HornetCardPool（或诅咒/状态） + 非 Token 衍生牌 + 牌组中尚无同名牌」。
+    /// </summary>
+    public static bool IsCardGeneratableForHornet(Player? player, CardModel? card)
+    {
+        if (card == null || !IsCardAllowedForHornet(card))
+        {
+            return false;
+        }
+
+        if (card.Rarity == CardRarity.Token)
+        {
+            return false;
+        }
+
+        return player == null || !IsCardDuplicateInDeck(player, card);
     }
 }

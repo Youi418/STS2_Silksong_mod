@@ -138,12 +138,12 @@ public static class SilksongAssetPaths
     public const string VanillaAirbornePowerIconPlaceholder =
         "res://images/powers/soar_power.png";
 
-    /// <summary>蓄力攻击延后结算 Power 图标（可选，256×256 PNG）：res://silksong_mod/images/ui/combat/powers/charge_attack_pending_power.png</summary>
-    public static string ChargeAttackPendingPowerIcon() =>
-        $"{ModImageRoot}/ui/combat/powers/charge_attack_pending_power.png";
+    /// <summary>蓄力状态 Power 图标（可选，256×256 PNG）：res://silksong_mod/images/ui/combat/powers/charging_power.png</summary>
+    public static string ChargingPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/charging_power.png";
 
-    /// <summary>蓄力攻击延后结算 Power 缺图时的原版占位图标（burst_power，256×256）。</summary>
-    public const string VanillaChargeAttackPendingPowerIconPlaceholder =
+    /// <summary>蓄力状态 Power 缺图时的原版占位图标（burst_power，256×256）。</summary>
+    public const string VanillaChargingPowerIconPlaceholder =
         "res://images/powers/burst_power.png";
 
     // ---- 遗物图片（镜像原版 images/relics/ 目录）----

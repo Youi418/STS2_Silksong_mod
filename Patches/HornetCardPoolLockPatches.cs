@@ -45,7 +45,7 @@ public sealed class HornetCardPoolLockRewardOptionsPatch : IPatchMethod
             return;
         }
 
-        __result = __result.Where(SilkResource.IsCardAllowedForHornet).ToList();
+        __result = __result.Where(c => SilkResource.IsCardGeneratableForHornet(__0, c)).ToList();
     }
 }
 
@@ -81,7 +81,7 @@ public sealed class HornetCardPoolLockMerchantPoolPatch : IPatchMethod
         }
 
         List<CardModel> filtered = (__result ?? Array.Empty<CardModel>())
-            .Where(SilkResource.IsCardAllowedForHornet)
+            .Where(c => SilkResource.IsCardGeneratableForHornet(__1, c))
             .ToList();
         __result = filtered.Count > 0 ? filtered : GetFallbackHornetPoolCards(__1);
     }
@@ -93,10 +93,20 @@ public sealed class HornetCardPoolLockMerchantPoolPatch : IPatchMethod
             return [];
         }
 
-        return ModelDb.CardPool<HornetCardPool>()
+        List<CardModel> all = ModelDb.CardPool<HornetCardPool>()
             .GetUnlockedCards(player.UnlockState, player.RunState.CardMultiplayerConstraint)
             .Where(SilkResource.IsCardAllowedForHornet)
             .ToList();
+
+        // 已持有同名卡/Token 全部过滤；仅在卡池彻底耗尽（无任何未持有牌）时回退到非 Token 池
+        // （仅用于避免空池导致商店 UI 崩溃；实际入堆仍会被底层唯一性拦截，无法获得副本）。
+        List<CardModel> generatable = all.Where(c => SilkResource.IsCardGeneratableForHornet(player, c)).ToList();
+        if (generatable.Count > 0)
+        {
+            return generatable;
+        }
+
+        return all.Where(c => c.Rarity != CardRarity.Token).ToList();
     }
 }
 
@@ -173,7 +183,7 @@ public sealed class HornetCardPoolLockDistinctCombatPatch : IPatchMethod
 
     internal static List<CardModel> FilterOrFallback(Player player, IEnumerable<CardModel> cards)
     {
-        List<CardModel> filtered = cards.Where(SilkResource.IsCardAllowedForHornet).ToList();
+        List<CardModel> filtered = cards.Where(c => SilkResource.IsCardGeneratableForHornet(player, c)).ToList();
         return filtered.Count > 0 ? filtered : HornetCardPoolLockMerchantPoolPatch.GetFallbackHornetPoolCards(player);
     }
 }
@@ -247,7 +257,9 @@ public sealed class HornetCardPoolLockTransformationPatch : IPatchMethod
             return;
         }
 
-        CardModel[] filtered = __result.Where(SilkResource.IsCardAllowedForHornet).ToArray();
+        CardModel[] filtered = __result
+            .Where(c => SilkResource.IsCardGeneratableForHornet(owner, c) && c.Id != __0.Id)
+            .ToArray();
         if (filtered.Length > 0)
         {
             __result = filtered;
@@ -257,7 +269,7 @@ public sealed class HornetCardPoolLockTransformationPatch : IPatchMethod
         bool isInCombat = __2;
         List<CardModel> fallback = ModelDb.CardPool<HornetCardPool>()
             .GetUnlockedCards(owner.UnlockState, owner.RunState.CardMultiplayerConstraint)
-            .Where(c => SilkResource.IsCardAllowedForHornet(c)
+            .Where(c => SilkResource.IsCardGeneratableForHornet(owner, c)
                         && c.Id != __0.Id
                         && (!isInCombat || c.CanBeGeneratedInCombat))
             .ToList();
@@ -307,15 +319,44 @@ public sealed class HornetCardPoolLockPileAddPatch : IPatchMethod
 
         List<CardModel>? allowed = null;
         List<CardPileAddResult>? blocked = null;
+        Dictionary<Player, HashSet<string>> batchSeen = new();
         foreach (CardModel card in __0)
         {
             bool shouldBlock = false;
             if (card != null)
             {
                 Player? owner = card.Owner;
-                if (SilkResource.IsHornetPlayer(owner) && !SilkResource.IsCardAllowedForHornet(card))
+                if (owner != null && SilkResource.IsHornetPlayer(owner))
                 {
-                    shouldBlock = true;
+                    if (!SilkResource.IsCardAllowedForHornet(card))
+                    {
+                        shouldBlock = true;
+                    }
+                    else if (card.Pile == null)
+                    {
+                        // 牌组唯一性底层兜底：新生成/克隆/事件/药水产出的新卡进入牌堆前，
+                        // 若目标作用域内已存在同名（非诅咒/状态）卡牌则拦截，不产生副本；
+                        // 同一批 Add 内出现的同名重复牌也一并拦截。
+                        PileType targetType = __1 != null ? __1.Type : PileType.None;
+                        bool duplicate = targetType == PileType.Deck
+                            ? SilkResource.IsCardDuplicateInDeck(owner, card)
+                            : SilkResource.IsCardDuplicateInCombat(owner, card);
+                        if (!duplicate && card.Type is not (CardType.Curse or CardType.Status))
+                        {
+                            if (!batchSeen.TryGetValue(owner, out HashSet<string>? seen))
+                            {
+                                seen = new HashSet<string>(StringComparer.Ordinal);
+                                batchSeen[owner] = seen;
+                            }
+
+                            duplicate = !seen.Add(card.Id.Entry);
+                        }
+
+                        if (duplicate)
+                        {
+                            shouldBlock = true;
+                        }
+                    }
                 }
             }
 

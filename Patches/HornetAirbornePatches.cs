@@ -13,6 +13,7 @@ using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Mechanics;
 using STS2RitsuLib.Patching.Models;
 
@@ -212,5 +213,75 @@ public sealed class HornetThornsImmunityPatch : IPatchMethod
         }
 
         return !(SilkResource.IsHornetCreature(dealer) && HornetRules.IsAirborne(dealer));
+    }
+}
+
+/// <summary>
+/// 【空中免疫攻击反伤 · 火焰屏障】：
+/// 补丁原版 <see cref="FlameBarrierPower.AfterDamageReceived"/>：该 Power 在受到攻击伤害后对攻击者（dealer）造成反伤。
+/// 若攻击者为处于空中状态的大黄蜂，则跳过本次反伤。非空中大黄蜂/其他角色/联机队友不受影响。
+/// </summary>
+public sealed class HornetFlameBarrierImmunityPatch : IPatchMethod
+{
+    public static string PatchId => "hornet_airborne_flame_barrier_immunity";
+
+    public static bool IsCritical => false;
+
+    public static string Description =>
+        "Prevent FlameBarrierPower retaliation against airborne Hornet attackers";
+
+    public static ModPatchTarget[] GetTargets()
+    {
+        return
+        [
+            new ModPatchTarget(typeof(FlameBarrierPower), nameof(FlameBarrierPower.AfterDamageReceived))
+        ];
+    }
+
+    public static bool Prefix(ValueProp props, Creature? dealer)
+    {
+        return !HornetRetaliationImmunity.ShouldSkip(props, dealer);
+    }
+}
+
+/// <summary>
+/// 【空中免疫攻击反伤 · 反射】：
+/// 补丁原版 <see cref="ReflectPower.AfterDamageReceived"/>：该 Power 将受到的格挡伤害反弹给攻击者（dealer）。
+/// 若攻击者为处于空中状态的大黄蜂，则跳过本次反弹伤害。
+/// </summary>
+public sealed class HornetReflectImmunityPatch : IPatchMethod
+{
+    public static string PatchId => "hornet_airborne_reflect_immunity";
+
+    public static bool IsCritical => false;
+
+    public static string Description =>
+        "Prevent ReflectPower retaliation against airborne Hornet attackers";
+
+    public static ModPatchTarget[] GetTargets()
+    {
+        return
+        [
+            new ModPatchTarget(typeof(ReflectPower), nameof(ReflectPower.AfterDamageReceived))
+        ];
+    }
+
+    public static bool Prefix(ValueProp props, Creature? dealer)
+    {
+        return !HornetRetaliationImmunity.ShouldSkip(props, dealer);
+    }
+}
+
+/// <summary>
+/// 攻击反伤免疫统一判定：攻击者为处于空中状态的大黄蜂且本次为攻击伤害时，免疫所有受击反伤类效果。
+/// </summary>
+internal static class HornetRetaliationImmunity
+{
+    public static bool ShouldSkip(ValueProp props, Creature? dealer)
+    {
+        return dealer != null
+               && props.IsPoweredAttack()
+               && SilkResource.IsHornetCreature(dealer)
+               && HornetRules.IsAirborne(dealer);
     }
 }

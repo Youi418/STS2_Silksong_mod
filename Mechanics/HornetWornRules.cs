@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.TestSupport;
 using SilksongMod.Cards;
+using SilksongMod.Relics;
 
 namespace SilksongMod.Mechanics;
 
@@ -46,6 +47,9 @@ public static class HornetWornRules
         /// <summary>「攻击」与「冲刺攻击」共用的特殊逻辑槽位。</summary>
         public bool IsAttackSlot;
 
+        /// <summary>「蓄力」与「蓄力攻击」共用的特殊逻辑槽位。</summary>
+        public bool IsChargeSlot;
+
         /// <summary>当前台账认定的槽位活跃实例（用于防止旧牌归还产生重复副本）。</summary>
         public CardModel? ActiveInstance;
 
@@ -59,6 +63,11 @@ public static class HornetWornRules
             if (IsAttackSlot)
             {
                 return card is HornetAttack or HornetDashAttack;
+            }
+
+            if (IsChargeSlot)
+            {
+                return card is HornetCharge or HornetChargeAttack;
             }
 
             if (InitialType != null)
@@ -87,20 +96,60 @@ public static class HornetWornRules
 
     // ===== 统一判定与期望清单接口 =====
 
-    /// <summary>统一判定：该牌当前是否带有【佩戴】词条。</summary>
+    /// <summary>
+    /// 统一判定：该牌当前是否带有【佩戴】词条。
+    /// 优先读取运行时关键词；读档/战斗克隆后动态关键词可能尚未重新附加，此时回退检查
+    /// 玩家当前激活纹章槽位中是否装备了该牌（按牌组唯一性以 ModelId 对应唯一牌组实例）。
+    /// </summary>
     public static bool IsWorn(CardModel? card)
     {
-        return SilkKeywords.HasWorn(card);
+        return SilkKeywords.HasWorn(card) || IsCardEquippedInActiveCrest(card);
+    }
+
+    /// <summary>判断卡牌是否因装备在当前激活纹章槽位而视为【佩戴】。</summary>
+    public static bool IsCardEquippedInActiveCrest(CardModel? card)
+    {
+        if (card == null || !card.IsMutable)
+        {
+            return false;
+        }
+
+        Player? owner = card.Owner;
+        if (owner == null || !SilkResource.IsHornetPlayer(owner))
+        {
+            return false;
+        }
+
+        string? deckEntry = null;
+        if (card.Pile?.Type == PileType.Deck)
+        {
+            deckEntry = card.Id.Entry;
+        }
+        else if (card.DeckVersion != null)
+        {
+            deckEntry = card.DeckVersion.Id.Entry;
+        }
+        else if (card is IHornetCrestSlotCard)
+        {
+            deckEntry = card.Id.Entry;
+        }
+
+        if (string.IsNullOrEmpty(deckEntry))
+        {
+            return false;
+        }
+
+        HornetCrestRelic? activeCrest = HornetCrestRules.GetActiveCrest(owner);
+        return activeCrest != null && activeCrest.IsCardEquipped(deckEntry);
     }
 
     /// <summary>
-    /// 预留纹章槽位接入点：返回当前装备在纹章槽位中的白/红/蓝/黄牌模板/牌组实例。
-    /// 当前阶段纹章装备槽尚未开发，固定返回空集合；后续接入时只需在此返回槽位中的牌，
-    /// 并在装备/卸下时调用 <see cref="MarkEquippedCardWorn"/> / <see cref="ClearEquippedCardWorn"/>。
+    /// 返回当前激活纹章槽位中已装备的白/红/蓝/黄牌（牌组实例），供【佩戴】台账与 UI 复用。
     /// </summary>
     public static IReadOnlyList<CardModel> GetEquippedSlotWornTemplates(Player? player)
     {
-        return Array.Empty<CardModel>();
+        HornetCrestRelic? activeCrest = HornetCrestRules.GetActiveCrest(player);
+        return activeCrest?.GetEquippedDeckCards(player) ?? Array.Empty<CardModel>();
     }
 
     /// <summary>
@@ -116,7 +165,7 @@ public static class HornetWornRules
             ModelDb.Card<HornetJump>(),
             ModelDb.Card<HornetDive>(),
             ModelDb.Card<HornetBind>(),
-            ModelDb.Card<HornetChargeAttack>(),
+            ModelDb.Card<HornetCharge>(),
         ];
         if (player != null)
         {
@@ -126,10 +175,10 @@ public static class HornetWornRules
         return templates;
     }
 
-    /// <summary>【佩戴】预留：白/红/蓝/黄牌装备进纹章槽位时附加【佩戴】关键词（初始牌已是常驻词条）。</summary>
+    /// <summary>【佩戴】装备联动：白/红/蓝/黄牌装备进纹章槽位时附加【佩戴】关键词（初始牌已是常驻词条）。</summary>
     public static void MarkEquippedCardWorn(CardModel? card)
     {
-        if (card == null || !card.IsMutable || IsWorn(card))
+        if (card == null || !card.IsMutable || SilkKeywords.HasWorn(card))
         {
             return;
         }
@@ -137,10 +186,10 @@ public static class HornetWornRules
         card.AddKeyword(SilkKeywords.WornKeyword);
     }
 
-    /// <summary>【佩戴】预留：白/红/蓝/黄牌从纹章槽位卸下时解除【佩戴】关键词（初始牌永久保留【佩戴】）。</summary>
+    /// <summary>【佩戴】卸下联动：白/红/蓝/黄牌从纹章槽位卸下时解除【佩戴】关键词（初始牌永久保留【佩戴】）。</summary>
     public static void ClearEquippedCardWorn(CardModel? card)
     {
-        if (card == null || !card.IsMutable || card is IHornetInitialCard || !IsWorn(card))
+        if (card == null || !card.IsMutable || card is IHornetInitialCard || !SilkKeywords.HasWorn(card))
         {
             return;
         }
@@ -149,13 +198,15 @@ public static class HornetWornRules
     }
 
     /// <summary>
-    /// 内部白名单变形：仅允许「攻击 ↔ 冲刺攻击」这一对共享逻辑槽位的内部形态切换，
+    /// 内部白名单变形：仅允许「攻击 ↔ 冲刺攻击」与「蓄力 ↔ 蓄力攻击」两组共享逻辑槽位的内部形态切换，
     /// 其余针对【佩戴】牌的 CardCmd.Transform 一律视为外部变形拦截。
     /// </summary>
     public static bool IsInternalWornTransform(CardModel? original, CardModel? replacement)
     {
         return (original is HornetAttack && replacement is HornetDashAttack)
-               || (original is HornetDashAttack && replacement is HornetAttack);
+               || (original is HornetDashAttack && replacement is HornetAttack)
+               || (original is HornetCharge && replacement is HornetChargeAttack)
+               || (original is HornetChargeAttack && replacement is HornetCharge);
     }
 
     // ===== 台账初始化 =====
@@ -180,15 +231,18 @@ public static class HornetWornRules
             return;
         }
 
-        // 初始 6 个逻辑槽位：攻击与冲刺攻击共用 initial:attack。
+        // 读档后动态关键词可能缺失：为当前激活纹章已装备牌的战斗实例补齐【佩戴】关键词。
+        ApplyWornKeywordToEquippedCombatCards(player, pcs);
+
+        // 初始 6 个逻辑槽位：攻击↔冲刺攻击共用 initial:attack；蓄力↔蓄力攻击共用 initial:charge。
         AddInitialSlot<HornetAttack>(ledger, player, pcs, "initial:attack", isAttackSlot: true);
         AddInitialSlot<HornetDash>(ledger, player, pcs, "initial:dash");
         AddInitialSlot<HornetJump>(ledger, player, pcs, "initial:jump");
         AddInitialSlot<HornetDive>(ledger, player, pcs, "initial:dive");
         AddInitialSlot<HornetBind>(ledger, player, pcs, "initial:bind");
-        AddInitialSlot<HornetChargeAttack>(ledger, player, pcs, "initial:charge");
+        AddInitialSlot<HornetCharge>(ledger, player, pcs, "initial:charge", isChargeSlot: true);
 
-        // 预留：当前装备在纹章槽位的白/红/蓝/黄牌（当前阶段为空集合）。
+        // 当前装备在纹章槽位的白/红/蓝/黄牌（由激活纹章的持久化槽位数据提供）。
         IReadOnlyList<CardModel> equipped = GetEquippedSlotWornTemplates(player);
         for (int i = 0; i < equipped.Count; i++)
         {
@@ -219,12 +273,34 @@ public static class HornetWornRules
         }
     }
 
+    private static void ApplyWornKeywordToEquippedCombatCards(Player player, PlayerCombatState pcs)
+    {
+        foreach (CardModel card in pcs.AllCards)
+        {
+            if (card == null || card.Owner != player || !card.IsMutable || card is IHornetInitialCard)
+            {
+                continue;
+            }
+
+            if (SilkKeywords.HasWorn(card))
+            {
+                continue;
+            }
+
+            if (IsCardEquippedInActiveCrest(card))
+            {
+                card.AddKeyword(SilkKeywords.WornKeyword);
+            }
+        }
+    }
+
     private static void AddInitialSlot<T>(
         WornLedger ledger,
         Player player,
         PlayerCombatState pcs,
         string key,
-        bool isAttackSlot = false)
+        bool isAttackSlot = false,
+        bool isChargeSlot = false)
         where T : CardModel
     {
         CardModel prototype = ModelDb.Card<T>();
@@ -240,6 +316,7 @@ public static class HornetWornRules
             InitialType = typeof(T),
             DeckVersion = deckVersion,
             IsAttackSlot = isAttackSlot,
+            IsChargeSlot = isChargeSlot,
         };
         slot.ActiveInstance = FindBestMatchingInstance(pcs, player, slot);
         ledger.Slots.Add(slot);
@@ -358,7 +435,14 @@ public static class HornetWornRules
 
     private static CardModel RebuildInstance(ICombatState combatState, Player player, WornSlot slot)
     {
-        CardModel rebuilt = combatState.CreateCard(slot.PrototypeCanonical, player);
+        // 蓄力逻辑槽位：若重建时正处于蓄力态，原型应为「蓄力攻击」而非初始「蓄力」。
+        CardModel prototype = slot.PrototypeCanonical;
+        if (slot.IsChargeSlot && HornetChargeRules.IsCharging(player))
+        {
+            prototype = ModelDb.Card<HornetChargeAttack>();
+        }
+
+        CardModel rebuilt = combatState.CreateCard(prototype, player);
         if (slot.DeckVersion != null && rebuilt.DeckVersion == null)
         {
             rebuilt.DeckVersion = slot.DeckVersion;

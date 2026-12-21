@@ -1,6 +1,8 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -14,7 +16,7 @@ using STS2RitsuLib;
 namespace SilksongMod.Mechanics;
 
 /// <summary>
-/// 大黄蜂战斗规则统一查询与操作入口（空中状态、纹章判定、下劈费用重置等）。
+/// 大黄蜂战斗规则统一查询与操作入口（空中状态、蓄力状态、纹章判定、织针攻击命中回丝、下劈费用重置等）。
 /// 所有判断均只读取战斗内确定性状态，不使用任何非确定性随机源。
 /// </summary>
 public static class HornetRules
@@ -22,10 +24,10 @@ public static class HornetRules
     /// <summary>空中状态受到的伤害倍率（减半）。</summary>
     public const decimal AirborneDamageMultiplier = 0.5m;
 
-    /// <summary>猎手纹章下【蓄力攻击】延后结算的伤害倍率（相对当前「攻击」牌伤害）。</summary>
+    /// <summary>猎手纹章下【蓄力攻击】每段伤害相对当前「攻击」牌伤害的倍率。</summary>
     public const decimal HunterChargeMultiplier = 1.4m;
 
-    /// <summary>猎手纹章下【蓄力攻击】延后结算的伤害段数。</summary>
+    /// <summary>猎手纹章下【蓄力攻击】的伤害段数。</summary>
     public const int HunterChargeHits = 2;
 
     /// <summary>大黄蜂玩家当前是否处于空中状态。</summary>
@@ -38,6 +40,36 @@ public static class HornetRules
     public static bool IsAirborne(Creature? creature)
     {
         return creature != null && creature.GetPower<AirbornePower>() != null;
+    }
+
+    /// <summary>大黄蜂玩家当前是否处于蓄力状态（持有 <see cref="ChargingPower"/>）。</summary>
+    public static bool IsCharging(Player? player)
+    {
+        return HornetChargeRules.IsCharging(player);
+    }
+
+    /// <summary>本次滞空期间是否已使用过空中「冲刺」（地面冲刺不计入；落地后自动重置为 false）。</summary>
+    public static bool HasUsedAirDash(Player? player)
+    {
+        if (player?.Creature == null)
+        {
+            return false;
+        }
+
+        AirbornePower? airborne = player.Creature.GetPower<AirbornePower>();
+        return airborne != null && airborne.HasUsedAirDash;
+    }
+
+    /// <summary>指定卡牌是否属于大黄蜂玩家（仅可变实例且 Owner 为大黄蜂玩家）。</summary>
+    public static bool IsHornetOwnedCard(CardModel? card)
+    {
+        if (card == null || !card.IsMutable)
+        {
+            return false;
+        }
+
+        Player? owner = card.Owner;
+        return owner != null && SilkResource.IsHornetPlayer(owner);
     }
 
     /// <summary>
@@ -92,13 +124,81 @@ public static class HornetRules
 
     /// <summary>
     /// 读取大黄蜂当前普通「攻击」牌的伤害值（用于蓄力攻击 1.4 倍结算）。
-    /// 若「攻击」当前不在战斗牌堆（例如被临时替换为冲刺攻击），回退到基础伤害 6。
+    /// 若「攻击」当前不在战斗牌堆（例如被临时替换为冲刺攻击），则读取「冲刺攻击」的伤害；
+    /// 仍不存在时回退到基础伤害 6。
     /// TODO(织针升级/专注倍率)：后续接入织针升级与猎手纹章专注倍率后，统一从此处计算最终伤害。
     /// </summary>
     public static decimal GetCurrentAttackDamage(Player? player)
     {
-        HornetAttack? attack = player?.PlayerCombatState?.AllCards.OfType<HornetAttack>().FirstOrDefault();
-        return attack?.DynamicVars.Damage.BaseValue ?? HornetAttack.BaseDamage;
+        var allCards = player?.PlayerCombatState?.AllCards;
+        if (allCards != null)
+        {
+            HornetAttack? attack = allCards.OfType<HornetAttack>().FirstOrDefault();
+            if (attack != null)
+            {
+                return attack.DynamicVars.Damage.BaseValue;
+            }
+
+            HornetDashAttack? dashAttack = allCards.OfType<HornetDashAttack>().FirstOrDefault();
+            if (dashAttack != null)
+            {
+                return dashAttack.DynamicVars.Damage.BaseValue;
+            }
+        }
+
+        return HornetAttack.BaseDamage;
+    }
+
+    /// <summary>
+    /// 【织针攻击】统一伤害结算：
+    /// - 目标已死亡或不存在时直接跳过（不造成伤害、不回丝）；
+    /// - 执行 <see cref="AttackCommand"/> 后按实际结算的命中段数获得灵丝：每段 +1（包含被怪物格挡、
+    ///   怪物掉 0 血的情况）；多段攻击目标中途死亡时，后续未命中段不回丝；
+    /// - 返回实际命中并结算的段数，供「冲刺攻击」判断是否进入空中等后续效果使用。
+    /// TODO(六身位): 接入 1/6 号位空挥判定后，1/6 号位命中段数记为 0（0 伤、不回丝）。
+    /// </summary>
+    public static async Task<int> ExecuteNeedleAttackAsync(
+        PlayerChoiceContext choiceContext,
+        Player? player,
+        CardModel? sourceCard,
+        CardPlay? cardPlay,
+        Creature? target,
+        decimal damagePerHit,
+        int hitCount = 1,
+        string hitFx = "vfx/vfx_attack_slash")
+    {
+        if (player == null || sourceCard == null || target == null)
+        {
+            return 0;
+        }
+
+        // 目标已死亡：不结算伤害，也不回复灵丝。
+        if (target.IsDead)
+        {
+            return 0;
+        }
+
+        // 允许 0 点伤害：被减伤/格挡导致掉 0 血仍算实际命中并回复灵丝。
+        damagePerHit = Math.Max(0m, damagePerHit);
+        AttackCommand command = DamageCmd.Attack(damagePerHit)
+            .FromCard(sourceCard, cardPlay)
+            .Targeting(target)
+            .WithHitFx(hitFx);
+        if (hitCount > 1)
+        {
+            command.WithHitCount(hitCount);
+        }
+
+        await command.Execute(choiceContext);
+
+        // 每个非空的命中结果列表代表一段实际结算的命中（含被完全格挡的情况）。
+        int landedHits = command.Results.Count(resultsPerHit => resultsPerHit != null && resultsPerHit.Count > 0);
+        for (int i = 0; i < landedHits; i++)
+        {
+            await SilkResource.GainSilk(player, SilkResource.NeedleAttackSilkGain, sourceCard);
+        }
+
+        return landedHits;
     }
 
     /// <summary>

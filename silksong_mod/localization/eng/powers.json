@@ -1,6 +1,6 @@
 {
   "SILKSONG_MOD_POWER_AIRBORNE_POWER.title": "Airborne",
-  "SILKSONG_MOD_POWER_AIRBORNE_POWER.description": "While airborne: take half attack damage, immune to Thorns retaliation; cannot play Attack, can play Airborne Only cards, and drawing prioritizes Airborne Only cards.\nLand after playing a card without Stay Airborne, or at end of turn. Landing resets Dive Slash's cost increase.",
-  "SILKSONG_MOD_POWER_CHARGE_ATTACK_PENDING_POWER.title": "Charged Attack",
-  "SILKSONG_MOD_POWER_CHARGE_ATTACK_PENDING_POWER.description": "Resolves the delayed Charged Attack damage at the start of your next turn."
+  "SILKSONG_MOD_POWER_AIRBORNE_POWER.description": "While airborne: take half attack damage, immune to all retaliation damage triggered by attacking enemies; Jump is disabled, and Dash can be played only once per airborne state (resets when you land); Attack, Charge, Charged Attack, Dive Slash, and Airborne Only cards can be played, and drawing prioritizes Airborne Only cards; Attack and Charge have no Stay Airborne, so you land immediately after playing them.\nLand after playing a card without Stay Airborne, or at end of turn. Landing resets Dive Slash's cost increase and clears airborne disables.",
+  "SILKSONG_MOD_POWER_CHARGING_POWER.title": "Charging",
+  "SILKSONG_MOD_POWER_CHARGING_POWER.description": "While charging: cannot play Attack, Dive Slash, or Dash Attack. While Charged Attack is in hand, playing another playable card makes it cost 0.\nIf you take no enemy damage by the end of the enemy turn, charging and disables are kept; otherwise Charged Attack reverts to Charge and all disables are cleared."
 }
