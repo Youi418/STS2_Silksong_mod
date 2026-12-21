@@ -13,15 +13,15 @@ using STS2RitsuLib.Scaffolding.Content;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 初始牌「下劈」（阶段二基础版）：
-/// 1 费，【织针攻击】，造成 6 点伤害（打出后由 HornetStarterRelic.AfterCardPlayed 统一回复 1 点灵丝，上限 9）。
-/// TODO（后续阶段）：
-/// - 【限空】：仅在空中状态解除禁用（阶段二暂允许随时打出）；【滞空】关键词；
-/// - 费用递增：每打出一次费用 +1，落地后重置为 1 费；
-/// - 猎手纹章：下劈后身位变化 1；击中怪物一次后再打出，身位不再变化，落地时重置该锁定；
-/// - 空中状态抽牌时优先抽取【限空】牌。
+/// 初始牌「下劈」：
+/// 1 费（递增），【织针攻击】【滞空】【限空】【佩戴】；仅能在空中状态打出（由 HornetInitialCardTemplate 的【限空】检查统一拦截）。
+/// 造成 6 点伤害（打出后由 HornetStarterRelic.AfterCardPlayed 统一回复 1 点灵丝，上限 9）。
+/// 每次打出后本牌能量费用 +1（写入本牌基础费用），落地时由 AirbornePower.AfterRemoved 重置回 1 费。
+/// TODO（后续阶段 · 猎手纹章）：
+/// - 下劈后身位变化 1；击中怪物一次后再打出，身位不再变化；落地时重置该锁定；
+/// - 六身位锁定与攻击范围结算。
 /// </summary>
-public sealed class HornetDive : ModCardTemplate
+public sealed class HornetDive : HornetInitialCardTemplate
 {
     private const string AssetEntry = "silksong_mod_card_hornet_dive";
 
@@ -32,9 +32,11 @@ public sealed class HornetDive : ModCardTemplate
 
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(AssetEntry);
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords =>
+    protected override IEnumerable<CardKeyword> InitialKeywords =>
     [
-        SilkKeywords.NeedleAttackKeyword
+        SilkKeywords.NeedleAttackKeyword,
+        SilkKeywords.StayAirborneKeyword,
+        SilkKeywords.AirborneOnlyKeyword
     ];
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
@@ -55,5 +57,9 @@ public sealed class HornetDive : ModCardTemplate
             .Targeting(cardPlay.Target)
             .WithHitFx("vfx/vfx_attack_slash")
             .Execute(choiceContext);
+
+        // 空中每打出一次「下劈」费用 +1（落地时由 AirbornePower.AfterRemoved → HornetRules.ResetDiveCosts 重置回 1 费）。
+        int nextBaseCost = base.EnergyCost.GetWithModifiers(CostModifiers.None) + 1;
+        base.EnergyCost.SetCustomBaseCost(nextBaseCost);
     }
 }

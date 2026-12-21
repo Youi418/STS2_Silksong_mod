@@ -1,0 +1,6 @@
+{
+  "SILKSONG_MOD_POWER_AIRBORNE_POWER.title": "空中",
+  "SILKSONG_MOD_POWER_AIRBORNE_POWER.description": "处于空中状态：受到的攻击伤害减半，免疫荆棘反伤；无法打出「攻击」，可打出【限空】牌，且抽牌时优先抽取【限空】牌。\n打出不带【滞空】的牌后，或回合结束时，落地。落地时重置「下劈」的费用递增。",
+  "SILKSONG_MOD_POWER_CHARGE_ATTACK_PENDING_POWER.title": "蓄力攻击",
+  "SILKSONG_MOD_POWER_CHARGE_ATTACK_PENDING_POWER.description": "下回合开始时结算蓄力攻击的延后伤害。"
+}

@@ -1,18 +1,17 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using SilksongMod.Mechanics;
 using STS2RitsuLib.Scaffolding.Content;
 
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 初始牌「跳跃」（阶段二占位版）：
-/// 1 费技能，当前阶段为空动作占位。
-/// TODO（后续阶段）：
-/// - 进入空中状态（必须通过跳跃、猎手冲刺攻击或其他特定效果进入，下劈不是进入手段）；
-/// - 空中状态减伤、落地与【滞空】/【限空】规则接入。
+/// 初始牌「跳跃」：
+/// 1 费技能，【滞空】【佩戴】；打出后使大黄蜂进入空中状态（重复进入不叠加层数）。
 /// </summary>
-public sealed class HornetJump : ModCardTemplate
+public sealed class HornetJump : HornetInitialCardTemplate, IHornetAirborneSource
 {
     private const string AssetEntry = "silksong_mod_card_hornet_jump";
 
@@ -23,9 +22,13 @@ public sealed class HornetJump : ModCardTemplate
 
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(AssetEntry);
 
-    protected override Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    protected override IEnumerable<CardKeyword> InitialKeywords =>
+    [
+        SilkKeywords.StayAirborneKeyword
+    ];
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        // 占位：暂不产生任何游戏效果（后续阶段替换为进入空中状态）。
-        return Task.CompletedTask;
+        await HornetRules.EnterAirborneAsync(choiceContext, base.Owner, this);
     }
 }

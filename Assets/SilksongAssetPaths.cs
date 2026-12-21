@@ -128,6 +128,24 @@ public static class SilksongAssetPaths
     public const string HornetRestSiteBenchTexture =
         ModImageRoot + "/rest_site/hornet_rest_site_bench.png";
 
+    // ---- 状态栏能力图标（缺图时回退原版能力图标占位）----
+
+    /// <summary>空中状态 Power 图标（可选，256×256 PNG）：res://silksong_mod/images/ui/combat/powers/airborne_power.png</summary>
+    public static string AirbornePowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/airborne_power.png";
+
+    /// <summary>空中状态 Power 缺图时的原版占位图标（soar_power，256×256）。</summary>
+    public const string VanillaAirbornePowerIconPlaceholder =
+        "res://images/powers/soar_power.png";
+
+    /// <summary>蓄力攻击延后结算 Power 图标（可选，256×256 PNG）：res://silksong_mod/images/ui/combat/powers/charge_attack_pending_power.png</summary>
+    public static string ChargeAttackPendingPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/charge_attack_pending_power.png";
+
+    /// <summary>蓄力攻击延后结算 Power 缺图时的原版占位图标（burst_power，256×256）。</summary>
+    public const string VanillaChargeAttackPendingPowerIconPlaceholder =
+        "res://images/powers/burst_power.png";
+
     // ---- 遗物图片（镜像原版 images/relics/ 目录）----
 
     /// <summary>遗物主图/大图（推荐 256×256）：res://silksong_mod/images/relics/&lt;小写遗物ID&gt;.png</summary>

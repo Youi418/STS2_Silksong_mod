@@ -1,16 +1,16 @@
 {
   "SILKSONG_MOD_CARD_HORNET_ATTACK.title": "Attack",
-  "SILKSONG_MOD_CARD_HORNET_ATTACK.description": "Deal {Damage:diff()} damage.",
+  "SILKSONG_MOD_CARD_HORNET_ATTACK.description": "Deal {Damage:diff()} damage.\nCannot be played while airborne.",
   "SILKSONG_MOD_CARD_HORNET_DASH.title": "Dash",
-  "SILKSONG_MOD_CARD_HORNET_DASH.description": "Draw {Cards:diff()} card.\n(Placeholder: position system pending)",
+  "SILKSONG_MOD_CARD_HORNET_DASH.description": "If played while not airborne, replace Attack in your hand with Dash Attack.\nIf the next card played is not Dash Attack, or at end of turn, it reverts to Attack.",
   "SILKSONG_MOD_CARD_HORNET_JUMP.title": "Jump",
-  "SILKSONG_MOD_CARD_HORNET_JUMP.description": "Enter the airborne state.\n(Placeholder: airborne state pending)",
+  "SILKSONG_MOD_CARD_HORNET_JUMP.description": "Enter the airborne state.",
   "SILKSONG_MOD_CARD_HORNET_DIVE.title": "Dive Slash",
-  "SILKSONG_MOD_CARD_HORNET_DIVE.description": "Deal {Damage:diff()} damage.\n(Placeholder: airborne restriction and cost escalation pending)",
+  "SILKSONG_MOD_CARD_HORNET_DIVE.description": "Deal {Damage:diff()} damage.\nCosts 1 more each time played while airborne; resets when you land.",
   "SILKSONG_MOD_CARD_HORNET_BIND.title": "Bind Silk",
   "SILKSONG_MOD_CARD_HORNET_BIND.description": "Spend 9 [gold]Silk[/gold].\nHeal {Heal:diff()} HP.",
   "SILKSONG_MOD_CARD_HORNET_CHARGE_ATTACK.title": "Charged Attack",
-  "SILKSONG_MOD_CARD_HORNET_CHARGE_ATTACK.description": "Deal {Damage:diff()} damage.\n(Placeholder: delayed two-hit damage pending)",
+  "SILKSONG_MOD_CARD_HORNET_CHARGE_ATTACK.description": "At the start of your next turn, deal 2 hits, each equal to 1.4× your current Attack card's damage.\nEach hit triggers Needle Attack.",
   "SILKSONG_MOD_CARD_HORNET_TEST_BLOCK.title": "[Test] Block Check",
   "SILKSONG_MOD_CARD_HORNET_TEST_BLOCK.description": "Attempt to gain {Block:diff()} [gold]Block[/gold].\n(Test) Verifies Hornet cannot gain any Block.",
   "SILKSONG_MOD_CARD_HORNET_TEST_SILK_STRIKE.title": "[Test] Silk Strike",
@@ -36,5 +36,9 @@
   "SILKSONG_MOD_CARD_HORNET_PLACEHOLDER_RARE_SKILL.title": "[Placeholder] Rare Skill",
   "SILKSONG_MOD_CARD_HORNET_PLACEHOLDER_RARE_SKILL.description": "Draw {Cards:diff()} cards.",
   "SILKSONG_MOD_CARD_HORNET_PLACEHOLDER_RARE_POWER.title": "[Placeholder] Rare Power",
-  "SILKSONG_MOD_CARD_HORNET_PLACEHOLDER_RARE_POWER.description": "Gain {StrengthPower:diff()} [gold]Strength[/gold]."
+  "SILKSONG_MOD_CARD_HORNET_PLACEHOLDER_RARE_POWER.description": "Gain {StrengthPower:diff()} [gold]Strength[/gold].",
+  "SILKSONG_MOD_CARD_HORNET_DASH_ATTACK.title": "Dash Attack",
+  "SILKSONG_MOD_CARD_HORNET_DASH_ATTACK.description": "Deal {Damage:diff()} damage.\nEnter the airborne state, then turn back into Attack and return to your hand.",
+  "SILKSONG_MOD_CARD_HORNET_TEST_AIRBORNE_DRAW.title": "[Test] Airborne Draw Check",
+  "SILKSONG_MOD_CARD_HORNET_TEST_AIRBORNE_DRAW.description": "Deal {Damage:diff()} damage.\nDraw {Cards:diff()} card.\n(Test) Verifies airborne draw priority for Airborne Only cards and landing after playing a non-Stay Airborne card while airborne."
 }

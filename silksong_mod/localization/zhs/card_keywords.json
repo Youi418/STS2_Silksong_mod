@@ -1,4 +1,10 @@
 {
   "SILKSONG_MOD_KEYWORD_NEEDLE_ATTACK.title": "织针攻击",
-  "SILKSONG_MOD_KEYWORD_NEEDLE_ATTACK.description": "打出带有该词条的卡牌时，获得 1 点[gold]灵丝[/gold]（灵丝上限 9 点）。"
+  "SILKSONG_MOD_KEYWORD_NEEDLE_ATTACK.description": "打出带有该词条的卡牌时，获得 1 点[gold]灵丝[/gold]（灵丝上限 9 点）。",
+  "SILKSONG_MOD_KEYWORD_STAY_AIRBORNE.title": "滞空",
+  "SILKSONG_MOD_KEYWORD_STAY_AIRBORNE.description": "处于空中状态时，打出带有该词条的卡牌后不会落地。",
+  "SILKSONG_MOD_KEYWORD_AIRBORNE_ONLY.title": "限空",
+  "SILKSONG_MOD_KEYWORD_AIRBORNE_ONLY.description": "仅能在处于空中状态时打出。处于空中状态抽牌时，优先抽取带有该词条的卡牌。",
+  "SILKSONG_MOD_KEYWORD_WORN.title": "佩戴",
+  "SILKSONG_MOD_KEYWORD_WORN.description": "带有该词条的牌强制常驻手牌：战斗开始时直接置入手牌；打出后自动返回手牌，回合结束留手；若因任何效果离开手牌（弃置、耗尽、变形、被删/被偷等）会立即补回手牌，原牌彻底消失时按原型重建。回手时若手牌已满 14 张，将最后获得的非【佩戴】牌送回抽牌堆顶。局外不能从牌组删除，也不能被商店/事件变形。"
 }

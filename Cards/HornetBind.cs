@@ -12,16 +12,14 @@ using STS2RitsuLib.Scaffolding.Content;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 初始牌「缚丝」（阶段二基础版）：
-/// 0 费，消耗 9 点灵丝，回复 30 点生命值。
+/// 初始牌「缚丝」：
+/// 0 费，消耗 9 点灵丝，技能，【滞空】【佩戴】；回复 30 点生命值（空中打出不会落地）。
 /// 灵丝费用通过 RitsuLib 次级资源卡牌费用系统挂接（<c>SecondaryCosts().Set</c>）：
 /// 灵丝不足时 <c>CardModel.CanPlay</c> 自动阻止打出（BlockedByCardLogic），打出时随 SpendResources 自动扣除灵丝，
 /// 卡面左上角显示灵丝副费用角标。
-/// TODO（后续阶段）：
-/// - 【滞空】关键词（空中状态打出不落地）；
-/// - 各纹章对缚丝的差异化效果（猎手纹章下无特殊效果）。
+/// 猎手纹章下无特殊效果。
 /// </summary>
-public sealed class HornetBind : ModCardTemplate
+public sealed class HornetBind : HornetInitialCardTemplate
 {
     private const string AssetEntry = "silksong_mod_card_hornet_bind";
 
@@ -36,6 +34,11 @@ public sealed class HornetBind : ModCardTemplate
     }
 
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(AssetEntry);
+
+    protected override IEnumerable<CardKeyword> InitialKeywords =>
+    [
+        SilkKeywords.StayAirborneKeyword
+    ];
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [

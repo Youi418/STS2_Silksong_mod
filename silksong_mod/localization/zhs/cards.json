@@ -1,16 +1,16 @@
 {
   "SILKSONG_MOD_CARD_HORNET_ATTACK.title": "攻击",
-  "SILKSONG_MOD_CARD_HORNET_ATTACK.description": "造成{Damage:diff()}点伤害。",
+  "SILKSONG_MOD_CARD_HORNET_ATTACK.description": "造成{Damage:diff()}点伤害。\n空中状态下无法打出。",
   "SILKSONG_MOD_CARD_HORNET_DASH.title": "冲刺",
-  "SILKSONG_MOD_CARD_HORNET_DASH.description": "抽{Cards:diff()}张牌。\n（占位：待接入六身位系统）",
+  "SILKSONG_MOD_CARD_HORNET_DASH.description": "非空中状态打出后，将手牌中的「攻击」替换为「冲刺攻击」。\n若下一张打出的牌不是「冲刺攻击」，或回合结束时，还原为「攻击」。",
   "SILKSONG_MOD_CARD_HORNET_JUMP.title": "跳跃",
-  "SILKSONG_MOD_CARD_HORNET_JUMP.description": "进入空中状态。\n（占位：待接入空中状态）",
+  "SILKSONG_MOD_CARD_HORNET_JUMP.description": "进入空中状态。",
   "SILKSONG_MOD_CARD_HORNET_DIVE.title": "下劈",
-  "SILKSONG_MOD_CARD_HORNET_DIVE.description": "造成{Damage:diff()}点伤害。\n（占位：待接入限空与费用递增）",
+  "SILKSONG_MOD_CARD_HORNET_DIVE.description": "造成{Damage:diff()}点伤害。\n每次在空中打出后费用 +1，落地时重置。",
   "SILKSONG_MOD_CARD_HORNET_BIND.title": "缚丝",
   "SILKSONG_MOD_CARD_HORNET_BIND.description": "消耗 9 点[gold]灵丝[/gold]。\n回复{Heal:diff()}点生命。",
   "SILKSONG_MOD_CARD_HORNET_CHARGE_ATTACK.title": "蓄力攻击",
-  "SILKSONG_MOD_CARD_HORNET_CHARGE_ATTACK.description": "造成{Damage:diff()}点伤害。\n（占位：待接入下回合延后双段伤害）",
+  "SILKSONG_MOD_CARD_HORNET_CHARGE_ATTACK.description": "于下回合造成 2 段伤害，每段为当前「攻击」牌伤害的 1.4 倍。\n每段命中触发 1 次【织针攻击】。",
   "SILKSONG_MOD_CARD_HORNET_TEST_BLOCK.title": "[测试] 格挡验证",
   "SILKSONG_MOD_CARD_HORNET_TEST_BLOCK.description": "尝试获得{Block:diff()}点[gold]格挡[/gold]。\n（测试）验证大黄蜂无法获得任何格挡。",
   "SILKSONG_MOD_CARD_HORNET_TEST_SILK_STRIKE.title": "[测试] 耗丝重击",
@@ -36,5 +36,9 @@
   "SILKSONG_MOD_CARD_HORNET_PLACEHOLDER_RARE_SKILL.title": "[占位] 稀有技能",
   "SILKSONG_MOD_CARD_HORNET_PLACEHOLDER_RARE_SKILL.description": "抽{Cards:diff()}张牌。",
   "SILKSONG_MOD_CARD_HORNET_PLACEHOLDER_RARE_POWER.title": "[占位] 稀有能力",
-  "SILKSONG_MOD_CARD_HORNET_PLACEHOLDER_RARE_POWER.description": "获得{StrengthPower:diff()}点[gold]力量[/gold]。"
+  "SILKSONG_MOD_CARD_HORNET_PLACEHOLDER_RARE_POWER.description": "获得{StrengthPower:diff()}点[gold]力量[/gold]。",
+  "SILKSONG_MOD_CARD_HORNET_DASH_ATTACK.title": "冲刺攻击",
+  "SILKSONG_MOD_CARD_HORNET_DASH_ATTACK.description": "造成{Damage:diff()}点伤害。\n打出后进入空中状态，并变回「攻击」返回手牌。",
+  "SILKSONG_MOD_CARD_HORNET_TEST_AIRBORNE_DRAW.title": "[测试] 限空抽牌测试",
+  "SILKSONG_MOD_CARD_HORNET_TEST_AIRBORNE_DRAW.description": "造成{Damage:diff()}点伤害。\n抽{Cards:diff()}张牌。\n（测试）验证空中抽牌优先【限空】，以及空中打出非【滞空】牌后立刻落地。"
 }

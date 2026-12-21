@@ -1,0 +1,69 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.ValueProps;
+using SilksongMod.Mechanics;
+using STS2RitsuLib.Scaffolding.Content;
+
+namespace SilksongMod.Cards;
+
+/// <summary>
+/// 衍生初始形态牌「冲刺攻击」（由「冲刺」将手牌中的「攻击」原地替换得到，共用 1 个手牌位；
+/// 令牌稀有度且不显示于卡牌库，不进入随机卡池/奖励池）：
+/// 1 费，【织针攻击】【佩戴】，造成 6 点伤害（回 1 丝）；
+/// 猎手纹章（默认）：打出后进入空中状态；
+/// 打出后变回「攻击」（<see cref="CardModel.TransformIntoAfterPlay"/>）并按初始牌规则强制回手。
+/// TODO（后续阶段）：六身位位移/绕背；其他纹章下冲刺攻击的差异化效果。
+/// </summary>
+public sealed class HornetDashAttack : HornetInitialCardTemplate, IHornetAirborneSource
+{
+    private const string AssetEntry = "silksong_mod_card_hornet_dash_attack";
+
+    public HornetDashAttack()
+        : base(1, CardType.Attack, CardRarity.Token, TargetType.AnyEnemy, false)
+    {
+    }
+
+    public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(AssetEntry);
+
+    protected override IEnumerable<CardKeyword> InitialKeywords =>
+    [
+        SilkKeywords.NeedleAttackKeyword
+    ];
+
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+    [
+        SilkResource.CreateHoverTip()
+    ];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DamageVar(6m, ValueProp.Move)
+    ];
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        ArgumentNullException.ThrowIfNull(cardPlay.Target, "cardPlay.Target");
+        await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue)
+            .FromCard(this, cardPlay)
+            .Targeting(cardPlay.Target)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(choiceContext);
+
+        // 猎手纹章：打出后进入空中状态（通过 IHornetAirborneSource 标记，本牌在空中打出也不触发落地）。
+        if (HornetRules.IsHunterCrestActive(base.Owner))
+        {
+            await HornetRules.EnterAirborneAsync(choiceContext, base.Owner, this);
+        }
+
+        // 打出后变回「攻击」；OnPlayWrapper 会在出牌结算后执行 Transform，随后按初始牌规则回手。
+        // TODO(六身位): 冲刺攻击位移/绕背效果。
+        base.TransformIntoAfterPlay = base.CombatState?.CreateCard<HornetAttack>(base.Owner);
+    }
+}

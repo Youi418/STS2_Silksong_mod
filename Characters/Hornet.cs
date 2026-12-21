@@ -138,11 +138,11 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     }
 
     /// <summary>
-    /// 初始牌组（阶段二）：
-    /// 新版 6 张初始牌骨架（攻击 / 冲刺 / 跳跃 / 下劈 / 缚丝 / 蓄力攻击，各 1 张）+
-    /// 3 张 [测试] 验收牌（格挡验证 / 耗丝重击 / 塞牌过手，各 1 张）。
+    /// 初始牌组：
+    /// 新版 6 张初始牌（攻击 / 冲刺 / 跳跃 / 下劈 / 缚丝 / 蓄力攻击，各 1 张）+
+    /// 4 张 [测试] 验收牌（格挡验证 / 耗丝重击 / 塞牌过手 / 限空抽牌测试，各 1 张）。
     /// 旧临时初始牌（丝针击、丝线格挡、穿丝重击、刺针、织网、凝神、丝枪突刺）已全部移除。
-    /// 3 张测试牌便于实机一键验收，验收完成后可直接从本列表与内容包注册中移除。
+    /// 4 张测试牌便于实机一键验收，验收完成后可直接从本列表与内容包注册中移除。
     /// </summary>
     protected override IEnumerable<CardModel> LocalStartingDeck
     {
@@ -156,10 +156,11 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
             yield return ModelDb.Card<HornetBind>();
             yield return ModelDb.Card<HornetChargeAttack>();
 
-            // ---- 3 张专用测试牌（验收后可移除）----
+            // ---- 4 张专用测试牌（验收后可移除）----
             yield return ModelDb.Card<HornetTestBlock>();
             yield return ModelDb.Card<HornetTestSilkStrike>();
             yield return ModelDb.Card<HornetTestFillHand>();
+            yield return ModelDb.Card<HornetTestAirborneDraw>();
         }
     }
 

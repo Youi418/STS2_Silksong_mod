@@ -1,0 +1,6 @@
+{
+  "SILKSONG_MOD_POWER_AIRBORNE_POWER.title": "Airborne",
+  "SILKSONG_MOD_POWER_AIRBORNE_POWER.description": "While airborne: take half attack damage, immune to Thorns retaliation; cannot play Attack, can play Airborne Only cards, and drawing prioritizes Airborne Only cards.\nLand after playing a card without Stay Airborne, or at end of turn. Landing resets Dive Slash's cost increase.",
+  "SILKSONG_MOD_POWER_CHARGE_ATTACK_PENDING_POWER.title": "Charged Attack",
+  "SILKSONG_MOD_POWER_CHARGE_ATTACK_PENDING_POWER.description": "Resolves the delayed Charged Attack damage at the start of your next turn."
+}
