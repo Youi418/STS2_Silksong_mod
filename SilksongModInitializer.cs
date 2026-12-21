@@ -73,10 +73,19 @@ public static class SilksongModInitializer
             .Card<HornetCardPool, HornetPlaceholderRarePower>()
             .Relic<HornetRelicPool, HornetStarterRelic>()
             .Relic<HornetRelicPool, HunterCrest>()
-            // 专属状态 Power：空中 / 蓄力
+            // 专属状态 Power：空中 / 蓄力 / 身位 / 朝左 / 朝右 / 猎手专注 / 拼刀临时降力
             .Power<AirbornePower>()
             .Power<ChargingPower>()
+            .Power<HornetPositionPower>()
+            .Power<FacingLeftPower>()
+            .Power<FacingRightPower>()
+            .Power<HunterFocusPower>()
+            .Power<HunterParryStrengthDownPower>()
             .Apply();
+
+        // 阶段 B：订阅空间系统预留的单次生命损失事件（碰撞 10 点固定伤害清零猎手专注）。
+        HornetSpatialRules.SingleHpLossNotified -= HunterFocusRules.OnSingleHpLossNotified;
+        HornetSpatialRules.SingleHpLossNotified += HunterFocusRules.OnSingleHpLossNotified;
 
         // 全局规则补丁：无格挡、灵丝计数器、空中优先抽限空/全反伤免疫、卡池锁定与牌组唯一性、
         // 全局禁升级、不可丢失遗物保护、纹章状态读档同步、【佩戴】防删/防变形/对账
@@ -108,6 +117,12 @@ public static class SilksongModInitializer
         rulePatcher.RegisterPatch<HornetCardPoolLockForCombatPatch>();
         rulePatcher.RegisterPatch<HornetCardPoolLockTransformationPatch>();
         rulePatcher.RegisterPatch<HornetCardPoolLockPileAddPatch>();
+        // 阶段 A：六身位空间系统（多段攻击前 3 段免疫、敌人行动段数重置、身位/朝向 Power 不可移除）
+        rulePatcher.RegisterPatch<HornetMultiAttackSegmentImmunityPatch>();
+        rulePatcher.RegisterPatch<HornetEnemyMoveSegmentResetPatch>();
+        rulePatcher.RegisterPatch<HornetSpatialPowerRemovalGuardPatch>();
+        // 阶段 B：伤害融合减伤 / 单段 20 上限 / 猎手专注独立增伤（Hook.ModifyDamage Postfix）
+        rulePatcher.RegisterPatch<HornetDamageModifierPatch>();
         rulePatcher.PatchAll();
 
         var patcher = RitsuLibFramework.CreatePatcher(ModId, "CardVisualPatches");

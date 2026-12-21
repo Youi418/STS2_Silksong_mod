@@ -15,11 +15,12 @@ namespace SilksongMod.Cards;
 /// <summary>
 /// 衍生初始形态牌「冲刺攻击」（由「冲刺」将手牌中的「攻击」原地替换得到，共用 1 个牌位；
 /// 令牌稀有度且不显示于卡牌库，不进入随机卡池/奖励池）：
-/// 2 费，【织针攻击】【佩戴】，造成 6 点伤害（实际命中结算 1 段含被格挡时回复 1 点灵丝）；
-/// 猎手纹章（默认）：命中敌人后进入空中状态（1/6 号位空挥留待六身位阶段 TODO）；
+/// 2 费，【织针攻击】【佩戴】，造成 6 点伤害（实际命中结算 1 段含被格挡时回复 1 点灵丝并 +1 专注）；
+/// 猎手纹章（默认）：仅 2～5 号位可命中，实际命中敌人（含被格挡）后进入空中状态；
+/// 1/6 号位空挥（0 伤、不回丝、不叠专注、不进入空中）但仍按原规则变回「攻击」；
 /// 蓄力期间随「攻击」一并处于禁用状态；
 /// 打出后变回「攻击」（<see cref="CardModel.TransformIntoAfterPlay"/>）并按初始牌规则强制回手。
-/// TODO（后续阶段）：六身位位移/绕背；其他纹章下冲刺攻击的差异化效果。
+/// TODO（后续阶段）：六身位位移/绕背表现；其他纹章下冲刺攻击的差异化效果。
 /// </summary>
 public sealed class HornetDashAttack : HornetInitialCardTemplate, IHornetAirborneSource
 {
@@ -68,8 +69,7 @@ public sealed class HornetDashAttack : HornetInitialCardTemplate, IHornetAirborn
             cardPlay.Target,
             base.DynamicVars.Damage.BaseValue);
 
-        // 猎手纹章：命中敌人后进入空中状态（含被完全格挡；空挥/目标已死时不进入）。
-        // TODO(六身位): 1/6 号位空挥不进入空中。
+        // 猎手纹章：2～5 号位实际命中敌人（含被完全格挡）后进入空中状态；1/6 号位空挥返回 0 段，不进入空中。
         if (landedHits > 0 && HornetRules.IsHunterCrestActive(base.Owner))
         {
             await HornetRules.EnterAirborneAsync(choiceContext, base.Owner, this);

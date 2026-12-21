@@ -205,14 +205,20 @@ public sealed class HornetThornsImmunityPatch : IPatchMethod
         ];
     }
 
-    public static bool Prefix(Creature? dealer)
+    public static bool Prefix(Creature? dealer, ref Task __result)
     {
         if (dealer == null)
         {
             return true;
         }
 
-        return !(SilkResource.IsHornetCreature(dealer) && HornetRules.IsAirborne(dealer));
+        if (SilkResource.IsHornetCreature(dealer) && HornetRules.IsAirborne(dealer))
+        {
+            __result = Task.CompletedTask;
+            return false;
+        }
+
+        return true;
     }
 }
 
@@ -238,9 +244,15 @@ public sealed class HornetFlameBarrierImmunityPatch : IPatchMethod
         ];
     }
 
-    public static bool Prefix(ValueProp props, Creature? dealer)
+    public static bool Prefix(ValueProp props, Creature? dealer, ref Task __result)
     {
-        return !HornetRetaliationImmunity.ShouldSkip(props, dealer);
+        if (!HornetRetaliationImmunity.ShouldSkip(props, dealer))
+        {
+            return true;
+        }
+
+        __result = Task.CompletedTask;
+        return false;
     }
 }
 
@@ -266,9 +278,15 @@ public sealed class HornetReflectImmunityPatch : IPatchMethod
         ];
     }
 
-    public static bool Prefix(ValueProp props, Creature? dealer)
+    public static bool Prefix(ValueProp props, Creature? dealer, ref Task __result)
     {
-        return !HornetRetaliationImmunity.ShouldSkip(props, dealer);
+        if (!HornetRetaliationImmunity.ShouldSkip(props, dealer))
+        {
+            return true;
+        }
+
+        __result = Task.CompletedTask;
+        return false;
     }
 }
 

@@ -23,7 +23,8 @@ namespace SilksongMod.Cards;
 /// - 打出后变回「蓄力」并解除蓄力状态与全部禁用；
 /// - 若本回合未打出，敌方回合结束时未受到敌人伤害则保留至下回合（0 费保持、禁用延续），
 ///   受到敌人伤害则由 <see cref="Powers.ChargingPower"/> 打断变回「蓄力」并解除禁用。
-/// TODO（后续阶段）：其他纹章的差异化效果；攻击牌伤害接入织针升级与猎手专注倍率。
+/// 猎手纹章：2～5 号位可命中，1/6 号位空挥（0 伤、不回丝、不叠专注）；专注独立乘区由 Hook.ModifyDamage 统一应用。
+/// TODO（后续阶段）：其他纹章的差异化效果；攻击牌伤害接入织针升级。
 /// </summary>
 public sealed class HornetChargeAttack : HornetInitialCardTemplate
 {

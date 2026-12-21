@@ -16,13 +16,12 @@ namespace SilksongMod.Cards;
 /// 初始牌「冲刺」：
 /// 1 费技能，【滞空】【佩戴】。
 /// 空中状态下每次滞空（每次起跳至落地之间）最多只能打出 1 次，打出后本轮滞空期间禁用，落地后重置可用；
+/// 身位移动：非空中身位变化 1，空中状态身位变化 2（沿当前朝向逐格移动，含 3↔4 碰撞/绕背与 1/6 边界转向停止）；
 /// 非空中状态打出后：将手牌中的「攻击」原地直接替换为「冲刺攻击」（共用 1 个牌位，被替换的「攻击」不留在手牌中）；
 /// 若当前处于蓄力禁用态，替换出的「冲刺攻击」随禁用规则一并无法打出；
 /// 若下一张打出的牌不是「冲刺攻击」，或回合结束，则立刻还原回「攻击」（由 HornetStarterRelic 的
 /// BeforeCardPlayed / BeforeFlush 统一处理）。
-/// TODO（后续阶段）：
-/// - 六身位移动：非空中身位变化 1；空中状态下身位变化额外 +1（即变化 2，且因携带【滞空】不落地）；
-/// - 猎手纹章下冲刺攻击的完整效果与绕背位移。
+/// TODO（阶段 B）：猎手纹章下冲刺攻击的完整效果与绕背位移表现。
 /// </summary>
 public sealed class HornetDash : HornetInitialCardTemplate
 {
@@ -56,13 +55,25 @@ public sealed class HornetDash : HornetInitialCardTemplate
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        // TODO(六身位): 身位变化 1；若处于空中状态则额外 +1（共变化 2）并保持【滞空】不落地。
-        // 设计文档：仅非空中状态打出后，才将手牌中的「攻击」替换为「冲刺攻击」。
-        if (HornetRules.IsAirborne(base.Owner))
+        if (base.Owner == null)
         {
             return;
         }
 
+        // 身位移动：地面变化 1；空中额外 +1（共变化 2），因携带【滞空】不会因此落地。
+        if (HornetRules.IsAirborne(base.Owner))
+        {
+            await HornetSpatialRules.MoveHornetStepsAsync(base.Owner, 2);
+            return;
+        }
+
+        await HornetSpatialRules.MoveHornetStepsAsync(base.Owner, 1);
+        if (base.Owner.Creature == null || base.Owner.Creature.IsDead)
+        {
+            return;
+        }
+
+        // 设计文档：仅非空中状态打出后，才将手牌中的「攻击」替换为「冲刺攻击」。
         ICombatState? combatState = base.CombatState;
         if (combatState == null)
         {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -13,6 +14,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves.Runs;
+using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
 using SilksongMod.Cards;
 using SilksongMod.Mechanics;
@@ -120,10 +122,78 @@ public sealed class HornetStarterRelic : ModRelicTemplate, IMaxHandSizeModifier,
 
         HornetCrestRules.SyncPlayerCrestState(base.Owner);
         SilkResource.ResetSilk(base.Owner, this);
+        // 阶段 A 六身位空间系统初始化：大黄蜂 1 号位默认朝右；所有初始敌人默认朝左。
+        await HornetSpatialRules.InitializeCombatSpatialStateAsync(base.Owner);
+        // 阶段 B：将猎手纹章持久化的跨战斗专注同步为战斗可见 Power。
+        await HunterFocusRules.SyncFocusPowerAsync(base.Owner);
         if (base.Owner.PlayerCombatState != null)
         {
             await HornetWornRules.DeliverWornCardsToHandAtCombatStartAsync(base.Owner);
         }
+    }
+
+    // ===== 阶段 A：六身位空间系统 / 朝向 / 受击融合结算 =====
+
+    /// <summary>
+    /// 战斗中新召唤/新增敌人：继承当前场上其他存活敌人的朝向；若无其他存活敌人则默认面向大黄蜂。
+    /// 不联动修改已有敌人朝向（避免破坏绕背状态）。
+    /// </summary>
+    public override Task AfterCreatureAddedToCombat(Creature creature)
+    {
+        if (base.Owner == null || creature == null)
+        {
+            return Task.CompletedTask;
+        }
+
+        return HornetSpatialRules.OnCreatureAddedToCombatAsync(base.Owner, creature);
+    }
+
+    /// <summary>
+    /// 敌人攻击指令（含全部段数）结束后的攻后转身与全场同步：仅攻击意图（Attack / DeathBlow）触发，
+    /// 所有存活敌人同步转向面向大黄蜂。
+    /// </summary>
+    public override Task AfterAttack(PlayerChoiceContext choiceContext, AttackCommand command)
+    {
+        if (base.Owner == null || command?.Attacker == null || command.Attacker.Side != CombatSide.Enemy)
+        {
+            return Task.CompletedTask;
+        }
+
+        return HornetSpatialRules.OnEnemyAttackCompletedAsync(base.Owner, command);
+    }
+
+    /// <summary>
+    /// 大黄蜂受到伤害后的统一处理：
+    /// - 专注清零：单次受到 ≥10 点生命伤害（任意来源，含碰撞）立即清零猎手专注；
+    /// - 受击转向：仅受到敌人攻击伤害时，若背对中线敌人则自动转向面向敌人（碰撞/状态牌等不触发转向）。
+    /// </summary>
+    public override async Task AfterDamageReceived(
+        PlayerChoiceContext choiceContext,
+        Creature target,
+        DamageResult result,
+        ValueProp props,
+        Creature? dealer,
+        CardModel? cardSource)
+    {
+        if (base.Owner?.Creature == null || target != base.Owner.Creature || result == null)
+        {
+            return;
+        }
+
+        if (result.UnblockedDamage >= HunterFocusRules.FocusResetDamageThreshold)
+        {
+            await HunterFocusRules.ResetFocusAsync(base.Owner);
+        }
+
+        if (dealer == null
+            || dealer.Side != CombatSide.Enemy
+            || !props.IsPoweredAttack()
+            || CombatManager.Instance.IsOverOrEnding)
+        {
+            return;
+        }
+
+        await HornetSpatialRules.TurnHornetToFaceEnemiesIfNeededAsync(base.Owner);
     }
 
     /// <summary>回合开始（抽牌前）强制对账：确保所有【佩戴】牌已在手牌中。</summary>
@@ -214,10 +284,11 @@ public sealed class HornetStarterRelic : ModRelicTemplate, IMaxHandSizeModifier,
         }
     }
 
-    /// <summary>战斗结束时清零灵丝（每场战斗独立，不跨战斗保留）。</summary>
+    /// <summary>战斗结束时清零灵丝（每场战斗独立，不跨战斗保留）并清理空间系统临时计数。</summary>
     public override Task AfterCombatEnd(CombatRoom room)
     {
         SilkResource.ResetSilk(base.Owner, this);
+        HornetSpatialRules.ClearCombatTracking();
         return Task.CompletedTask;
     }
 
@@ -259,6 +330,11 @@ public sealed class HornetStarterRelic : ModRelicTemplate, IMaxHandSizeModifier,
         }
 
         await HornetWornRules.ReconcileWornCardsAsync(base.Owner);
+        // 玩家回合结束（怪物行动前）：若大黄蜂背对敌人则自动转向面向敌人。
+        if (!base.Owner.Creature.IsDead)
+        {
+            await HornetSpatialRules.OnPlayerTurnEndAsync(base.Owner);
+        }
     }
 
     /// <summary>

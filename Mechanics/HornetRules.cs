@@ -60,6 +60,28 @@ public static class HornetRules
         return airborne != null && airborne.HasUsedAirDash;
     }
 
+    /// <summary>本次滞空期间「下劈」位移是否已因命中敌人锁定（落地后自动重置）。</summary>
+    public static bool IsDiveMovementLocked(Player? player)
+    {
+        if (player?.Creature == null)
+        {
+            return false;
+        }
+
+        AirbornePower? airborne = player.Creature.GetPower<AirbornePower>();
+        return airborne != null && airborne.DiveMovementLocked;
+    }
+
+    /// <summary>锁定本次滞空期间后续「下劈」不再触发身位变化。</summary>
+    public static void LockDiveMovement(Player? player)
+    {
+        AirbornePower? airborne = player?.Creature?.GetPower<AirbornePower>();
+        if (airborne != null)
+        {
+            airborne.DiveMovementLocked = true;
+        }
+    }
+
     /// <summary>指定卡牌是否属于大黄蜂玩家（仅可变实例且 Owner 为大黄蜂玩家）。</summary>
     public static bool IsHornetOwnedCard(CardModel? card)
     {
@@ -126,7 +148,7 @@ public static class HornetRules
     /// 读取大黄蜂当前普通「攻击」牌的伤害值（用于蓄力攻击 1.4 倍结算）。
     /// 若「攻击」当前不在战斗牌堆（例如被临时替换为冲刺攻击），则读取「冲刺攻击」的伤害；
     /// 仍不存在时回退到基础伤害 6。
-    /// TODO(织针升级/专注倍率)：后续接入织针升级与猎手纹章专注倍率后，统一从此处计算最终伤害。
+    /// TODO(织针升级)：后续接入织针升级后，统一从此处计算最终伤害（猎手专注独立乘区由 Hook.ModifyDamage 统一应用）。
     /// </summary>
     public static decimal GetCurrentAttackDamage(Player? player)
     {
@@ -154,8 +176,8 @@ public static class HornetRules
     /// - 目标已死亡或不存在时直接跳过（不造成伤害、不回丝）；
     /// - 执行 <see cref="AttackCommand"/> 后按实际结算的命中段数获得灵丝：每段 +1（包含被怪物格挡、
     ///   怪物掉 0 血的情况）；多段攻击目标中途死亡时，后续未命中段不回丝；
-    /// - 返回实际命中并结算的段数，供「冲刺攻击」判断是否进入空中等后续效果使用。
-    /// TODO(六身位): 接入 1/6 号位空挥判定后，1/6 号位命中段数记为 0（0 伤、不回丝）。
+    /// - 返回实际命中并结算的段数，供「冲刺攻击」进入空中、下劈锁定位移与拼刀判定使用。
+    /// - 1/6 号位空挥（猎手纹章 2～5 号位射程外）直接返回 0（0 伤、不回丝、不叠专注、不触发拼刀）。
     /// </summary>
     public static async Task<int> ExecuteNeedleAttackAsync(
         PlayerChoiceContext choiceContext,
@@ -168,6 +190,12 @@ public static class HornetRules
         string hitFx = "vfx/vfx_attack_slash")
     {
         if (player == null || sourceCard == null || target == null)
+        {
+            return 0;
+        }
+
+        // 猎手纹章 2～5 号位射程：1/6 号位视为空挥（0 伤害、不回丝、不叠专注、不触发拼刀、不进入空中）。
+        if (!HornetSpatialRules.IsInNeedleAttackRange(player))
         {
             return 0;
         }
@@ -196,6 +224,12 @@ public static class HornetRules
         for (int i = 0; i < landedHits; i++)
         {
             await SilkResource.GainSilk(player, SilkResource.NeedleAttackSilkGain, sourceCard);
+        }
+
+        // 猎手跨战斗专注：每实际命中并结算 1 段计 +1 次（含被完全格挡，最多至 12）。
+        if (landedHits > 0)
+        {
+            await HunterFocusRules.AddFocusHitsAsync(player, landedHits, sourceCard);
         }
 
         return landedHits;

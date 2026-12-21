@@ -1,5 +1,8 @@
+using System;
 using MegaCrit.Sts2.Core.Entities.Relics;
+using MegaCrit.Sts2.Core.Saves.Runs;
 using SilksongMod.Assets;
+using SilksongMod.Mechanics;
 using STS2RitsuLib.Scaffolding.Content;
 
 namespace SilksongMod.Relics;
@@ -9,7 +12,8 @@ namespace SilksongMod.Relics;
 /// - 继承通用纹章底座 <see cref="HornetCrestRelic"/>（不可丢失、四色插槽数据模型、存档持久化、装牌联动【佩戴】）；
 /// - 开局默认解锁 1 白、1 红、1 蓝、1 黄（共 4 槽），其余槽位锁定；
 /// - 总槽位配置暂定 白 2 / 红 2 / 蓝 1 / 黄 2（共 7 槽，不超过单纹章 7 槽上限），后续按猎手纹章独立文档微调；
-/// - 攻击范围、专注层数与伤害倍率等机制留待后续阶段实现。
+/// - 累计专注命中次数（0～12）通过 [SavedProperty] 持久化，跨战斗与读档均不清零；
+/// - 攻击范围（2～5 号位）、专注增伤（6 层 ×1.3 / 12 层 ×1.5）、3% 拼刀与下劈锁位移由 HunterFocusRules 统一实现。
 /// </summary>
 public sealed class HunterCrest : HornetCrestRelic
 {
@@ -30,6 +34,18 @@ public sealed class HunterCrest : HornetCrestRelic
     public override int YellowSlotTotal => 2;
 
     // 初始默认解锁：1 白、1 红、1 蓝、1 黄（其余锁定，由「忆境记忆盒」解锁）。
+
+    private int _focusHits;
+
+    /// <summary>
+    /// [SavedProperty] 猎手跨战斗累计专注命中次数（0～12；跨战斗与读档均保留，单次受到 ≥10 点生命伤害清零）。
+    /// </summary>
+    [SavedProperty]
+    public int FocusHits
+    {
+        get => _focusHits;
+        set => _focusHits = Math.Clamp(value, 0, HunterFocusRules.MaxFocusHits);
+    }
 
     /// <summary>
     /// 目标贴图路径：

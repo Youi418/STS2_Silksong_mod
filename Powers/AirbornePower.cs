@@ -18,14 +18,15 @@ namespace SilksongMod.Powers;
 /// <summary>
 /// 空中状态（专属状态 Power，非叠层：<see cref="PowerStackType.Single"/>）：
 /// - 进入：跳跃、猎手纹章【冲刺攻击】等；重复进入不叠加层数，仅维持状态存在；
-/// - 空中减伤：受到的攻击伤害 ×0.5（<see cref="ModifyDamageMultiplicative"/>）；
-/// - 空中免疫荆棘反伤：由 Patches/HornetAirbornePatches.cs 在 ThornsPower.BeforeDamageReceived 层拦截；
+/// - 空中减伤：受到的所有非碰撞伤害 ×0.5，与身位减伤叠乘（由 HornetSpatialRules.ApplyHornetDamageModifiers
+///   在 Hook.ModifyDamage 统一结算）；
+/// - 空中免疫所有攻击敌人时触发的反弹伤害：由 Patches/HornetAirbornePatches.cs 拦截；
 /// - 空中仅禁用「跳跃」；「冲刺」每次滞空最多打出 1 次（由 <see cref="HasUsedAirDash"/> 记录，落地自动重置）；解锁【限空】牌；
 ///   各卡牌可打出性由其自身 IsPlayableInCurrentState 判定；
 /// - 空中抽牌优先【限空】（由 Patches/HornetAirbornePatches.cs 拦截 CardPileCmd.DrawInternal）；
 /// - 落地：在空中打出不带【滞空】且非空中来源牌的牌后立即落地；回合结束时若未落地，则在怪物行动前自动落地
 ///   （披风类延长效果 TODO：见 HornetRules.CanExtendAirborneThroughTurnEnd）；
-/// - 落地清理：移除时重置「下劈」费用递增回 1 费，并留好六身位锁定重置的 TODO。
+/// - 落地清理：移除时重置「下劈」费用递增回 1 费，并解除下劈命中造成的身位位移锁定。
 /// 图标：优先模组 ui/combat/powers/airborne_power.png，缺失时回退原版 soar_power.png 占位。
 /// </summary>
 public sealed class AirbornePower : ModPowerTemplate
@@ -37,6 +38,9 @@ public sealed class AirbornePower : ModPowerTemplate
 
         /// <summary>本次滞空期间是否已打出过空中「冲刺」（地面冲刺不计入；落地移除本 Power 后自动重置）。</summary>
         public bool HasUsedAirDash;
+
+        /// <summary>本次滞空期间「下劈」是否已因命中敌人锁定位移（落地后自动重置）。</summary>
+        public bool DiveMovementLocked;
     }
 
     public override PowerType Type => PowerType.Buff;
@@ -48,6 +52,13 @@ public sealed class AirbornePower : ModPowerTemplate
     {
         get => GetInternalData<Data>().HasUsedAirDash;
         private set => GetInternalData<Data>().HasUsedAirDash = value;
+    }
+
+    /// <summary>本次滞空期间「下劈」是否已锁定位移（落地移除本 Power 后自动重置）。</summary>
+    public bool DiveMovementLocked
+    {
+        get => GetInternalData<Data>().DiveMovementLocked;
+        set => GetInternalData<Data>().DiveMovementLocked = value;
     }
 
     public override PowerAssetProfile AssetProfile => new(
@@ -63,35 +74,20 @@ public sealed class AirbornePower : ModPowerTemplate
         return new Data();
     }
 
-    /// <summary>空中减伤：受到的攻击伤害减半（仅对己方受击且属于攻击伤害生效）。</summary>
-    public override decimal ModifyDamageMultiplicative(
-        Creature? target,
-        decimal amount,
-        ValueProp props,
-        Creature? dealer,
-        CardModel? cardSource,
-        CardPlay? cardPlay)
-    {
-        if (target != base.Owner || !props.IsPoweredAttack())
-        {
-            return 1m;
-        }
-
-        return HornetRules.AirborneDamageMultiplier;
-    }
-
     /// <summary>进入空中时确保下劈费用为基准 1 费，并重置本次滞空的空中冲刺计数。</summary>
     public override Task AfterApplied(Creature? applier, CardModel? cardSource)
     {
         HasUsedAirDash = false;
+        DiveMovementLocked = false;
         HornetRules.ResetDiveCosts(base.Owner.Player);
         return Task.CompletedTask;
     }
 
-    /// <summary>落地清理：移除空中状态（任意原因）时重置下劈费用递增与空中冲刺计数。</summary>
+    /// <summary>落地清理：移除空中状态（任意原因）时重置下劈费用递增、位移锁定与空中冲刺计数。</summary>
     public override Task AfterRemoved(Creature oldOwner)
     {
         GetInternalData<Data>().HasUsedAirDash = false;
+        GetInternalData<Data>().DiveMovementLocked = false;
         GetInternalData<Data>().AirborneAtPlayStart.Clear();
         HornetRules.ResetDiveCosts(oldOwner.Player);
         return Task.CompletedTask;

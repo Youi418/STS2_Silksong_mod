@@ -146,6 +146,46 @@ public static class SilksongAssetPaths
     public const string VanillaChargingPowerIconPlaceholder =
         "res://images/powers/burst_power.png";
 
+    /// <summary>大黄蜂身位 Power 图标（可选，256×256 PNG）：res://silksong_mod/images/ui/combat/powers/hornet_position_power.png</summary>
+    public static string HornetPositionPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_position_power.png";
+
+    /// <summary>大黄蜂身位 Power 缺图时的原版占位图标（guarded_power，256×256；与空中/朝向图标区分）。</summary>
+    public const string VanillaHornetPositionPowerIconPlaceholder =
+        "res://images/powers/guarded_power.png";
+
+    /// <summary>朝左朝向 Power 图标（可选，256×256 PNG）：res://silksong_mod/images/ui/combat/powers/facing_left_power.png</summary>
+    public static string FacingLeftPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/facing_left_power.png";
+
+    /// <summary>朝左朝向 Power 缺图时的原版占位图标（back_attack_right_power 箭头向左，256×256）。</summary>
+    public const string VanillaFacingLeftPowerIconPlaceholder =
+        "res://images/powers/back_attack_right_power.png";
+
+    /// <summary>朝右朝向 Power 图标（可选，256×256 PNG）：res://silksong_mod/images/ui/combat/powers/facing_right_power.png</summary>
+    public static string FacingRightPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/facing_right_power.png";
+
+    /// <summary>朝右朝向 Power 缺图时的原版占位图标（back_attack_left_power 箭头向右，256×256）。</summary>
+    public const string VanillaFacingRightPowerIconPlaceholder =
+        "res://images/powers/back_attack_left_power.png";
+
+    /// <summary>猎手专注 Power 图标（可选，256×256 PNG）：res://silksong_mod/images/ui/combat/powers/hunter_focus_power.png</summary>
+    public static string HunterFocusPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hunter_focus_power.png";
+
+    /// <summary>猎手专注 Power 缺图时的原版占位图标（focus_power，256×256）。</summary>
+    public const string VanillaHunterFocusPowerIconPlaceholder =
+        "res://images/powers/focus_power.png";
+
+    /// <summary>拼刀临时降力 Power 图标（可选，256×256 PNG）：res://silksong_mod/images/ui/combat/powers/hunter_parry_strength_down_power.png</summary>
+    public static string HunterParryStrengthDownPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hunter_parry_strength_down_power.png";
+
+    /// <summary>拼刀临时降力 Power 缺图时的原版占位图标（strength_power，256×256）。</summary>
+    public const string VanillaHunterParryStrengthDownPowerIconPlaceholder =
+        "res://images/powers/strength_power.png";
+
     // ---- 遗物图片（镜像原版 images/relics/ 目录）----
 
     /// <summary>遗物主图/大图（推荐 256×256）：res://silksong_mod/images/relics/&lt;小写遗物ID&gt;.png</summary>
