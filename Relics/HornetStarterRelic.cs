@@ -122,6 +122,7 @@ public sealed class HornetStarterRelic : ModRelicTemplate, IMaxHandSizeModifier,
 
         HornetCrestRules.SyncPlayerCrestState(base.Owner);
         SilkResource.ResetSilk(base.Owner, this);
+        HunterFocusRules.ResetParryTracking();
         // 阶段 A 六身位空间系统初始化：大黄蜂 1 号位默认朝右；所有初始敌人默认朝左。
         await HornetSpatialRules.InitializeCombatSpatialStateAsync(base.Owner);
         // 阶段 B：将猎手纹章持久化的跨战斗专注同步为战斗可见 Power。
@@ -212,7 +213,7 @@ public sealed class HornetStarterRelic : ModRelicTemplate, IMaxHandSizeModifier,
     /// </summary>
     public override async Task BeforeCardPlayed(CardPlay cardPlay)
     {
-        if (cardPlay.Player != base.Owner || cardPlay.Card is HornetDashAttack)
+        if (cardPlay.Player != base.Owner || cardPlay.Card is HornetCrestDashAttackCard)
         {
             return;
         }
@@ -284,11 +285,12 @@ public sealed class HornetStarterRelic : ModRelicTemplate, IMaxHandSizeModifier,
         }
     }
 
-    /// <summary>战斗结束时清零灵丝（每场战斗独立，不跨战斗保留）并清理空间系统临时计数。</summary>
+    /// <summary>战斗结束时清零灵丝（每场战斗独立，不跨战斗保留）并清理空间系统与拼刀临时计数。</summary>
     public override Task AfterCombatEnd(CombatRoom room)
     {
         SilkResource.ResetSilk(base.Owner, this);
         HornetSpatialRules.ClearCombatTracking();
+        HunterFocusRules.ResetParryTracking();
         return Task.CompletedTask;
     }
 
@@ -335,6 +337,22 @@ public sealed class HornetStarterRelic : ModRelicTemplate, IMaxHandSizeModifier,
         {
             await HornetSpatialRules.OnPlayerTurnEndAsync(base.Owner);
         }
+    }
+
+    /// <summary>
+    /// 敌方回合结束：恢复本回合内因拼刀实际失去的全部力量，并清空拼刀临时追踪（不显示额外过渡 Buff）。
+    /// </summary>
+    public override async Task AfterSideTurnEnd(
+        PlayerChoiceContext choiceContext,
+        CombatSide side,
+        IEnumerable<Creature> participants)
+    {
+        if (side != CombatSide.Enemy)
+        {
+            return;
+        }
+
+        await HunterFocusRules.RestoreParryStrengthAsync(choiceContext, side, participants);
     }
 
     /// <summary>
@@ -543,8 +561,10 @@ public sealed class HornetStarterRelic : ModRelicTemplate, IMaxHandSizeModifier,
 
         if (current != null && !ReferenceEquals(current, target))
         {
-            // 切换纹章：自动卸下旧纹章槽位全部卡牌，解除【佩戴】。
+            // 切换纹章：自动卸下旧纹章槽位全部卡牌，解除【佩戴】；
+            // 并在内部白名单守卫内同步替换牌组中的 3 张核心专属牌（攻击 / 下劈 / 缚丝）。
             current.UnequipAll(owner);
+            HornetCrestRules.ReplaceCrestCoreDeckCards(owner, current, target);
         }
 
         ActiveCrestId = target.Id.Entry;

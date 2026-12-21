@@ -1,7 +1,9 @@
 using System;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using SilksongMod.Assets;
+using SilksongMod.Cards;
 using SilksongMod.Mechanics;
 using STS2RitsuLib.Scaffolding.Content;
 
@@ -13,7 +15,7 @@ namespace SilksongMod.Relics;
 /// - 开局默认解锁 1 白、1 红、1 蓝、1 黄（共 4 槽），其余槽位锁定；
 /// - 总槽位配置暂定 白 2 / 红 2 / 蓝 1 / 黄 2（共 7 槽，不超过单纹章 7 槽上限），后续按猎手纹章独立文档微调；
 /// - 累计专注命中次数（0～12）通过 [SavedProperty] 持久化，跨战斗与读档均不清零；
-/// - 攻击范围（2～5 号位）、专注增伤（6 层 ×1.3 / 12 层 ×1.5）、3% 拼刀与下劈锁位移由 HunterFocusRules 统一实现。
+/// - 攻击范围（2～5 号位）、专注增伤（6 层 ×1.3 / 12 层 ×1.5）、10% 拼刀与下劈锁位移由 HunterFocusRules 统一实现。
 /// </summary>
 public sealed class HunterCrest : HornetCrestRelic
 {
@@ -32,6 +34,23 @@ public sealed class HunterCrest : HornetCrestRelic
     public override int BlueSlotTotal => 1;
 
     public override int YellowSlotTotal => 2;
+
+    // 猎手纹章专属 5 张牌（普通攻击 / 冲刺攻击 / 下劈 / 缚丝 / 蓄力攻击）。
+    public override Type AttackCardType => typeof(HunterAttack);
+
+    public override Type DashAttackType => typeof(HunterDashAttack);
+
+    public override Type DiveCardType => typeof(HunterDive);
+
+    public override Type BindCardType => typeof(HunterBind);
+
+    public override Type ChargeAttackType => typeof(HunterChargeAttack);
+
+    /// <summary>猎手纹章射程：仅在 2～5 号位可命中，1/6 号位空挥。</summary>
+    public override bool IsNeedleAttackInRange(Player? player)
+    {
+        return HornetSpatialRules.IsInHunterRange(player);
+    }
 
     // 初始默认解锁：1 白、1 红、1 蓝、1 黄（其余锁定，由「忆境记忆盒」解锁）。
 

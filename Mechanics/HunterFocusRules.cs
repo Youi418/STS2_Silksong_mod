@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using SilksongMod.Powers;
 using SilksongMod.Relics;
 
@@ -19,8 +20,8 @@ namespace SilksongMod.Mechanics;
 /// - 跨战斗累计专注（0～12，持久化在 <see cref="HunterCrest.FocusHits"/>，同步可见 Power <see cref="HunterFocusPower"/>）；
 /// - 专注独立增伤乘区（仅对带【织针攻击】词条的牌生效：6～11 层 ×1.3，12 层 ×1.5）；
 /// - 单次受到 ≥10 点生命伤害立即清零专注（含 3↔4 碰撞 10 点固定伤害）；
-/// - 3% 拼刀：确定性随机数（RunState.Rng.CombatCardSelection），本回合降低目标敌人 1 点临时力量，
-///   同回合可叠加（<see cref="HunterParryStrengthDownPower"/>）。
+/// - 10% 拼刀：确定性随机数（RunState.Rng.CombatCardSelection），触发时直接令目标本回合失去 1 点力量，
+///   同回合可叠加；在战斗内临时字典追踪实际扣减量，敌方回合结束时恢复，不显示额外过渡 Buff。
 /// </summary>
 public static class HunterFocusRules
 {
@@ -31,8 +32,19 @@ public static class HunterFocusRules
     public const decimal Tier1Multiplier = 1.3m;
     public const decimal Tier2Multiplier = 1.5m;
 
-    /// <summary>拼刀触发概率（3%）。</summary>
-    public const float ParryChance = 0.03f;
+    /// <summary>拼刀触发概率（10%，与设计文档及卡面文案一致）。</summary>
+    public const float ParryChance = 0.10f;
+
+    /// <summary>本回合因拼刀实际失去的力量点数（按首次触发顺序保存，确保联机确定性恢复顺序）。</summary>
+    private static readonly Dictionary<Creature, int> ParryStrengthLoss = new();
+    private static readonly List<Creature> ParryTrackedOrder = [];
+
+    /// <summary>清空拼刀力量追踪（战斗开始/结束时调用）。</summary>
+    public static void ResetParryTracking()
+    {
+        ParryStrengthLoss.Clear();
+        ParryTrackedOrder.Clear();
+    }
 
     /// <summary>单次生命伤害达到该值（≥10）时清零专注。</summary>
     public const int FocusResetDamageThreshold = 10;
@@ -176,10 +188,18 @@ public static class HunterFocusRules
         TaskHelper.RunSafely(SyncFocusPowerAsync(owner));
     }
 
-    // ===== 3% 拼刀 =====
+    // ===== 10% 拼刀 =====
 
-    /// <summary>判断指定敌人相对大黄蜂是否处于正面（复用 8 组合几何判定）。</summary>
-    public static bool IsEnemyInFrontOfHornet(Player? player, Creature? enemy)
+    /// <summary>大黄蜂自身是否正对敌人（复用 8 组合几何判定：1～3 号位朝右或 4～6 号位朝左）。</summary>
+    public static bool IsHornetFacingEnemy(Player? player)
+    {
+        int position = HornetSpatialRules.GetHornetPosition(player);
+        FacingDirection facing = HornetSpatialRules.GetHornetFacing(player);
+        return HornetSpatialRules.IsHornetFacingEnemies(position, facing);
+    }
+
+    /// <summary>指定敌人是否正对大黄蜂（复用 8 组合几何判定）。</summary>
+    public static bool IsEnemyFacingHornet(Player? player, Creature? enemy)
     {
         FacingDirection? enemyFacing = HornetSpatialRules.GetFacing(enemy);
         if (!enemyFacing.HasValue)
@@ -190,8 +210,14 @@ public static class HunterFocusRules
         return HornetSpatialRules.IsEnemyFacingHornet(HornetSpatialRules.GetHornetPosition(player), enemyFacing.Value);
     }
 
+    /// <summary>目标当前行动意图是否为攻击（Attack / DeathBlow 等）。</summary>
+    public static bool IsTargetIntendingAttack(Creature? target)
+    {
+        return target?.Monster != null && target.Monster.IntendsToAttack;
+    }
+
     /// <summary>
-    /// 确定性 3% 拼刀检定：使用战斗确定性 RNG（RunState.Rng.CombatCardSelection），
+    /// 确定性 10% 拼刀检定：使用战斗确定性 RNG（RunState.Rng.CombatCardSelection），
     /// 仅在大黄蜂实际命中并结算至少 1 段后调用；禁用 System.Random / GD.Randf。
     /// </summary>
     public static bool TryRollParry(Player? player)
@@ -205,17 +231,19 @@ public static class HunterFocusRules
     }
 
     /// <summary>
-    /// 攻击 / 下劈命中后的 3% 拼刀结算：
-    /// - <paramref name="requireEnemyFront"/> = true（「攻击」）：仅敌人相对大黄蜂为正对时允许触发；
-    /// - <paramref name="requireEnemyFront"/> = false（「下劈」）：不区分敌人正反面；
-    /// - 触发时对该敌人施加 <see cref="HunterParryStrengthDownPower"/>（本回合 -1 临时力量，可叠加）。
+    /// 攻击 / 下劈命中后的 10% 拼刀结算：
+    /// - 公共条件：大黄蜂正对敌人 + 目标意图为攻击 + 实际命中（含被格挡，空挥不触发）；
+    /// - <paramref name="requireEnemyFacingHornet"/> = true（猎手攻击）：额外要求敌人正对大黄蜂（双方互相正对）；
+    /// - <paramref name="requireEnemyFacingHornet"/> = false（猎手下劈）：不要求敌人正对大黄蜂；
+    /// - 触发时直接对目标施加 -1 力量（标准力量 Buff/Debuff，无额外过渡 Power），并记录实际扣减量，
+    ///   敌方回合结束时恢复；若被人工制品等完全抵消则实际扣减为 0，不记录。
     /// </summary>
     public static async Task TryTriggerParryAsync(
         PlayerChoiceContext choiceContext,
         Player? player,
         Creature? target,
         CardModel? sourceCard,
-        bool requireEnemyFront,
+        bool requireEnemyFacingHornet,
         int landedHits)
     {
         if (player?.Creature == null
@@ -230,7 +258,12 @@ public static class HunterFocusRules
             return;
         }
 
-        if (requireEnemyFront && !IsEnemyInFrontOfHornet(player, target))
+        if (!IsHornetFacingEnemy(player) || !IsTargetIntendingAttack(target))
+        {
+            return;
+        }
+
+        if (requireEnemyFacingHornet && !IsEnemyFacingHornet(player, target))
         {
             return;
         }
@@ -240,12 +273,77 @@ public static class HunterFocusRules
             return;
         }
 
-        await PowerCmd.Apply<HunterParryStrengthDownPower>(
+        StrengthPower? beforePower = target.GetPower<StrengthPower>();
+        int beforeAmount = beforePower?.Amount ?? 0;
+        await PowerCmd.Apply<StrengthPower>(
             choiceContext,
             target,
-            1m,
+            -1m,
             player.Creature,
             sourceCard,
             silent: true);
+        int afterAmount = target.GetPower<StrengthPower>()?.Amount ?? 0;
+        int actualLoss = beforeAmount - afterAmount;
+        if (actualLoss <= 0)
+        {
+            return;
+        }
+
+        if (!ParryStrengthLoss.ContainsKey(target))
+        {
+            ParryTrackedOrder.Add(target);
+        }
+
+        ParryStrengthLoss[target] =
+            (ParryStrengthLoss.TryGetValue(target, out int recorded) ? recorded : 0) + actualLoss;
+    }
+
+    /// <summary>
+    /// 敌方回合结束时恢复本回合拼刀造成的全部实际力量损失（仅恢复仍存活的敌人），随后清空追踪字典。
+    /// 由 <see cref="HornetStarterRelic.AfterSideTurnEnd"/> 在敌方回合结束时调用。
+    /// </summary>
+    public static async Task RestoreParryStrengthAsync(
+        PlayerChoiceContext choiceContext,
+        CombatSide side,
+        IEnumerable<Creature>? participants)
+    {
+        if (side != CombatSide.Enemy || ParryTrackedOrder.Count == 0)
+        {
+            return;
+        }
+
+        List<(Creature Enemy, int Amount)> pending = [];
+        foreach (Creature enemy in ParryTrackedOrder)
+        {
+            if (enemy != null
+                && ParryStrengthLoss.TryGetValue(enemy, out int amount)
+                && amount > 0)
+            {
+                pending.Add((enemy, amount));
+            }
+        }
+
+        try
+        {
+            foreach ((Creature enemy, int amount) in pending)
+            {
+                if (enemy == null || enemy.IsDead || !enemy.IsAlive)
+                {
+                    continue;
+                }
+
+                await PowerCmd.Apply<StrengthPower>(
+                    choiceContext,
+                    enemy,
+                    amount,
+                    enemy,
+                    null,
+                    silent: true);
+            }
+        }
+        finally
+        {
+            ResetParryTracking();
+        }
     }
 }

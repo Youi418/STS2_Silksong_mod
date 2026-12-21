@@ -178,14 +178,6 @@ public static class SilksongAssetPaths
     public const string VanillaHunterFocusPowerIconPlaceholder =
         "res://images/powers/focus_power.png";
 
-    /// <summary>拼刀临时降力 Power 图标（可选，256×256 PNG）：res://silksong_mod/images/ui/combat/powers/hunter_parry_strength_down_power.png</summary>
-    public static string HunterParryStrengthDownPowerIcon() =>
-        $"{ModImageRoot}/ui/combat/powers/hunter_parry_strength_down_power.png";
-
-    /// <summary>拼刀临时降力 Power 缺图时的原版占位图标（strength_power，256×256）。</summary>
-    public const string VanillaHunterParryStrengthDownPowerIconPlaceholder =
-        "res://images/powers/strength_power.png";
-
     // ---- 遗物图片（镜像原版 images/relics/ 目录）----
 
     /// <summary>遗物主图/大图（推荐 256×256）：res://silksong_mod/images/relics/&lt;小写遗物ID&gt;.png</summary>

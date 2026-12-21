@@ -81,15 +81,23 @@ public sealed class HornetDash : HornetInitialCardTemplate
         }
 
         CardPile hand = PileType.Hand.GetPile(base.Owner);
-        CardModel? attack = hand.Cards.FirstOrDefault(card => card is HornetAttack && card.Owner == base.Owner);
+        CardModel? attack = hand.Cards.FirstOrDefault(card => card is HornetCrestAttackCard && card.Owner == base.Owner);
         if (attack == null)
         {
             return;
         }
 
-        // 原地替换（保持同一手牌位、同一索引），被替换的「攻击」由 Transform 移出战斗状态。
-        // 蓄力期间「攻击」处于禁用态，替换出的「冲刺攻击」会在自身 IsPlayableInCurrentState 中一并被禁用。
-        HornetDashAttack replacement = combatState.CreateCard<HornetDashAttack>(base.Owner);
+        // 原地替换（保持同一手牌位、同一索引），被替换的攻击牌由 Transform 移出战斗状态。
+        // 蓄力期间攻击牌处于禁用态，替换出的冲刺攻击会在自身 IsPlayableInCurrentState 中一并被禁用。
+        CardModel? replacement = HornetCrestRules.CreateActiveCrestCard(
+            combatState,
+            base.Owner,
+            HornetCrestCardKind.DashAttack);
+        if (replacement == null)
+        {
+            return;
+        }
+
         await CardCmd.Transform(attack, replacement);
     }
 }

@@ -1,8 +1,10 @@
 using System.Threading.Tasks;
 using Godot;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using SilksongMod.Assets;
@@ -209,14 +211,34 @@ public static class SilkResource
     }
 
     /// <summary>
-    /// 创建灵丝副资源悬停提示（本地化键 SILKSONG_MOD_SECONDARY_RESOURCE_SILK.title/.description）。
-    /// 始终传入 MaxAmount，避免描述中的 {MaxAmount} 未绑定。
+    /// 创建灵丝副资源悬停提示：
+    /// - 战斗内且能读取到当前大黄蜂玩家：按实时 CurrentSilk / MaxSilk 动态生成（本地化键 .description）；
+    /// - 非战斗 / 无实时玩家（卡牌图鉴、奖励预览等）：仅显示上限与获取/消耗/重置规则（本地化键 .rules），
+    ///   绝不显示过时的「当前灵丝：0 / 9」。
     /// </summary>
     public static HoverTip CreateHoverTip(Player? player = null)
     {
-        int amount = player != null ? GetSilk(player) : 0;
-        int max = player != null ? GetMaxSilk(player) : MaxSilk;
-        return ModSecondaryResourceRegistry.CreateHoverTip(Id, amount, max);
+        if (player != null && CombatManager.Instance.IsInProgress)
+        {
+            return ModSecondaryResourceRegistry.CreateHoverTip(Id, GetSilk(player), GetMaxSilk(player));
+        }
+
+        LocString title = new(Definition.EffectiveLocTable, Definition.EffectiveTitleKey);
+        LocString rules = new(Definition.EffectiveLocTable, $"{Id}.rules");
+        Texture2D? icon = null;
+        if (!string.IsNullOrEmpty(Definition.SmallIconPath))
+        {
+            try
+            {
+                icon = ResourceLoader.Load<Texture2D>(Definition.SmallIconPath);
+            }
+            catch
+            {
+                icon = null;
+            }
+        }
+
+        return new HoverTip(title, rules, icon);
     }
 
     /// <summary>

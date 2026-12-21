@@ -48,7 +48,10 @@ public sealed class HornetCharge : HornetInitialCardTemplate
             await PowerCmd.Apply<ChargingPower>(choiceContext, base.Owner.Creature, 1m, base.Owner.Creature, this);
         }
 
-        // 打出后原地（同逻辑槽位）替换为「蓄力攻击」：由 OnPlayWrapper 在结算后执行 Transform 并强制回手。
-        base.TransformIntoAfterPlay = base.CombatState.CreateCard<HornetChargeAttack>(base.Owner);
+        // 打出后原地（同逻辑槽位）替换为当前激活纹章的「蓄力攻击」：由 OnPlayWrapper 在结算后执行 Transform 并强制回手。
+        base.TransformIntoAfterPlay = HornetCrestRules.CreateActiveCrestCard(
+            base.CombatState,
+            base.Owner,
+            HornetCrestCardKind.ChargeAttack);
     }
 }

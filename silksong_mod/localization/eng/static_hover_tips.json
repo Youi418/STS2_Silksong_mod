@@ -1,4 +1,5 @@
 {
   "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.title": "Silk",
-  "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.description": "Current Silk: {Amount} / {MaxAmount} (max 9).\nEach Needle Attack hit that actually resolves a damage instance (including blocked hits) grants 1 [gold]Silk[/gold]; cards that spend Silk cannot be played without enough Silk. Silk is reset to 0 after each combat and does not refill at turn start."
+  "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.description": "Current Silk: {Amount} / {MaxAmount} (max 9).\nEach Needle Attack hit that actually resolves a damage instance (including blocked hits) grants 1 [gold]Silk[/gold]; cards that spend Silk cannot be played without enough Silk. Silk is reset to 0 after each combat and does not refill at turn start.",
+  "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.rules": "Silk has a maximum of 9.\nEach Needle Attack hit that actually resolves a damage instance (including blocked hits) grants 1 [gold]Silk[/gold]; cards that spend Silk cannot be played without enough Silk. Silk is reset to 0 after each combat and does not refill at turn start."
 }

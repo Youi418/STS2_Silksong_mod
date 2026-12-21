@@ -10,7 +10,5 @@
   "SILKSONG_MOD_POWER_FACING_RIGHT_POWER.title": "朝右",
   "SILKSONG_MOD_POWER_FACING_RIGHT_POWER.description": "持有者当前朝向：朝右。\n不翻转立绘；敌方朝向仅对大黄蜂生效，不影响联机队友。",
   "SILKSONG_MOD_POWER_HUNTER_FOCUS_POWER.title": "猎手专注",
-  "SILKSONG_MOD_POWER_HUNTER_FOCUS_POWER.description": "当前专注：{Amount} 层（最多 12 层），【织针攻击】伤害 ×{Multiplier}。\n每实际命中 1 段（含被格挡）积累 1 层；6～11 层时【织针攻击】伤害 ×1.3，12 层时 ×1.5。\n单次受到 ≥10 点生命伤害时立即清零；跨战斗与读档保留。仅猎手纹章激活时生效。",
-  "SILKSONG_MOD_POWER_HUNTER_PARRY_STRENGTH_DOWN_POWER.title": "拼刀（临时降力）",
-  "SILKSONG_MOD_POWER_HUNTER_PARRY_STRENGTH_DOWN_POWER.description": "本回合力量降低 {Amount} 点（可叠加）。敌方回合结束时移除并恢复等量力量。"
+  "SILKSONG_MOD_POWER_HUNTER_FOCUS_POWER.description": "当前专注：{Amount} 层（最多 12 层），【织针攻击】伤害 ×{Multiplier}。\n每实际命中 1 段（含被格挡）积累 1 层；6～11 层时【织针攻击】伤害 ×1.3，12 层时 ×1.5。\n单次受到 ≥10 点生命伤害时立即清零；跨战斗与读档保留。仅猎手纹章激活时生效。"
 }

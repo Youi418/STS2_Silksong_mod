@@ -1,12 +1,26 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Runs;
+using SilksongMod.Cards;
 using SilksongMod.Relics;
 
 namespace SilksongMod.Mechanics;
+
+/// <summary>纹章专属 5 张牌的分类（规则引擎按当前激活纹章动态取类型，不硬编码具体纹章）。</summary>
+public enum HornetCrestCardKind
+{
+    Attack = 0,
+    DashAttack = 1,
+    Dive = 2,
+    Bind = 3,
+    ChargeAttack = 4,
+}
 
 /// <summary>纹章四色插槽颜色（白=法术、红=红工具、蓝=蓝工具、黄=黄工具）。</summary>
 public enum HornetCrestSlotColor
@@ -107,6 +121,152 @@ public static class HornetCrestRules
         }
 
         return player.Relics.OfType<HornetCrestRelic>().FirstOrDefault();
+    }
+
+    /// <summary>读取纹章对应的专属牌类型。</summary>
+    public static Type GetCrestCardType(HornetCrestRelic? crest, HornetCrestCardKind kind)
+    {
+        if (crest == null)
+        {
+            return typeof(HornetCrestAttackCard);
+        }
+
+        return kind switch
+        {
+            HornetCrestCardKind.Attack => crest.AttackCardType,
+            HornetCrestCardKind.DashAttack => crest.DashAttackType,
+            HornetCrestCardKind.Dive => crest.DiveCardType,
+            HornetCrestCardKind.Bind => crest.BindCardType,
+            HornetCrestCardKind.ChargeAttack => crest.ChargeAttackType,
+            _ => crest.AttackCardType,
+        };
+    }
+
+    /// <summary>读取当前激活纹章对应分类的专属牌类型；无纹章时返回 null。</summary>
+    public static Type? GetActiveCardType(Player? player, HornetCrestCardKind kind)
+    {
+        HornetCrestRelic? crest = GetActiveCrest(player);
+        return crest == null ? null : GetCrestCardType(crest, kind);
+    }
+
+    /// <summary>按类型查找 ModelDb 中的规范（不可变）卡牌模板。</summary>
+    public static CardModel? GetCanonicalCardForType(Type? cardType)
+    {
+        if (cardType == null)
+        {
+            return null;
+        }
+
+        return ModelDb.AllCards.FirstOrDefault(card => card != null && card.GetType() == cardType && card.IsCanonical);
+    }
+
+    /// <summary>读取当前激活纹章对应分类的规范卡牌模板。</summary>
+    public static CardModel? GetActiveCanonicalCard(Player? player, HornetCrestCardKind kind)
+    {
+        return GetCanonicalCardForType(GetActiveCardType(player, kind));
+    }
+
+    /// <summary>按当前激活纹章创建对应分类的可变卡牌实例；无法解析时返回 null。</summary>
+    public static CardModel? CreateActiveCrestCard(ICombatState? combatState, Player owner, HornetCrestCardKind kind)
+    {
+        if (combatState == null || owner == null)
+        {
+            return null;
+        }
+
+        CardModel? canonical = GetActiveCanonicalCard(owner, kind);
+        return canonical == null ? null : combatState.CreateCard(canonical, owner);
+    }
+
+    /// <summary>
+    /// 切换纹章时局外替换牌组中的 3 张核心专属牌（普通攻击、下劈、缚丝）为新纹章对应牌。
+    /// 在内部白名单守卫内直接操作牌组，绕过【佩戴】防删/防变形、卡池锁定与牌组唯一性拦截；
+    /// 保留原牌组位置，确保不留旧纹章残牌、不产生重复牌。
+    /// </summary>
+    public static void ReplaceCrestCoreDeckCards(Player? owner, HornetCrestRelic? oldCrest, HornetCrestRelic? newCrest)
+    {
+        if (owner == null || oldCrest == null || newCrest == null || ReferenceEquals(oldCrest, newCrest))
+        {
+            return;
+        }
+
+        IRunState? runState = owner.RunState;
+        CardPile deck = owner.Deck;
+        List<(CardModel OldCard, Type NewType)> replacements = [];
+        foreach (CardModel card in deck.Cards)
+        {
+            if (card == null)
+            {
+                continue;
+            }
+
+            Type? newType = null;
+            if (card is HornetCrestAttackCard && card.GetType() == oldCrest.AttackCardType)
+            {
+                newType = newCrest.AttackCardType;
+            }
+            else if (card is HornetCrestDiveCard && card.GetType() == oldCrest.DiveCardType)
+            {
+                newType = newCrest.DiveCardType;
+            }
+            else if (card is HornetCrestBindCard && card.GetType() == oldCrest.BindCardType)
+            {
+                newType = newCrest.BindCardType;
+            }
+
+            if (newType != null && card.GetType() != newType)
+            {
+                replacements.Add((card, newType));
+            }
+        }
+
+        if (replacements.Count == 0)
+        {
+            return;
+        }
+
+        HornetWornRules.RunInternalCrestDeckSwap(() =>
+        {
+            foreach ((CardModel oldCard, Type newType) in replacements)
+            {
+                int index = -1;
+                for (int i = 0; i < deck.Cards.Count; i++)
+                {
+                    if (ReferenceEquals(deck.Cards[i], oldCard))
+                    {
+                        index = i;
+                        break;
+                    }
+                }
+
+                if (index < 0)
+                {
+                    continue;
+                }
+
+                CardModel? canonical = GetCanonicalCardForType(newType);
+                if (canonical == null || runState == null)
+                {
+                    Log.Warn($"[SilksongMod] 切换纹章替换牌组核心牌失败：未找到目标原型 {newType.Name}");
+                    continue;
+                }
+
+                bool alreadyHasTarget = deck.Cards.Any(card => card != null
+                                                              && !ReferenceEquals(card, oldCard)
+                                                              && card.GetType() == newType);
+                deck.RemoveInternal(oldCard);
+                oldCard.RemoveFromState();
+                runState.RemoveCard(oldCard);
+
+                if (alreadyHasTarget)
+                {
+                    continue;
+                }
+
+                CardModel replacement = runState.CreateCard(canonical, owner);
+                deck.AddInternal(replacement, index);
+            }
+        });
     }
 
     /// <summary>

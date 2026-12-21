@@ -51,15 +51,15 @@ public static class SilksongModInitializer
                 cardDescriptionPlacement: ModKeywordCardDescriptionPlacement.AfterCardDescription,
                 includeInCardHoverTip: true)
             .Character<Hornet>()
-            // 6 张初始牌 + 2 张衍生形态牌（Token，不进随机卡池/奖励池）
-            .Card<HornetCardPool, HornetAttack>()
+            // 3 张通用固定牌（冲刺/跳跃/蓄力）+ 猎手纹章 5 张专属牌（含 2 张 Token 衍生形态，不进随机卡池/奖励池）
+            .Card<HornetCardPool, HunterAttack>()
             .Card<HornetCardPool, HornetDash>()
-            .Card<HornetCardPool, HornetDashAttack>()
+            .Card<HornetCardPool, HunterDashAttack>()
             .Card<HornetCardPool, HornetJump>()
-            .Card<HornetCardPool, HornetDive>()
-            .Card<HornetCardPool, HornetBind>()
+            .Card<HornetCardPool, HunterDive>()
+            .Card<HornetCardPool, HunterBind>()
             .Card<HornetCardPool, HornetCharge>()
-            .Card<HornetCardPool, HornetChargeAttack>()
+            .Card<HornetCardPool, HunterChargeAttack>()
             // 9 张 [占位] 奖励池占位牌：覆盖 Common / Uncommon / Rare × Attack / Skill / Power，
             // 防止战后卡牌奖励（3 选 1）与商店因缺少常规稀有度卡牌而生成失败；正式卡池内容补齐后整组移除。
             .Card<HornetCardPool, HornetPlaceholderCommonAttack>()
@@ -73,14 +73,13 @@ public static class SilksongModInitializer
             .Card<HornetCardPool, HornetPlaceholderRarePower>()
             .Relic<HornetRelicPool, HornetStarterRelic>()
             .Relic<HornetRelicPool, HunterCrest>()
-            // 专属状态 Power：空中 / 蓄力 / 身位 / 朝左 / 朝右 / 猎手专注 / 拼刀临时降力
+            // 专属状态 Power：空中 / 蓄力 / 身位 / 朝左 / 朝右 / 猎手专注
             .Power<AirbornePower>()
             .Power<ChargingPower>()
             .Power<HornetPositionPower>()
             .Power<FacingLeftPower>()
             .Power<FacingRightPower>()
             .Power<HunterFocusPower>()
-            .Power<HunterParryStrengthDownPower>()
             .Apply();
 
         // 阶段 B：订阅空间系统预留的单次生命损失事件（碰撞 10 点固定伤害清零猎手专注）。

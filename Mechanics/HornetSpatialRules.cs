@@ -14,6 +14,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Powers;
+using SilksongMod.Relics;
 
 namespace SilksongMod.Mechanics;
 
@@ -133,13 +134,9 @@ public static class HornetSpatialRules
             return true;
         }
 
-        if (HornetRules.IsHunterCrestActive(player))
-        {
-            return IsInHunterRange(player);
-        }
-
-        // TODO(后续纹章)：其他纹章的【织针攻击】独立射程在此接入。
-        return true;
+        // 按当前激活纹章各自的独立射程判定（猎手纹章为 2～5 号位，其余纹章默认全射程）。
+        HornetCrestRelic? activeCrest = HornetCrestRules.GetActiveCrest(player);
+        return activeCrest == null || activeCrest.IsNeedleAttackInRange(player);
     }
 
     /// <summary>预留：白色法术牌独立射程判定（阶段 B 暂未制作白法术，默认全射程）。</summary>

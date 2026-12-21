@@ -135,7 +135,7 @@ public sealed class ChargingPower : ModPowerTemplate
             return Task.CompletedTask;
         }
 
-        if (cardPlay.Card is HornetCharge or HornetChargeAttack)
+        if (cardPlay.Card is HornetCharge or HornetCrestChargeAttackCard)
         {
             return Task.CompletedTask;
         }

@@ -26,18 +26,18 @@ public static class HornetChargeRules
         return player != null && player.Creature != null && player.Creature.GetPower<ChargingPower>() != null;
     }
 
-    /// <summary>查找手牌中的「蓄力攻击」实例。</summary>
-    public static HornetChargeAttack? FindChargeAttackInHand(Player? player)
+    /// <summary>查找手牌中的纹章专属「蓄力攻击」实例。</summary>
+    public static HornetCrestChargeAttackCard? FindChargeAttackInHand(Player? player)
     {
         return player?.PlayerCombatState?.Hand.Cards
-            .OfType<HornetChargeAttack>()
+            .OfType<HornetCrestChargeAttackCard>()
             .FirstOrDefault(card => card != null && card.Owner == player);
     }
 
     /// <summary>「蓄力攻击」在手期间，打出可打出的牌后将其费用变为 0（跨回合保持，直到被打出/变回「蓄力」）。</summary>
     public static void SetChargeAttackCostToZero(Player? player)
     {
-        HornetChargeAttack? card = FindChargeAttackInHand(player);
+        HornetCrestChargeAttackCard? card = FindChargeAttackInHand(player);
         if (card == null || !card.IsMutable)
         {
             return;
@@ -69,8 +69,8 @@ public static class HornetChargeRules
             return false;
         }
 
-        HornetChargeAttack? chargeAttack = pcs.Hand.Cards
-            .OfType<HornetChargeAttack>()
+        HornetCrestChargeAttackCard? chargeAttack = pcs.Hand.Cards
+            .OfType<HornetCrestChargeAttackCard>()
             .FirstOrDefault(card => card.Owner == player);
         if (chargeAttack == null)
         {

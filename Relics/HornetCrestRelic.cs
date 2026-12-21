@@ -35,6 +35,29 @@ public abstract class HornetCrestRelic : ModRelicTemplate, IHornetProtectedRelic
 
     public virtual int YellowSlotTotal => 1;
 
+    // ===== 当前纹章对应的 5 张专属牌类型（由具体纹章子类绑定；规则引擎一律按基类/当前纹章读取，不硬编码具体纹章）=====
+
+    /// <summary>当前纹章对应的普通攻击牌类型（如猎手纹章为 HunterAttack）。</summary>
+    public abstract Type AttackCardType { get; }
+
+    /// <summary>当前纹章对应的冲刺攻击牌类型（Token 形态牌）。</summary>
+    public abstract Type DashAttackType { get; }
+
+    /// <summary>当前纹章对应的下劈牌类型。</summary>
+    public abstract Type DiveCardType { get; }
+
+    /// <summary>当前纹章对应的缚丝牌类型。</summary>
+    public abstract Type BindCardType { get; }
+
+    /// <summary>当前纹章对应的蓄力攻击牌类型（Token 形态牌）。</summary>
+    public abstract Type ChargeAttackType { get; }
+
+    /// <summary>当前纹章的【织针攻击】射程判定（默认全射程；具体纹章可覆写独立射程）。</summary>
+    public virtual bool IsNeedleAttackInRange(Player? player)
+    {
+        return true;
+    }
+
     /// <summary>初始默认解锁数量（获取纹章时解锁）。</summary>
     public virtual int DefaultUnlockedWhite => 1;
 

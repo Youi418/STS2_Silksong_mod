@@ -12,26 +12,23 @@ using STS2RitsuLib.Scaffolding.Content;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 初始牌「缚丝」：
-/// 1 费，消耗 9 点灵丝，技能，【滞空】【佩戴】；回复 30 点生命值（空中打出不会落地）。
-/// 灵丝费用通过 RitsuLib 次级资源卡牌费用系统挂接（<c>SecondaryCosts().Set</c>）：
-/// 灵丝不足时 <c>CardModel.CanPlay</c> 自动阻止打出（BlockedByCardLogic），打出时随 SpendResources 自动扣除灵丝，
-/// 卡面左上角显示灵丝副费用角标。
-/// 猎手纹章下无特殊效果。
+/// 纹章专属缚丝牌抽象基类：
+/// - 统一 1 费、消耗 9 点灵丝（RitsuLib 次级资源卡牌费用系统 + 卡面角标）、技能、【滞空】【佩戴】；
+/// - 空中打出不会落地；默认回复 30 点生命（子类可覆写 <see cref="HealAmount"/> 并追加纹章效果）。
 /// </summary>
-public sealed class HornetBind : HornetInitialCardTemplate
+public abstract class HornetCrestBindCard : HornetInitialCardTemplate
 {
-    private const string AssetEntry = "silksong_mod_card_hornet_bind";
-
-    /// <summary>灵丝消耗量（固定 9 丝）。</summary>
+    /// <summary>所有纹章缚丝牌固定的灵丝消耗量（9 丝）。</summary>
     public const int SilkCost = 9;
 
-    public HornetBind()
+    protected HornetCrestBindCard()
         : base(1, CardType.Skill, CardRarity.Basic, TargetType.Self, true)
     {
         // 附加卡片第二费用（灵丝）：由 RitsuLib 统一接入 CanPlay / SpendResources / 卡面角标 / 联机历史
         this.SecondaryCosts().Set(SilkResource.Id, SilkCost);
     }
+
+    protected abstract string AssetEntry { get; }
 
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(AssetEntry);
 
@@ -42,12 +39,14 @@ public sealed class HornetBind : HornetInitialCardTemplate
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
-        SilkResource.CreateHoverTip()
+        SilkResource.CreateHoverTip(base.Owner)
     ];
+
+    protected virtual decimal HealAmount => 30m;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new HealVar(30m)
+        new HealVar(HealAmount)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)

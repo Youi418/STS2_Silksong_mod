@@ -56,7 +56,7 @@ public static class HornetHandRules
         }
 
         List<CardModel> dashAttacks = state.AllCards
-            .Where(card => card is HornetDashAttack
+            .Where(card => card is HornetCrestDashAttackCard
                            && card.Owner == player
                            && card.Pile != null
                            && card.Pile.Type != PileType.Play)
@@ -69,8 +69,16 @@ public static class HornetHandRules
                 continue;
             }
 
+            CardModel? replacement = HornetCrestRules.CreateActiveCrestCard(
+                combatState,
+                player,
+                HornetCrestCardKind.Attack);
+            if (replacement == null)
+            {
+                continue;
+            }
+
             PileType originalPileType = dashAttack.Pile.Type;
-            CardModel replacement = combatState.CreateCard<HornetAttack>(player);
             CardPileAddResult? result = await CardCmd.Transform(dashAttack, replacement, CardPreviewStyle.None);
             if (originalPileType == PileType.Hand)
             {

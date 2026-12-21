@@ -146,11 +146,11 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     {
         get
         {
-            yield return ModelDb.Card<HornetAttack>();
+            yield return ModelDb.Card<HunterAttack>();
             yield return ModelDb.Card<HornetDash>();
             yield return ModelDb.Card<HornetJump>();
-            yield return ModelDb.Card<HornetDive>();
-            yield return ModelDb.Card<HornetBind>();
+            yield return ModelDb.Card<HunterDive>();
+            yield return ModelDb.Card<HunterBind>();
             yield return ModelDb.Card<HornetCharge>();
         }
     }

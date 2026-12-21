@@ -24,12 +24,6 @@ public static class HornetRules
     /// <summary>空中状态受到的伤害倍率（减半）。</summary>
     public const decimal AirborneDamageMultiplier = 0.5m;
 
-    /// <summary>猎手纹章下【蓄力攻击】每段伤害相对当前「攻击」牌伤害的倍率。</summary>
-    public const decimal HunterChargeMultiplier = 1.4m;
-
-    /// <summary>猎手纹章下【蓄力攻击】的伤害段数。</summary>
-    public const int HunterChargeHits = 2;
-
     /// <summary>大黄蜂玩家当前是否处于空中状态。</summary>
     public static bool IsAirborne(Player? player)
     {
@@ -145,30 +139,50 @@ public static class HornetRules
     }
 
     /// <summary>
-    /// 读取大黄蜂当前普通「攻击」牌的伤害值（用于蓄力攻击 1.4 倍结算）。
-    /// 若「攻击」当前不在战斗牌堆（例如被临时替换为冲刺攻击），则读取「冲刺攻击」的伤害；
-    /// 仍不存在时回退到基础伤害 6。
+    /// 读取大黄蜂当前激活纹章的普通攻击牌伤害值（用于纹章专属蓄力攻击倍率结算）。
+    /// 优先匹配当前纹章的攻击牌类型；若攻击牌当前不在战斗牌堆（例如被临时替换为冲刺攻击），
+    /// 则读取当前纹章冲刺攻击牌的伤害；仍不存在时回退到基础伤害 6。
     /// TODO(织针升级)：后续接入织针升级后，统一从此处计算最终伤害（猎手专注独立乘区由 Hook.ModifyDamage 统一应用）。
     /// </summary>
     public static decimal GetCurrentAttackDamage(Player? player)
     {
         var allCards = player?.PlayerCombatState?.AllCards;
+        HornetCrestRelic? crest = HornetCrestRules.GetActiveCrest(player);
         if (allCards != null)
         {
-            HornetAttack? attack = allCards.OfType<HornetAttack>().FirstOrDefault();
-            if (attack != null)
+            if (crest != null)
             {
-                return attack.DynamicVars.Damage.BaseValue;
+                HornetCrestAttackCard? attack = allCards
+                    .OfType<HornetCrestAttackCard>()
+                    .FirstOrDefault(card => card != null && card.GetType() == crest.AttackCardType);
+                if (attack != null)
+                {
+                    return attack.DynamicVars.Damage.BaseValue;
+                }
+
+                HornetCrestDashAttackCard? dashAttack = allCards
+                    .OfType<HornetCrestDashAttackCard>()
+                    .FirstOrDefault(card => card != null && card.GetType() == crest.DashAttackType);
+                if (dashAttack != null)
+                {
+                    return dashAttack.DynamicVars.Damage.BaseValue;
+                }
             }
 
-            HornetDashAttack? dashAttack = allCards.OfType<HornetDashAttack>().FirstOrDefault();
-            if (dashAttack != null)
+            HornetCrestAttackCard? fallbackAttack = allCards.OfType<HornetCrestAttackCard>().FirstOrDefault();
+            if (fallbackAttack != null)
             {
-                return dashAttack.DynamicVars.Damage.BaseValue;
+                return fallbackAttack.DynamicVars.Damage.BaseValue;
+            }
+
+            HornetCrestDashAttackCard? fallbackDash = allCards.OfType<HornetCrestDashAttackCard>().FirstOrDefault();
+            if (fallbackDash != null)
+            {
+                return fallbackDash.DynamicVars.Damage.BaseValue;
             }
         }
 
-        return HornetAttack.BaseDamage;
+        return HornetCrestAttackCard.DefaultBaseDamage;
     }
 
     /// <summary>
@@ -236,8 +250,8 @@ public static class HornetRules
     }
 
     /// <summary>
-    /// 落地重置：将大黄蜂所有「下劈」牌的费用递增恢复为基础 1 费。
-    /// TODO(六身位)：后续在此同步重置猎手下劈命中后的「身位锁定」标记。
+    /// 落地重置：将大黄蜂所有纹章专属「下劈」牌的费用递增恢复为基础 1 费
+    /// （位移锁定在 AirbornePower 落地移除时同步清除）。
     /// </summary>
     public static void ResetDiveCosts(Player? player)
     {
@@ -247,7 +261,7 @@ public static class HornetRules
             return;
         }
 
-        foreach (HornetDive dive in cards.OfType<HornetDive>())
+        foreach (HornetCrestDiveCard dive in cards.OfType<HornetCrestDiveCard>())
         {
             if (dive.EnergyCost.GetWithModifiers(CostModifiers.None) != dive.EnergyCost.Canonical)
             {
