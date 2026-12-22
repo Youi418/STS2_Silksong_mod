@@ -20,7 +20,7 @@
   "SILKSONG_MOD_CARD_HORNET_DEFEND.title": "披风格挡",
   "SILKSONG_MOD_CARD_HORNET_DEFEND.description": "获得{Block:diff()}点[gold]格挡[/gold]。",
   "SILKSONG_MOD_CARD_HORNET_SILK_WEAVE.title": "丝线编织",
-  "SILKSONG_MOD_CARD_HORNET_SILK_WEAVE.description": "获得 2 点灵丝。\n若当前灵丝不少于 3 点，消耗 3 点灵丝并抽{Cards:diff()}张牌。",
+  "SILKSONG_MOD_CARD_HORNET_SILK_WEAVE.description": "获得{Block:diff()}点[gold]格挡[/gold]，回复{Heal:diff()}点生命。\n每场战斗可回复生命的次数有限（普通/事件战 1 次、精英战 2 次、首领战 4 次）；达到上限后，原回复量转化为等量额外[gold]格挡[/gold]。",
   "SILKSONG_MOD_CARD_LITTLE_HORNET_PLACEHOLDER_COMMON_ATTACK.title": "[占位] 普通攻击",
   "SILKSONG_MOD_CARD_LITTLE_HORNET_PLACEHOLDER_COMMON_ATTACK.description": "造成{Damage:diff()}点伤害。",
   "SILKSONG_MOD_CARD_LITTLE_HORNET_PLACEHOLDER_COMMON_SKILL.title": "[占位] 普通技能",

@@ -17,6 +17,12 @@ namespace SilksongMod.Mechanics;
 /// </summary>
 public static class SilkKeywords
 {
+    /// <summary>
+    /// 大黄蜂专属【织针】的模组内局部词干；限定 ID 为 SILKSONG_MOD_KEYWORD_NEEDLE。
+    /// 与【织针攻击】（<see cref="NeedleAttackStem"/>，SILKSONG_MOD_KEYWORD_NEEDLE_ATTACK）相互独立。
+    /// </summary>
+    public const string NeedleStem = "NEEDLE";
+
     /// <summary>【织针攻击】的模组内局部词干；限定 ID 为 SILKSONG_MOD_KEYWORD_NEEDLE_ATTACK。</summary>
     public const string NeedleAttackStem = "NEEDLE_ATTACK";
 
@@ -28,6 +34,10 @@ public static class SilkKeywords
 
     /// <summary>【佩戴】的模组内局部词干；限定 ID 为 SILKSONG_MOD_KEYWORD_WORN。</summary>
     public const string WornStem = "WORN";
+
+    /// <summary>大黄蜂专属【织针】的限定关键词 ID（SILKSONG_MOD_KEYWORD_NEEDLE）。</summary>
+    public static string NeedleId =>
+        ModContentRegistry.GetQualifiedKeywordId(SilksongModInitializer.ModId, NeedleStem);
 
     /// <summary>【织针攻击】的限定关键词 ID（对应 card_keywords 本地化键前缀）。</summary>
     public static string NeedleAttackId =>
@@ -45,6 +55,9 @@ public static class SilkKeywords
     public static string WornId =>
         ModContentRegistry.GetQualifiedKeywordId(SilksongModInitializer.ModId, WornStem);
 
+    /// <summary>大黄蜂专属【织针】对应的确定性 <see cref="CardKeyword"/> 枚举值。</summary>
+    public static CardKeyword NeedleKeyword => ModKeywordRegistry.GetCardKeyword(NeedleId);
+
     /// <summary>
     /// 【织针攻击】对应的确定性 <see cref="CardKeyword"/> 枚举值，
     /// 卡牌通过重写 <see cref="CardModel.CanonicalKeywords"/> 携带此关键词。
@@ -59,6 +72,12 @@ public static class SilkKeywords
 
     /// <summary>【佩戴】对应的 <see cref="CardKeyword"/> 枚举值。</summary>
     public static CardKeyword WornKeyword => ModKeywordRegistry.GetCardKeyword(WornId);
+
+    /// <summary>判断一张卡牌是否带有大黄蜂专属【织针】关键词（运行时关键词集合，含动态附加）。</summary>
+    public static bool IsHornetNeedle(CardModel? card)
+    {
+        return card != null && card.Keywords.Contains(NeedleKeyword);
+    }
 
     /// <summary>判断一张卡牌是否带有【织针攻击】关键词（运行时关键词集合，含动态附加）。</summary>
     public static bool IsNeedleAttack(CardModel? card)

@@ -6,5 +6,7 @@
   "SILKSONG_MOD_KEYWORD_AIRBORNE_ONLY.title": "Airborne Only",
   "SILKSONG_MOD_KEYWORD_AIRBORNE_ONLY.description": "Can only be played while airborne. While airborne, drawing always prioritizes a card with this keyword if one is in your draw pile.",
   "SILKSONG_MOD_KEYWORD_WORN.title": "Worn",
-  "SILKSONG_MOD_KEYWORD_WORN.description": "This card is permanently kept in hand: it starts in your hand at combat start, returns to your hand after being played, and is retained at end of turn. If it leaves your hand for any reason (discard, exhaust, transform, deletion or theft), it is immediately pulled back or rebuilt from its combat template. When returning to a full 14-card hand, the last acquired non-Worn card is moved to the top of your draw pile. Cannot be removed from your deck or transformed outside combat."
+  "SILKSONG_MOD_KEYWORD_WORN.description": "This card is permanently kept in hand: it starts in your hand at combat start, returns to your hand after being played, and is retained at end of turn. If it leaves your hand for any reason (discard, exhaust, transform, deletion or theft), it is immediately pulled back or rebuilt from its combat template. When returning to a full 14-card hand, the last acquired non-Worn card is moved to the top of your draw pile. Cannot be removed from your deck or transformed outside combat.",
+  "SILKSONG_MOD_KEYWORD_NEEDLE.title": "Needle",
+  "SILKSONG_MOD_KEYWORD_NEEDLE.description": "Whenever you play an Attack card with this keyword, gain 1 [gold]Silk[/gold] (counted per card play, including replays)."
 }

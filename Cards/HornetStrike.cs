@@ -4,9 +4,11 @@ using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
+using SilksongMod.Mechanics;
 using STS2RitsuLib.Scaffolding.Content;
 
 namespace SilksongMod.Cards;
@@ -24,6 +26,17 @@ public sealed class HornetStrike : ModCardTemplate
     }
 
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(AssetEntry);
+
+    /// <summary>大黄蜂专属【织针】：每打出 1 张带该词条的攻击牌获得 1 点灵丝（由 HornetBaseRelic.AfterCardPlayed 统一结算）。</summary>
+    public override IEnumerable<CardKeyword> CanonicalKeywords =>
+    [
+        SilkKeywords.NeedleKeyword
+    ];
+
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+    [
+        SilkResource.CreateHoverTip(base.Owner)
+    ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

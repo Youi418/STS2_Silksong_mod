@@ -29,7 +29,12 @@ public static class SilksongModInitializer
         SilkResource.Register();
 
         RitsuLibFramework.CreateContentPack(ModId)
-            // 模组关键词：【织针攻击】【滞空】【限空】【佩戴】（附带卡面描述自动追加与悬停提示）
+            // 模组关键词：大黄蜂【织针】、小黄蜂【织针攻击】【滞空】【限空】【佩戴】（附带卡面描述自动追加与悬停提示）
+            .CardKeywordOwnedByLocNamespace(
+                SilkKeywords.NeedleStem,
+                iconPath: null,
+                cardDescriptionPlacement: ModKeywordCardDescriptionPlacement.AfterCardDescription,
+                includeInCardHoverTip: true)
             .CardKeywordOwnedByLocNamespace(
                 SilkKeywords.NeedleAttackStem,
                 iconPath: null,
@@ -138,6 +143,11 @@ public static class SilksongModInitializer
         // 阶段 B：伤害融合减伤 / 单段 20 上限 / 猎手专注独立增伤（Hook.ModifyDamage Postfix）
         rulePatcher.RegisterPatch<LittleHornetDamageModifierPatch>();
         rulePatcher.PatchAll();
+
+        // 大黄蜂专属规则补丁：敌人每次行动开始时重置穿盾扣血段数计数
+        var hornetRulePatcher = RitsuLibFramework.CreatePatcher(ModId, "HornetRulePatches");
+        hornetRulePatcher.RegisterPatch<HornetEnemyMoveSegmentResetPatch>();
+        hornetRulePatcher.PatchAll();
 
         var patcher = RitsuLibFramework.CreatePatcher(ModId, "CardVisualPatches");
         patcher.RegisterPatch<HornetCardRenderPatch>();

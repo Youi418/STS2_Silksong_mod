@@ -18,7 +18,7 @@ namespace SilksongMod.Characters;
 /// <summary>
 /// 可运行角色：新「大黄蜂（Hornet）」白板角色。
 /// 共享小黄蜂的全部美术、音频、卡框、能量球与灵丝 UI，但采用标准 STS2 白板规则：
-/// 75 最大生命、3 初始能量、标准 10 手牌上限，允许格挡与升级，无六身位/朝向/空中限制。
+/// 50 最大生命、3 初始能量、标准 10 手牌上限，允许格挡与升级，无六身位/朝向/空中限制。
 /// </summary>
 public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPool, HornetPotionPool>, ISilksongHornetCharacter
 {
@@ -37,8 +37,8 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
 
     public override Color NameColor => new Color("C94C3B");
 
-    /// <summary>标准白板初始最大生命：75（开局 75/75）。</summary>
-    public override int StartingHp => 75;
+    /// <summary>大黄蜂初始最大生命：50（开局 50/50，按设计定稿面板对齐）。</summary>
+    public override int StartingHp => 50;
 
     /// <summary>标准白板初始能量：3。</summary>
     public override int MaxEnergy => 3;

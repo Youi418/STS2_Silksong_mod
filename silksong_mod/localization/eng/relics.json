@@ -6,7 +6,7 @@
   "SILKSONG_MOD_RELIC_HUNTER_CREST.description": "While active: Needle Attacks only hit from positions 2–5 (positions 1/6 whiff). Each landed Needle Attack hit builds 1 Focus (persists across combats): from 6 stacks, damage ×1.3; at 12 stacks, ×1.5. Taking 10 or more life damage at once resets Focus.",
   "SILKSONG_MOD_RELIC_HUNTER_CREST.flavor": "A hunter never rushes in — she simply waits for the opening.",
   "SILKSONG_MOD_RELIC_HORNET_BASE_RELIC.title": "Hornet's Base Relic",
-  "SILKSONG_MOD_RELIC_HORNET_BASE_RELIC.description": "A placeholder starter relic for the whiteboard phase; provides no mechanical effect.",
+  "SILKSONG_MOD_RELIC_HORNET_BASE_RELIC.description": "Hornet's base rules:\nWhenever you play an Attack card with the [gold]Needle[/gold] keyword, gain 1 [gold]Silk[/gold] (max 9; reset at the start and end of each combat).\nIncoming damage is blocked first; unblocked HP loss is capped at 20 per hit, and you can take unblocked HP loss from at most 3 hits of a single enemy's move (from the 4th hit onward, unblocked HP loss is prevented).\nBind healing is limited per combat: 1 in normal/event fights, 2 in Elite fights, 4 in Boss fights; healing beyond the limit is converted into equal [gold]Block[/gold].",
   "SILKSONG_MOD_RELIC_HORNET_BASE_RELIC.flavor": "A chapter yet to be written.",
   "SILKSONG_MOD_UI_CREST_MENU.combat_blocked_title": "Crest Menu Unavailable",
   "SILKSONG_MOD_UI_CREST_MENU.combat_blocked_body": "Switching crests or changing slots is not allowed during combat or combat events.",
