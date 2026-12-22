@@ -139,30 +139,31 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     }
 
     /// <summary>
-    /// 标准白板起步牌组（9 张）：4 张「织针打击」+ 4 张「披风格挡」+ 1 张产/耗丝占位牌「丝线编织」。
+    /// 大黄蜂定稿起步牌组（9 张）：4 张「[猎手]攻击」+ 4 张「丝幕防御」+ 1 张「[猎手]缚丝」。
     /// </summary>
     protected override IEnumerable<CardModel> LocalStartingDeck
     {
         get
         {
-            yield return ModelDb.Card<HornetStrike>();
-            yield return ModelDb.Card<HornetStrike>();
-            yield return ModelDb.Card<HornetStrike>();
-            yield return ModelDb.Card<HornetStrike>();
+            yield return ModelDb.Card<HornetHunterAttack>();
+            yield return ModelDb.Card<HornetHunterAttack>();
+            yield return ModelDb.Card<HornetHunterAttack>();
+            yield return ModelDb.Card<HornetHunterAttack>();
             yield return ModelDb.Card<HornetDefend>();
             yield return ModelDb.Card<HornetDefend>();
             yield return ModelDb.Card<HornetDefend>();
             yield return ModelDb.Card<HornetDefend>();
-            yield return ModelDb.Card<HornetSilkWeave>();
+            yield return ModelDb.Card<HornetHunterBind>();
         }
     }
 
     /// <summary>
-    /// 新大黄蜂最小初始遗物占位（不挂载佩戴/纹章/六身位机制）。
+    /// 大黄蜂初始遗物：总控【织者纺锤】+ 初始纹章【猎手纹章】。
     /// </summary>
     protected override IReadOnlyList<RelicModel> LocalStartingRelics =>
     [
-        ModelDb.Relic<HornetBaseRelic>()
+        ModelDb.Relic<WeaverSpindle>(),
+        ModelDb.Relic<HornetHunterCrest>()
     ];
 
     /// <summary>

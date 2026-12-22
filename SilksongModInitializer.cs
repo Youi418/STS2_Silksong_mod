@@ -79,7 +79,9 @@ public static class SilksongModInitializer
             .Card<LittleHornetCardPool, LittleHornetPlaceholderRarePower>()
             .Relic<LittleHornetRelicPool, LittleHornetStarterRelic>()
             .Relic<LittleHornetRelicPool, HunterCrest>()
-            // 新大黄蜂：白板起步牌（4 织针打击 + 4 披风格挡 + 1 丝线编织）与独立防崩奖励占位牌
+            // 新大黄蜂：Batch 2 初始定稿牌（4 [猎手]攻击 + 4 丝幕防御 + 1 [猎手]缚丝）、过渡牌、独立防崩奖励占位牌
+            .Card<HornetCardPool, HornetHunterAttack>()
+            .Card<HornetCardPool, HornetHunterBind>()
             .Card<HornetCardPool, HornetStrike>()
             .Card<HornetCardPool, HornetDefend>()
             .Card<HornetCardPool, HornetSilkWeave>()
@@ -93,6 +95,8 @@ public static class SilksongModInitializer
             .Card<HornetCardPool, HornetPlaceholderRareSkill>()
             .Card<HornetCardPool, HornetPlaceholderRarePower>()
             .Relic<HornetRelicPool, HornetBaseRelic>()
+            .Relic<HornetRelicPool, WeaverSpindle>()
+            .Relic<HornetRelicPool, HornetHunterCrest>()
             // 小黄蜂专属状态 Power：空中 / 蓄力 / 身位 / 朝左 / 朝右 / 猎手专注
             .Power<AirbornePower>()
             .Power<ChargingPower>()
@@ -100,6 +104,8 @@ public static class SilksongModInitializer
             .Power<FacingLeftPower>()
             .Power<FacingRightPower>()
             .Power<HunterFocusPower>()
+            // 新大黄蜂专属状态 Power：猎手专注
+            .Power<HornetHunterFocusPower>()
             .Apply();
 
         // 阶段 B：订阅空间系统预留的单次生命损失事件（碰撞 10 点固定伤害清零猎手专注）。
@@ -144,9 +150,19 @@ public static class SilksongModInitializer
         rulePatcher.RegisterPatch<LittleHornetDamageModifierPatch>();
         rulePatcher.PatchAll();
 
-        // 大黄蜂专属规则补丁：敌人每次行动开始时重置穿盾扣血段数计数
+        // 大黄蜂专属规则补丁：
+        // 敌人行动穿盾段数重置、织者纺锤/纹章受保护遗物拦截、[纹章]缚丝锁定牌组卡拦截、纹章读档状态同步
         var hornetRulePatcher = RitsuLibFramework.CreatePatcher(ModId, "HornetRulePatches");
         hornetRulePatcher.RegisterPatch<HornetEnemyMoveSegmentResetPatch>();
+        hornetRulePatcher.RegisterPatch<HornetProtectedRelicMeltPatch>();
+        hornetRulePatcher.RegisterPatch<HornetProtectedRelicRemovePatch>();
+        hornetRulePatcher.RegisterPatch<HornetProtectedRelicReplacePatch>();
+        hornetRulePatcher.RegisterPatch<HornetProtectedRelicTradablePatch>();
+        hornetRulePatcher.RegisterPatch<HornetLockedDeckCardRemovablePatch>();
+        hornetRulePatcher.RegisterPatch<HornetLockedDeckCardTransformablePatch>();
+        hornetRulePatcher.RegisterPatch<HornetLockedDeckCardRemoveGuardPatch>();
+        hornetRulePatcher.RegisterPatch<HornetLockedDeckCardTransformGuardPatch>();
+        hornetRulePatcher.RegisterPatch<HornetCrestInventorySyncPatch>();
         hornetRulePatcher.PatchAll();
 
         var patcher = RitsuLibFramework.CreatePatcher(ModId, "CardVisualPatches");

@@ -94,6 +94,18 @@ public static class SilksongAssetPaths
         $"{ModImageRoot}/creature_visuals/{characterId}/idle/{characterId}_idle_{frameIndex:00}.png";
 
     /// <summary>
+    /// 大黄蜂战斗动作动态序列帧：.../images/creature_visuals/hornet/{animName}/{animName}_00.png（_01, _02 ...）
+    /// </summary>
+    public static string HornetCombatAnimFrame(string animName, int frameIndex, string characterId = CharacterId) =>
+        $"{ModImageRoot}/creature_visuals/{characterId}/{animName}/{animName}_{frameIndex:00}.png";
+
+    /// <summary>
+    /// 大黄蜂战斗特效动态序列帧：.../images/vfx/characters/hornet/{vfxName}/{vfxName}_00.png（_01, _02 ...）
+    /// </summary>
+    public static string HornetCombatVfxFrame(string vfxName, int frameIndex, string characterId = CharacterId) =>
+        $"{ModImageRoot}/vfx/characters/{characterId}/{vfxName}/{vfxName}_{frameIndex:00}.png";
+
+    /// <summary>
     /// 大黄蜂商店（商人房间）坐姿拉琴循环序列帧（索引 0..10，共 11 帧唯一贴图，12 fps，源自
     /// Hunter/body_sit/NeedolinSit Play）：
     /// res://silksong_mod/images/merchant/hornet_merchant_00.png … _10.png
@@ -279,6 +291,17 @@ public static class SilksongAssetPaths
     /// res://silksong_mod/audio/bgm/hornet_select_bgm.ogg
     /// </summary>
     public static string HornetSelectBgmAudio => $"{ModRoot}/audio/bgm/hornet_select_bgm.ogg";
+
+    // ---- 大黄蜂战斗动作音效（全部由全局 AudioStreamPlayer 播放，资源缺失时静默跳过）----
+
+    /// <summary>猎手攻击音效：res://silksong_mod/audio/sfx/hunter_attack.ogg</summary>
+    public const string HunterAttackSfx = ModRoot + "/audio/sfx/hunter_attack.ogg";
+
+    /// <summary>丝幕防御音效：res://silksong_mod/audio/sfx/hornet_defend.ogg</summary>
+    public const string HornetDefendSfx = ModRoot + "/audio/sfx/hornet_defend.ogg";
+
+    /// <summary>猎手缚丝音效：res://silksong_mod/audio/sfx/hunter_bind.ogg</summary>
+    public const string HunterBindSfx = ModRoot + "/audio/sfx/hunter_bind.ogg";
 
     /// <summary>
     /// 大黄蜂 CharacterSelectSfx 使用的内部标记路径（并非真实 FMOD 事件）。

@@ -10,5 +10,7 @@
   "SILKSONG_MOD_POWER_FACING_RIGHT_POWER.title": "Facing Right",
   "SILKSONG_MOD_POWER_FACING_RIGHT_POWER.description": "This creature is currently facing right.\nSprites are not flipped; enemy facing only affects Little Hornet and does not affect multiplayer teammates.",
   "SILKSONG_MOD_POWER_HUNTER_FOCUS_POWER.title": "Hunter Focus",
-  "SILKSONG_MOD_POWER_HUNTER_FOCUS_POWER.description": "Current Focus: {Amount} stacks (max 12). Needle Attack damage ×{Multiplier}.\nGain 1 stack per landed hit (even if blocked). At 6–11 stacks, Needle Attack damage is ×1.3; at 12 stacks, ×1.5.\nTaking 10 or more life damage at once immediately resets Focus; persists across combats and saves. Only active with Hunter's Crest."
+  "SILKSONG_MOD_POWER_HUNTER_FOCUS_POWER.description": "Current Focus: {Amount} stacks (max 12). Needle Attack damage ×{Multiplier}.\nGain 1 stack per landed hit (even if blocked). At 6–11 stacks, Needle Attack damage is ×1.3; at 12 stacks, ×1.5.\nTaking 10 or more life damage at once immediately resets Focus; persists across combats and saves. Only active with Hunter's Crest.",
+  "SILKSONG_MOD_POWER_HORNET_HUNTER_FOCUS_POWER.title": "Hunter Focus",
+  "SILKSONG_MOD_POWER_HORNET_HUNTER_FOCUS_POWER.description": "Current Focus: {Amount} stacks (max 12). Needle Attack card damage ×{Multiplier}.\nGain 1 stack whenever you play an Attack card with the Needle keyword. At 6–11 stacks damage is ×1.3; at 12 stacks ×1.5.\nAfter playing Hunter Bind, your next Attack this turn triggers double Focus multiplier (×1.6 / ×2.0).\nTaking life damage from any source (HP loss > 0) immediately resets Focus; persists across combats and saves. Only active with Hunter's Crest."
 }

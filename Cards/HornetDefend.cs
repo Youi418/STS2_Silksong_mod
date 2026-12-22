@@ -6,16 +6,21 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
+using SilksongMod.Assets;
+using SilksongMod.Characters;
 using STS2RitsuLib.Scaffolding.Content;
 
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 新「大黄蜂（Hornet）」基础技能牌「披风格挡」：1 费，获得 5 点格挡；标准可升级（+3 格挡）。
+/// 大黄蜂（Hornet）基础技能牌「丝幕防御」：
+/// 1 费，技能，获得 5(8) 点格挡；允许删除/变形；
+/// 出牌时播放战斗动作 "hornet_defend" 与音效 hornet_defend.ogg。
 /// </summary>
 public sealed class HornetDefend : ModCardTemplate
 {
     private const string AssetEntry = "silksong_mod_card_hornet_defend";
+    private const string DefendAnimName = "hornet_defend";
 
     public HornetDefend()
         : base(1, CardType.Skill, CardRarity.Basic, TargetType.Self, true)
@@ -33,6 +38,17 @@ public sealed class HornetDefend : ModCardTemplate
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        if (base.Owner == null)
+        {
+            return;
+        }
+
+        HornetCreatureVisuals.TryPlayForCreature(
+            base.Owner.Creature,
+            DefendAnimName,
+            null,
+            SilksongAssetPaths.HornetDefendSfx);
+
         await CreatureCmd.GainBlock(base.Owner.Creature, base.DynamicVars.Block, cardPlay);
     }
 
