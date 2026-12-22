@@ -118,6 +118,15 @@ public static class HornetCrestRules
         return card is IHornetLockedDeckCard;
     }
 
+    /// <summary>
+    /// 卡牌是否为白卡池「灵丝技能」（<see cref="HornetSilkSkillCard"/>）：
+    /// 为后续萨满 +40%、伏特丝、蚤母卵、符文之怒引爆预留统一判定入口。
+    /// </summary>
+    public static bool IsSilkSkillCard(CardModel? card)
+    {
+        return card is HornetSilkSkillCard;
+    }
+
     /// <summary>获取玩家持有的当前激活纹章遗物；没有则返回 null。</summary>
     public static HornetCrestRelic? GetActiveCrest(Player? player)
     {

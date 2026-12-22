@@ -303,6 +303,15 @@ public static class SilksongAssetPaths
     /// <summary>猎手缚丝音效：res://silksong_mod/audio/sfx/hunter_bind.ogg</summary>
     public const string HunterBindSfx = ModRoot + "/audio/sfx/hunter_bind.ogg";
 
+    /// <summary>丝之矛音效：res://silksong_mod/audio/sfx/silk_spear.ogg</summary>
+    public const string SilkSpearSfx = ModRoot + "/audio/sfx/silk_spear.ogg";
+
+    /// <summary>灵丝风暴音效：res://silksong_mod/audio/sfx/silk_storm.ogg</summary>
+    public const string SilkStormSfx = ModRoot + "/audio/sfx/silk_storm.ogg";
+
+    /// <summary>丝刃冲刺音效：res://silksong_mod/audio/sfx/silk_blade_dash.ogg</summary>
+    public const string SilkBladeDashSfx = ModRoot + "/audio/sfx/silk_blade_dash.ogg";
+
     /// <summary>
     /// 大黄蜂 CharacterSelectSfx 使用的内部标记路径（并非真实 FMOD 事件）。
     /// SfxCmd.Play 补丁会拦截该标记并改用独立 AudioStreamPlayer 播放 hornet_select.ogg，

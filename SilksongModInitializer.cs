@@ -85,6 +85,10 @@ public static class SilksongModInitializer
             .Card<HornetCardPool, HornetStrike>()
             .Card<HornetCardPool, HornetDefend>()
             .Card<HornetCardPool, HornetSilkWeave>()
+            // 新大黄蜂白卡池（灵丝技能）
+            .Card<HornetCardPool, HornetSilkSpear>()
+            .Card<HornetCardPool, HornetSilkStorm>()
+            .Card<HornetCardPool, HornetSilkBladeDash>()
             .Card<HornetCardPool, HornetPlaceholderCommonAttack>()
             .Card<HornetCardPool, HornetPlaceholderCommonSkill>()
             .Card<HornetCardPool, HornetPlaceholderCommonPower>()
