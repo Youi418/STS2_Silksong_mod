@@ -14,3 +14,6 @@ libs/0Harmony.dll
 build/*.dll
 build/*.pdb
 build/*.pck
+
+# Task specs (local collaboration)
+docs/tasks/
