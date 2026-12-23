@@ -11,10 +11,14 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
+using SilksongMod.Cards;
+using SilksongMod.Events;
 using SilksongMod.Mechanics;
 using SilksongMod.UI;
 using STS2RitsuLib.Combat.SecondaryResources;
@@ -61,6 +65,68 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
     /// <summary>[SavedProperty] 当前激活纹章的 ModelId Entry；空字符串默认指向猎手纹章。</summary>
     [SavedProperty]
     public string ActiveCrestId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// [SavedProperty] 首战可选遗物【畸芽】是否已提供过：整局仅在大黄蜂第 1 场给予奖励的战斗结束后
+    /// 追加 1 次可选 <see cref="RelicReward"/>（无论玩家拿或不拿，置位后不再重复提供）。
+    /// </summary>
+    [SavedProperty]
+    public bool TwistedBudOffered { get; set; }
+
+    private HornetCrestRelic? _cachedActiveCrest;
+    private string? _cachedActiveCrestId;
+
+    /// <summary>清理当前激活纹章实例缓存（切纹章/同步遗物/战斗起止时调用）。</summary>
+    internal void InvalidateActiveCrestCache()
+    {
+        _cachedActiveCrest = null;
+        _cachedActiveCrestId = null;
+    }
+
+    /// <summary>O(1) 读取当前激活纹章遗物实例（命中缓存且仍归属玩家时直接返回，避免热路径反复遍历 Relics）。</summary>
+    internal HornetCrestRelic? ResolveActiveCrestCached(Player? owner)
+    {
+        if (owner == null)
+        {
+            return null;
+        }
+
+        if (_cachedActiveCrest != null
+            && string.Equals(_cachedActiveCrestId, ActiveCrestId, StringComparison.Ordinal)
+            && ReferenceEquals(_cachedActiveCrest.Owner, owner))
+        {
+            return _cachedActiveCrest;
+        }
+
+        HornetCrestRelic? fallback = null;
+        HornetCrestRelic? hunter = null;
+        foreach (RelicModel relic in owner.Relics)
+        {
+            if (relic is not HornetCrestRelic crest)
+            {
+                continue;
+            }
+
+            fallback ??= crest;
+            if (crest is HornetHunterCrest)
+            {
+                hunter = crest;
+            }
+
+            if (!string.IsNullOrEmpty(ActiveCrestId)
+                && string.Equals(crest.Id.Entry, ActiveCrestId, StringComparison.Ordinal))
+            {
+                _cachedActiveCrest = crest;
+                _cachedActiveCrestId = ActiveCrestId;
+                return crest;
+            }
+        }
+
+        HornetCrestRelic? resolved = hunter ?? fallback;
+        _cachedActiveCrest = resolved;
+        _cachedActiveCrestId = ActiveCrestId;
+        return resolved;
+    }
 
     /// <summary>当前激活纹章类型：优先按 <see cref="ActiveCrestId"/> 在玩家持有的纹章遗物中解析，失效时回退猎手纹章。</summary>
     public Type ActiveCrestType
@@ -195,8 +261,13 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
         if (base.Owner == null
             || card == null
             || card.Owner != base.Owner
-            || originalCost <= 0m
-            || !HornetCrestRules.IsCardWovenInColor(base.Owner, card, HornetSlotColor.White))
+            || originalCost <= 0m)
+        {
+            return false;
+        }
+
+        HornetCrestRelic? activeCrest = ResolveActiveCrestCached(base.Owner);
+        if (activeCrest == null || !activeCrest.IsModelWoven(HornetSlotColor.White, card.Id.Entry))
         {
             return false;
         }
@@ -223,8 +294,13 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
             || context.Definition == null
             || !string.Equals(context.Definition.Id, SilkResource.Id, StringComparison.Ordinal)
             || context.Player != base.Owner
-            || !HornetCrestRules.IsCardWovenInColor(base.Owner, context.Card, HornetSlotColor.White)
             || cost <= 1m)
+        {
+            return cost;
+        }
+
+        HornetCrestRelic? activeCrest = ResolveActiveCrestCached(base.Owner);
+        if (activeCrest == null || !activeCrest.IsModelWoven(HornetSlotColor.White, context.Card.Id.Entry))
         {
             return cost;
         }
@@ -232,13 +308,94 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
         return Math.Max(1m, cost - 1m);
     }
 
+    /// <summary>
+    /// 任务诅咒牌【寄生诅咒】在手时的灵丝上限动态修正（RitsuLib <c>ModifyMaxSecondaryResource</c>）：
+    /// 反编译 / RitsuLib 源码核实：<c>SecondaryResourceStateStore.GetMaxAmount</c> 每次查询上限都会经
+    /// <c>SecondaryResourceHook.ModifyMaxAmount</c> 动态计算（不缓存），因此手牌中一旦包含
+    /// <see cref="HornetParasiteCurse"/>，上限立即变为 3；该牌离手后手牌判定失效，上限立即恢复为原值（9 或延展值）。
+    /// 同时因为灵丝定义 <c>ClampToMaxAmount = true</c>，在手期间任何获得 / 设置操作都会被自动夹紧到 3。
+    /// </summary>
+    public decimal ModifyMaxSecondaryResource(SecondaryResourceMaxContext context, decimal amount)
+    {
+        if (base.Owner == null
+            || context.Player != base.Owner
+            || context.Definition == null
+            || !string.Equals(context.Definition.Id, SilkResource.Id, StringComparison.Ordinal))
+        {
+            return amount;
+        }
+
+        if (HornetParasiteCurse.IsInHand(base.Owner))
+        {
+            return Math.Min(amount, HornetParasiteCurse.SilkMaxWhileInHand);
+        }
+
+        return amount;
+    }
+
+    /// <summary>
+    /// 抽牌后：当【寄生诅咒】抽入手牌时，若当前灵丝超过 3 点立即截断至 3，
+    /// 并通知灵丝计数器刷新「当前/上限」显示（上限由 <see cref="ModifyMaxSecondaryResource"/> 动态计算）。
+    /// </summary>
+    public override async Task AfterCardDrawn(PlayerChoiceContext choiceContext, CardModel card, bool fromHandDraw)
+    {
+        if (base.Owner == null
+            || card is not HornetParasiteCurse
+            || card.Owner != base.Owner
+            || !CombatManager.Instance.IsInProgress)
+        {
+            return;
+        }
+
+        await ClampSilkAndRefreshAsync();
+    }
+
+    /// <summary>
+    /// 卡牌换堆后：当【寄生诅咒】进入手牌时截断超额灵丝；当其离开手牌（弃置、消耗、回合末清手、洗回或战斗结束清手）时，
+    /// 上限已由动态钩子即时恢复，这里额外通知灵丝计数器立即刷新显示最大值（纯表现层）。
+    /// </summary>
+    public override async Task AfterCardChangedPiles(CardModel card, PileType oldPileType, AbstractModel? clonedBy)
+    {
+        if (base.Owner == null
+            || card is not HornetParasiteCurse
+            || card.Owner != base.Owner
+            || !CombatManager.Instance.IsInProgress)
+        {
+            return;
+        }
+
+        bool touchedHand = oldPileType == PileType.Hand || card.Pile?.Type == PileType.Hand;
+        if (!touchedHand)
+        {
+            return;
+        }
+
+        await ClampSilkAndRefreshAsync();
+    }
+
+    private async Task ClampSilkAndRefreshAsync()
+    {
+        if (base.Owner == null)
+        {
+            return;
+        }
+
+        await SecondaryResourceCmd.ClampToMax(base.Owner, SilkResource.Id, this);
+        SilkResource.NotifyMaxAmountChanged(base.Owner);
+    }
+
     /// <summary>蓝槽【织入】：能力牌获得【固有】，技能/攻击牌获得【保留】。</summary>
     public override bool TryModifyKeywordsInCombat(CardModel card, ISet<CardKeyword> keywords)
     {
         if (base.Owner == null
             || card == null
-            || card.Owner != base.Owner
-            || !HornetCrestRules.IsCardWovenInColor(base.Owner, card, HornetSlotColor.Blue))
+            || card.Owner != base.Owner)
+        {
+            return false;
+        }
+
+        HornetCrestRelic? activeCrest = ResolveActiveCrestCached(base.Owner);
+        if (activeCrest == null || !activeCrest.IsModelWoven(HornetSlotColor.Blue, card.Id.Entry))
         {
             return false;
         }
@@ -270,24 +427,95 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
         return Task.CompletedTask;
     }
 
-    /// <summary>战斗开始：重置灵丝、清理战斗追踪与本回合状态、同步纹章状态并同步猎手专注 Power。</summary>
+    /// <summary>战斗开始：重置灵丝、清理战斗追踪与常驻标记、同步纹章状态、按当前牌组轻预热动效并同步猎手专注 Power。</summary>
     public override async Task BeforeCombatStart()
     {
+        InvalidateActiveCrestCache();
         SilkResource.ResetSilk(base.Owner, this);
         HornetCombatRules.ClearCombatTracking(base.Owner);
         HornetHunterFocusRules.ClearTurnState(base.Owner);
+        HornetSeafarerAttack.ResetCombatCounter(base.Owner);
+        SilksongMod.Vfx.HornetCombatVfx.ClearAllPersistentMarkers();
         HornetCrestRules.SyncPlayerCrestState(base.Owner);
+        SilksongMod.Characters.HornetCreatureVisuals.PreloadForPlayerDeck(base.Owner);
         await HornetHunterFocusRules.SyncFocusPowerAsync(base.Owner);
     }
 
-    /// <summary>战斗结束：清零灵丝、清理追踪计数与本回合状态并同步纹章状态。</summary>
+    /// <summary>战斗结束：清零灵丝、清理追踪计数与常驻标记、释放战斗静态资源缓存并同步纹章状态。</summary>
     public override Task AfterCombatEnd(CombatRoom room)
     {
+        InvalidateActiveCrestCache();
         SilkResource.ResetSilk(base.Owner, this);
         HornetCombatRules.ClearCombatTracking(base.Owner);
         HornetHunterFocusRules.ClearTurnState(base.Owner);
+        HornetSeafarerAttack.ResetCombatCounter(base.Owner);
+        SilksongMod.Vfx.HornetCombatVfx.ReleaseCachedResources();
+        SilksongMod.Characters.HornetCreatureVisuals.ReleaseCachedAssets();
+        SilksongMod.Audio.HornetCombatAudio.ReleaseCachedStreams();
         HornetCrestRules.SyncPlayerCrestState(base.Owner);
+        TryGrantBossCrestReward(room);
+        TryGrantFirstCombatTwistedBudReward(room);
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// 整局第 1 场战斗结束固定可选遗物【畸芽】：
+    /// 当 <see cref="TwistedBudOffered"/> 为 false 且本次战斗满足 <c>room.Encounter.ShouldGiveRewards</c> 时，
+    /// 立即置位 <see cref="TwistedBudOffered"/> = true，并通过 <see cref="CombatRoom.AddExtraReward"/> 追加 1 个
+    /// <see cref="RelicReward"/>（玩家可在奖励界面自由选择拿或不拿；不拿也不会再次掉落）。
+    /// </summary>
+    private void TryGrantFirstCombatTwistedBudReward(CombatRoom? room)
+    {
+        if (TwistedBudOffered
+            || room == null
+            || base.Owner == null
+            || room.Encounter == null
+            || !room.Encounter.ShouldGiveRewards)
+        {
+            return;
+        }
+
+        TwistedBudOffered = true;
+        RelicModel bud = ModelDb.Relic<HornetTwistedBudRelic>().ToMutable();
+        room.AddExtraReward(base.Owner, new RelicReward(bud, base.Owner));
+    }
+
+    /// <summary>
+    /// 第 1 / 2 层 Boss 战后随机掉落尚未持有的 Boss 纹章：
+    /// 建筑师纹章改为第 2 层事件「建筑师教堂」免费获取、萨满纹章改为第 2 层事件「萨满教堂」免费获取，
+    /// 二者均已移出 Boss 掉落池，当前候选仅保留 [远航者]；
+    /// 使用确定性 RNG（<c>Player.PlayerRng.Rewards</c>）抽取 1 个，
+    /// 并通过原版 <see cref="RelicReward"/> 指定遗物构造函数追加到 Boss 战后额外奖励。
+    /// </summary>
+    private void TryGrantBossCrestReward(CombatRoom? room)
+    {
+        if (room == null
+            || base.Owner == null
+            || room.RoomType != RoomType.Boss
+            || !room.Encounter.ShouldGiveRewards
+            || base.Owner.RunState.CurrentActIndex is not (0 or 1))
+        {
+            return;
+        }
+
+        List<RelicModel> missingCrests = [];
+        if (base.Owner.GetRelic<HornetSeafarerCrest>() == null)
+        {
+            missingCrests.Add(ModelDb.Relic<HornetSeafarerCrest>().ToMutable());
+        }
+
+        if (missingCrests.Count == 0)
+        {
+            return;
+        }
+
+        RelicModel? chosen = base.Owner.PlayerRng.Rewards.NextItem(missingCrests);
+        if (chosen == null)
+        {
+            return;
+        }
+
+        room.AddExtraReward(base.Owner, new RelicReward(chosen, base.Owner));
     }
 
     // ===== 纹章切换与非战斗右键菜单 =====
@@ -334,6 +562,238 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
     }
 
     /// <summary>
+    /// 事件 E1 · 织巢礼拜堂高优先触发：
+    /// 反编译核实原版事件池无逐事件权重，章节生成房间时仅对 AllEvents 做一次 UnstableShuffle，
+    /// 事件按序提供并通过 EnsureNextEventIsValid 跳过不允许/已访问事件；
+    /// 因此在 Hook.ModifyNextEvent 中，当处于第 1 层、本局尚未访问过织巢礼拜堂且队伍中存在
+    /// 未集齐 3 个礼拜堂纹章的大黄蜂玩家时，将本层首个合格事件直接定向为织巢礼拜堂，确保优先出现。
+    /// </summary>
+    public override EventModel ModifyNextEvent(EventModel currentEvent)
+    {
+        if (base.Owner == null)
+        {
+            return currentEvent;
+        }
+
+        if (base.Owner.RunState is not RunState runState)
+        {
+            return currentEvent;
+        }
+
+        // 1) 事件 E1 · 织巢礼拜堂：第 1 层、尚未访问且队伍中存在未集齐礼拜堂纹章的大黄蜂玩家时必遇。
+        if (runState.CurrentActIndex == 0 && HornetWeaverChapelEvent.ShouldOfferFor(runState))
+        {
+            HornetWeaverChapelEvent chapelEvent = ModelDb.Event<HornetWeaverChapelEvent>();
+            if (!runState.VisitedEventIds.Contains(chapelEvent.Id))
+            {
+                return chapelEvent;
+            }
+        }
+
+        // 2) 事件 E2 · 重生仪式（接取）：位于三教堂判断之后、寄生手术判断之前。
+        //    持有【畸芽】、尚未持有女巫纹章、牌库尚无【寄生诅咒】，且本局已访问过织巢礼拜堂时，
+        //    优先将下一个合格 ? 事件定向为「重生仪式」。
+        if (HornetParasiteCurseEvent.HasVisitedWeaverChapel(runState)
+            && HornetParasiteCurseEvent.IsEligibleHornet(base.Owner))
+        {
+            HornetParasiteCurseEvent rebirthEvent = ModelDb.Event<HornetParasiteCurseEvent>();
+            if (!runState.VisitedEventIds.Contains(rebirthEvent.Id))
+            {
+                return rebirthEvent;
+            }
+        }
+
+        // 3) 事件 E2 · 寄生手术（交付）：若当前大黄蜂牌库仍携带【寄生诅咒】且尚未持有女巫纹章，
+        //    直接把下一个合格 ? 事件定向为寄生手术（全层生效；即使曾因金币不足/选择不理他而访问过，
+        //    只要诅咒仍在且未获得女巫纹章就继续保底重定向，避免任务链卡死）。
+        if (HornetParasitePurifyEvent.IsEligibleHornet(base.Owner))
+        {
+            return ModelDb.Event<HornetParasitePurifyEvent>();
+        }
+
+        // 4) 事件 E4 · 建筑师教堂：第 2 层、尚未访问且当前大黄蜂未持有建筑师纹章时优先定向
+        //    （优先级排在寄生手术之后，避免卡住女巫任务链）。
+        if (runState.CurrentActIndex == 1
+            && HornetArchitectChapelEvent.IsEligibleHornet(base.Owner))
+        {
+            HornetArchitectChapelEvent architectEvent = ModelDb.Event<HornetArchitectChapelEvent>();
+            if (!runState.VisitedEventIds.Contains(architectEvent.Id))
+            {
+                return architectEvent;
+            }
+        }
+
+        // 5) 事件 E5 · 萨满教堂：第 2 层、尚未访问且当前大黄蜂未持有萨满纹章时优先定向
+        //    （优先级排在寄生手术与建筑师教堂之后）。
+        if (runState.CurrentActIndex == 1
+            && HornetShamanChapelEvent.IsEligibleHornet(base.Owner))
+        {
+            HornetShamanChapelEvent shamanEvent = ModelDb.Event<HornetShamanChapelEvent>();
+            if (!runState.VisitedEventIds.Contains(shamanEvent.Id))
+            {
+                return shamanEvent;
+            }
+        }
+
+        return currentEvent;
+    }
+
+    /// <summary>
+    /// 入牌库即对齐当前纹章：当任意纹章的「蓄力斩」被加入牌库且类型不是当前激活纹章的蓄力斩形态时
+    /// （例如在非猎手纹章下抓到猎手蓄力斩奖励），自动替换为当前激活纹章的 <c>ChargeAttackCardType</c>，
+    /// 并完整继承升级等级与原版附魔。
+    /// </summary>
+    public override bool TryModifyCardBeingAddedToDeck(CardModel card, out CardModel? newCard)
+    {
+        newCard = null;
+        if (card == null || base.Owner == null || card.Owner != base.Owner)
+        {
+            return false;
+        }
+
+        if (card is not HornetCrestChargeSlashCard)
+        {
+            return false;
+        }
+
+        HornetCrestRelic? activeCrest = ResolveActiveCrestCached(base.Owner);
+        Type? targetType = activeCrest?.ChargeAttackCardType;
+        if (targetType == null || card.GetType() == targetType)
+        {
+            return false;
+        }
+
+        CardModel? replacement = BuildChargeSlashReplacement(base.Owner, card, targetType);
+        if (replacement == null)
+        {
+            return false;
+        }
+
+        card.RemoveFromState();
+        base.Owner.RunState.RemoveCard(card);
+        newCard = replacement;
+        return true;
+    }
+
+    /// <summary>
+    /// 战后奖励卡展示前替换钩子（反编译核实：<c>CardFactory.CreateForReward</c> 在完成升级掷骰后、
+    /// 返回奖励列表前调用 <c>Hook.TryModifyCardRewardOptions</c>，会依次分发
+    /// <c>TryModifyCardRewardOptions</c> 与 <c>TryModifyCardRewardOptionsLate</c>；
+    /// <c>CardReward.Populate</c> 手动指定卡组分支同样走该 Hook）。
+    /// 在展示给玩家前把奖励里的任意 <see cref="HornetCrestChargeSlashCard"/> 替换为当前激活纹章对应蓄力斩，
+    /// 并保留升级等级与附魔；池中仍只有 <see cref="HornetHunterChargeSlash"/> 为 Uncommon，权重严格 1 张不变。
+    /// </summary>
+    public override bool TryModifyCardRewardOptionsLate(
+        Player player,
+        List<CardCreationResult> cardRewardOptions,
+        CardCreationOptions creationOptions)
+    {
+        if (base.Owner == null
+            || player != base.Owner
+            || cardRewardOptions == null
+            || cardRewardOptions.Count == 0)
+        {
+            return false;
+        }
+
+        bool modified = false;
+        foreach (CardCreationResult result in cardRewardOptions)
+        {
+            if (TryAlignChargeSlashForDisplay(player, result))
+            {
+                modified = true;
+            }
+        }
+
+        return modified;
+    }
+
+    /// <summary>
+    /// 商店卡牌展示前替换钩子（反编译核实：<c>MerchantCardEntry.Populate</c> / <c>UpdateEntry</c> 在
+    /// <c>CardFactory.CreateForMerchant</c> 生成并掷升级后调用 <c>Hook.ModifyMerchantCardCreationResults</c>，
+    /// 传入的列表元素与 <c>CreationResult</c> 为同一 <see cref="CardCreationResult"/> 实例，
+    /// 调用 <see cref="CardCreationResult.ModifyCard(CardModel, RelicModel)"/> 后商店显示、标价与购买均使用替换后的卡牌）。
+    /// </summary>
+    public override void ModifyMerchantCardCreationResults(Player player, List<CardCreationResult> cards)
+    {
+        if (base.Owner == null
+            || player != base.Owner
+            || cards == null
+            || cards.Count == 0)
+        {
+            return;
+        }
+
+        foreach (CardCreationResult result in cards)
+        {
+            TryAlignChargeSlashForDisplay(player, result);
+        }
+    }
+
+    /// <summary>把单个奖励/商店卡牌结果中的蓄力斩按当前激活纹章替换（保留升级等级与附魔）。</summary>
+    private bool TryAlignChargeSlashForDisplay(Player player, CardCreationResult? result)
+    {
+        if (result == null || base.Owner == null || player != base.Owner)
+        {
+            return false;
+        }
+
+        CardModel? oldCard = result.Card;
+        if (oldCard == null
+            || oldCard is not HornetCrestChargeSlashCard
+            || !oldCard.IsMutable
+            || oldCard.Owner != player)
+        {
+            return false;
+        }
+
+        HornetCrestRelic? activeCrest = ResolveActiveCrestCached(player);
+        Type? targetType = activeCrest?.ChargeAttackCardType;
+        if (targetType == null || oldCard.GetType() == targetType)
+        {
+            return false;
+        }
+
+        CardModel? replacement = BuildChargeSlashReplacement(player, oldCard, targetType);
+        if (replacement == null)
+        {
+            return false;
+        }
+
+        oldCard.RemoveFromState();
+        player.RunState.RemoveCard(oldCard);
+        result.ModifyCard(replacement, this);
+        return true;
+    }
+
+    /// <summary>按目标纹章蓄力斩原型创建替换牌，并完整继承原牌的升级等级与附魔。</summary>
+    private static CardModel? BuildChargeSlashReplacement(Player owner, CardModel oldCard, Type targetType)
+    {
+        CardModel? canonical = HornetCrestRules.GetCanonicalCardForType(targetType);
+        if (canonical == null)
+        {
+            return null;
+        }
+
+        CardModel replacement = owner.RunState.CreateCard(canonical, owner);
+        int upgradeLevel = oldCard.CurrentUpgradeLevel;
+        for (int i = 0; i < upgradeLevel; i++)
+        {
+            replacement.UpgradeInternal();
+        }
+
+        EnchantmentModel? oldEnchantment = oldCard.Enchantment;
+        if (oldEnchantment != null)
+        {
+            EnchantmentModel clonedEnchantment = (EnchantmentModel)oldEnchantment.ClonePreservingMutability();
+            replacement.EnchantInternal(clonedEnchantment, oldEnchantment.Amount);
+            clonedEnchantment.ModifyCard();
+        }
+
+        return replacement;
+    }
+
+    /// <summary>
     /// 非战斗切换激活纹章：
     /// - 跨纹章时把牌组中旧纹章核心牌（攻击/缚丝/未来蓄力斩）替换为新纹章对应牌（继承升级与附魔）；
     /// - 不清空旧纹章槽位记录（分纹章独立记忆），切回时自动恢复并清理已无副本的 ModelId。
@@ -352,6 +812,7 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
         }
 
         ActiveCrestId = target.Id.Entry;
+        InvalidateActiveCrestCache();
         HornetCrestRules.SyncPlayerCrestState(owner);
         return true;
     }

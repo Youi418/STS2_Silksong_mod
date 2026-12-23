@@ -17,11 +17,13 @@ namespace SilksongMod.Cards;
 
 /// <summary>
 /// 大黄蜂（Hornet）纹章专属 `[纹章]缚丝` 抽象基类：
-/// - 0 费 + 6 灵丝（RitsuLib SecondaryCosts，自动接入卡面耗丝角标/可打出判定/实际扣丝）；
+/// - 0 费 + 默认 6 灵丝（子类可重写 <see cref="BindSilkCost"/>，如野兽 4 丝），
+///   RitsuLib SecondaryCosts 自动接入卡面耗丝角标 / 可打出判定 / 实际扣丝；
 /// - 技能，不实现 <see cref="IHornetSlotCard"/>，天然不可插入白槽；
-/// - 结算标准缚丝底座：获得 8(12) 点格挡 + 回复 5(7) 点生命（每战普通/事件 1、精英 2、首领 4 次配额，超额转化等量格挡）；
-/// - 保留当前专注，并激活本回合“下张攻击牌触发双倍专注倍率”，抽 1 张牌；
-/// - 出牌时播放战斗动作 "hunter_bind" + 特效 "hunter_bind_vfx" + 音效 hunter_bind.ogg。
+/// - 标准底座：播放 hunter_bind 动作/特效/音效 → 标准缚丝（8(12) 格挡 + 5(7) 回血，含每战配额与超额转格挡）→
+///   调用 <see cref="OnAfterStandardBindAsync"/> 供各纹章追加专属效果（如施加回合缚丝 Power）；
+/// - 允许子类直接重写 <see cref="OnPlay"/> 完整替换基础效果（如野兽缚丝）；
+/// - 猎手专属的抽 1 牌与双倍专注激活已迁回 <see cref="HornetHunterBind"/>。
 /// </summary>
 public abstract class HornetCrestBindCard : ModCardTemplate
 {
@@ -34,24 +36,26 @@ public abstract class HornetCrestBindCard : ModCardTemplate
         : base(0, CardType.Skill, CardRarity.Basic, TargetType.Self, true)
     {
         _assetEntry = assetEntry;
-        // 附加卡牌第二费用（灵丝 6 点）：由 RitsuLib 统一接入 CanPlay / SpendResources / 卡面角标 / 联机历史
-        this.SecondaryCosts().Set(SilkResource.Id, HornetBindRules.StandardBindSilkCost);
+        // 附加卡牌第二费用（灵丝）：由 RitsuLib 统一接入 CanPlay / SpendResources / 卡面角标 / 联机历史
+        this.SecondaryCosts().Set(SilkResource.Id, BindSilkCost);
     }
 
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(_assetEntry);
 
     public override bool GainsBlock => true;
 
+    /// <summary>本纹章缚丝的灵丝费用（默认 6；野兽纹章重写为 4）。</summary>
+    protected virtual int BindSilkCost => HornetBindRules.StandardBindSilkCost;
+
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
-        SilkResource.CreateHoverTip(base.Owner)
+        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
     ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new BlockVar(HornetBindRules.StandardBindBaseBlock, ValueProp.Move),
-        new HealVar(HornetBindRules.StandardBindBaseHeal),
-        new CardsVar(1)
+        new HealVar(HornetBindRules.StandardBindBaseHeal)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -67,7 +71,7 @@ public abstract class HornetCrestBindCard : ModCardTemplate
             BindVfxName,
             SilksongAssetPaths.HunterBindSfx);
 
-        // 6 点灵丝已在 RitsuLib SpendResources 阶段自动校验并扣除，这里只结算格挡、回血（含超额转格挡）、专注与抽牌。
+        // 灵丝已在 RitsuLib SpendResources 阶段自动校验并扣除，这里只结算格挡与回血（含超额转格挡）。
         await HornetBindRules.ExecuteStandardBindAsync(
             choiceContext,
             base.Owner,
@@ -77,10 +81,13 @@ public abstract class HornetCrestBindCard : ModCardTemplate
             cardPlay,
             countsTowardHealQuota: true);
 
-        // 保留当前专注：不修改 FocusHits；激活本回合“下张攻击牌触发双倍专注倍率”。
-        HornetHunterFocusRules.ActivateDoubleFocus(base.Owner);
+        await OnAfterStandardBindAsync(choiceContext, cardPlay);
+    }
 
-        await CardPileCmd.Draw(choiceContext, base.DynamicVars.Cards.BaseValue, base.Owner);
+    /// <summary>标准缚丝结算完成后的纹章专属扩展点（默认无额外效果）。</summary>
+    protected virtual Task OnAfterStandardBindAsync(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        return Task.CompletedTask;
     }
 
     protected override void OnUpgrade()

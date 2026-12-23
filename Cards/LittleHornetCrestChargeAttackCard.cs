@@ -42,7 +42,7 @@ public abstract class LittleHornetCrestChargeAttackCard : LittleHornetInitialCar
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
-        SilkResource.CreateHoverTip(base.Owner)
+        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
     ];
 
     /// <summary>每段伤害相对当前普通攻击牌伤害的倍率（默认 1.0）。</summary>

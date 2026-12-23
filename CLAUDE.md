@@ -6,6 +6,7 @@
 
 ## 一、强制前置规则与真相来源（Source of Truth）
 
+0. **新会话必先对账总进度（防失忆铁律）**：每次新开会话前，**必须先读取 [`docs/PROGRESS.md`](docs/PROGRESS.md)** 并结合 `git status` / `git log` 核实磁盘真实状态，严禁凭记忆猜测已完成内容或遗漏任务。
 1. **严禁混用 1 代 API**：绝对不要使用《杀戮尖塔1》的 Java / ModTheSpire / BaseMod 写法（如 `AbstractCard`、`AbstractRelic`、`AbstractDungeon` 等）。2 代全部基类均为 `AbstractModel` 及其子类。
 2. **先读文档建立框架**：本地 `docs/sts2_guides/` 目录存放了 2 代基础开发指南。在编写任何具体模块前，**必须先读取下表中对应的 `.md` 文件**，了解基本架构、注册方式与资源路径：
 
@@ -55,7 +56,11 @@
 * 所有战斗操作接口（`DamageCmd`、`CreatureCmd`、`PlayerCmd`、`PowerCmd`、`CardPileCmd`、`CardSelectCmd`、`RelicCmd`、`Cmd.Wait`）均为异步方法，调用时必须正确 `await`。
 * 需要展示在描述里的数值必须通过 `CanonicalVars`（`DynamicVar`）声明，并在本地化文本中用 `{变量名}` 或 `{变量名:diff()}` 引用。
 
-### 4. 联机同步与防崩溃底线
+### 4. 文案与剧情真值铁律（强制）
+* **原版剧情为准、一切从简、严禁胡编乱造**：所有遗物风味/描述、事件剧情文本与台词均由架构师严格对照《空洞骑士：丝之歌》原版剧情与官方台词撰写入工单；执行侧（DeepSeek）在写入 `zhs`/`eng` 本地化 JSON 时**必须逐字照抄工单定稿文本**，严禁自行扩写、杜撰 NPC 设定或编造非原版台词。
+* **事件选项极简铁律**：事件选项按钮只写简短动作与得失（如“获得【建筑师纹章】。”），**严禁把遗物/卡牌的详细槽位或战斗效果抄进事件选项描述里**（鼠标悬停已有遗物/卡牌悬浮提示）。
+
+### 5. 联机同步与防崩溃底线
 * 凡是新增了玩法内容，清单中的 `"affects_gameplay"` 必须设为 `true`。
 * **严禁在战斗或牌局逻辑中使用 `System.Random`、`Guid.NewGuid()` 或 `GD.Randf()`**，防止多人联机 `StateDivergence`（状态分歧掉线）；所有随机逻辑必须使用游戏内置的确定性随机数接口。
 * 禁止将内部标记、占位或未完成测试的 `Model` 类注册进全局随机池。
@@ -71,6 +76,38 @@
 * **响度检测与防削波补偿**：接入任何新音频素材（`.ogg` / `.wav`）前，先检查素材的综合响度（LUFS）与真峰值（dBFS）：
   * 预留清晰的基准增益常量（如 `SfxGainDb` / `BgmGainDb`）和线性增益防削波上限，确保默认设置下响度与原版持平（SFX 约 `-10 ~ -14 LUFS`、BGM 约 `-18 ~ -20 LUFS`），且滑条拉满时真峰值不超过约 `-0.9 dBFS`，避免爆音。
 * **日志与打包**：音频播放时在 `godot.log` 打印一行简短的音量调试日志（包含读取到的设置值、基准增益与最终 `VolumeDb`）；新增或替换音频文件后，必须执行 Godot `--import` 并重新导出 `.pck`。
+
+### 7. 《丝之歌》解包素材库、卡图与战斗 VFX 规范
+* **本地全量解包素材源（只读引用，严禁污染源目录）**：
+  * 全量切图总库：`D:\silksong_dump\_all_extracted\`（56,326 张 PNG：`01_unity_sprites`、`02_tk2d_collections` 已全部校正 90° 旋转、`03_standalone_textures`，附 `index.html` 与 `spell_vfx_preview.html`）；
+  * 分类动作与图标/音效库：`D:\silksong_dump\_hornet_full_library\`、`D:\silksong_dump\_ui_icons\`、`D:\silksong_dump\AudioClip\`、`D:\silksong_ripped\ExportedProject\Assets\`。
+* **卡图（1000×760 RGB）统一规范**：
+  * **纯色背景铁律**：一律使用干净的**纯色柔和径向渐变 + 暗角背景**，**严禁**使用 `char_select_bg_hornet.png` 或任何模糊人物剪影垫底；
+  * **分类选图规范**：白卡（灵丝技能）卡面使用 `Atlases\Ancestral_Art_Prompts\` 对应的先古符文图标，**不使用大黄蜂人物动作帧**，且**背景全部统一为与「符文之怒」同款的深邃先古紫径向渐变**；全部 `[纹章]缚丝` 卡面统一使用对应纹章官方图标（`_ui_icons\crests\crest_*.png`）+ **深邃清透翡翠绿径向渐变背景**（中心 `#1C7358` → 中段 `#104B39` → 四角 `#062018`，非沉闷墨绿）；全部 `[纹章]蓄力斩` 卡面统一使用 `Prompts\prompt_nail_art.png`（水平翻转朝右）+ **极深暗血红径向渐变背景**（中心 `#3D070F` → 中段 `#220307` → 四角 `#0B0103`，与普通攻击亮绯红明显区分）；红/蓝/黄工具优先使用对应原版工具图标；
+  * **动作卡图 1:1 叠合铁律**：若本体帧与特效帧来自同画布序列帧，**必须先取同帧号按 `(0, 0)` 或画布中心 1:1 原位叠合**，再整体缩放居中，严禁分别裁切各自居中或混用不同帧号导致错位；
+  * **安全区**：主体居中并留足上下边距，避开顶部卡名横幅与底部卡类标签。
+* **战斗独立 VFX 规范**：
+  * 角色本体动作走 `HornetCreatureVisuals`；独立弹道/贯穿/目标挂载/常驻标记特效统一挂在 `NCombatRoom.Instance?.CombatVfxContainer`（后层用 `BackCombatVfxContainer`），坐标取 `creature.GetCreatureNode()?.VfxSpawnPosition` 与 `VfxCmd.GetSideCenter`，纯表现层不干扰联机确定性（严禁 `GD.Randf()`），播完自动 `QueueFree()`；
+  * **常规版与 `_Zap` 分离**：基础特效一律采用常规版，`_Zap` 雷纹变体单独留待蓝卡【伏特丝】生效时切换，禁止混用。
+
+### 8. 性能、资源缓存与运行时防卡顿红线（实机踩坑铁律）
+1. **悬停提示严禁裸读 `base.Owner`（防 `CanonicalModelException` 刷屏卡死非战斗界面）**：
+   * 卡牌在先古之民选选项、选牌、卡组与百科界面会以不可变（Canonical）原型读取 `AdditionalHoverTips`。任何访问 `Owner` 的写法**必须**加守卫：`base.IsMutable ? base.Owner : null`（如 `SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)`），严禁裸写 `base.Owner`。
+2. **自定义动作攻击牌必须禁用引擎默认攻击动画（防穿帮打断）**：
+   * 凡是自行通过 `HornetCreatureVisuals` / `HornetCombatVfx` 播放自定义动作的攻击牌，调用 `DamageCmd.Attack(...).FromCard(this, cardPlay)` 时**必须**链式加上 `.WithNoAttackerAnim()`，防止引擎在伤害瞬间插入默认 `"Attack"` 动画强行打断自定义动作并切回站姿。
+3. **动画与音效须查原版源码真值，且保持原生高帧率**：
+   * 严禁按文件名顺序盲猜动画或混用不匹配的音效；必须核对 `D:\silksong_ripped\` 反编译源码、PlayMakerFSM 与 `D:\silksong_dump\AudioClip\` 原版分段音效（前摇 / 爆发 / 命中 / 收招）；
+   * 序列帧保持《丝之歌》原生流畅高帧率（`20～28 FPS`），禁止通过压低到 `12～16 FPS` 拖慢节奏（会产生明显 PPT 掉帧感）；节奏清晰度靠位移 `Tween` 与合理的 `CustomScaledWait`（快速模式仍保留约 `80%` 关键时长）保证；本体重播同名动作前须重置 `Frame = 0` 并同步 `SetAnimationSpeed`。
+4. **资源加载严禁 `CacheMode.Ignore` 与全量同步预热（防显存暴涨与 RID 泄漏）**：
+   * 全部图片、材质、场景、音频加载统一使用 Godot 原生 `ResourceLoader.CacheMode.Reuse`；纹理按路径去重共享，严禁因 FPS/loop 不同重复解码整套序列帧；
+   * 序列帧与路径检查必须先走 O(1) 内存缓存命中再扫盘，`ResourceLoader.Exists` 结果按路径缓存，严禁在属性 Getter 或出牌热路径里反复扫盘；
+   * 禁止进战斗时一次性同步加载全卡池数百张贴图；改为在 `BeforeCombatStart` 按**当前玩家牌组实际持有的卡牌**轻预热，并在 `AfterCombatEnd` 与 `ProcessExit` 统一释放静态字典对 Godot `Resource`/`Texture2D`/`SpriteFrames`/`AudioStream` 的强引用及全部常驻 VFX 标记。
+5. **高频补丁与战斗钩子零闭包、脏检查、零热路径 LINQ**：
+   * `NCard.Reload` / `UpdatePortrait` 等高频渲染补丁禁止每帧分配 `Action` 闭包，并对 `Texture`/`Material`/`Visible` 做脏检查跳过无效赋值；
+   * 遗物/纹章在 `TryModifyEnergyCostInCombat`、`TryModifyKeywordsInCombat`、`ModifySecondaryResourceCost` 等高频钩子中须缓存当前激活纹章实例，严禁热路径线性扫遗物或 LINQ 分配。
+6. **临时延时绑定目标节点 `Tween`，禁止堆积 `SceneTreeTimer` 与常规音效日志刷屏**：
+   * VFX 延时回调与兜底自毁统一使用绑定到目标节点的 `node.CreateTween().TweenInterval(...)`（节点 `QueueFree` 时自动销毁），避免全局 `SceneTreeTimer` 滞留；
+   * 常规战斗音效播放禁止每次向 `godot.log` 刷 `[INFO]` 日志，仅在异常时输出 `Log.Warn`。
 
 ---
 
@@ -110,6 +147,7 @@
 - 严禁凭空猜测或套用《杀戮尖塔1》的旧 API 写法。
 
 ### 2. 本地参考文档索引
+- `docs/PROGRESS.md` — **项目实时进度总账（每次新开会话必读，优先以此文件对齐已完成模块、待收尾缺陷与后续路线图）**。
 - `docs/sts2_guides/00_模组加载机制.md` — 模组加载机制、Harmony 自动补丁原理。
 - `docs/sts2_guides/01_环境搭建.md` — 项目结构、清单 JSON、构建配置与入口点。
 - `docs/sts2_guides/02_自定义遗物.md` — 自定义遗物、遗物池、初始遗物补丁。

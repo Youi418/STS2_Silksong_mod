@@ -38,6 +38,6 @@ public abstract class HornetSilkSkillCard : ModCardTemplate, IHornetSlotCard
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
-        SilkResource.CreateHoverTip(base.Owner)
+        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
     ];
 }

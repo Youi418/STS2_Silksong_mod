@@ -127,7 +127,7 @@ public static class HornetCrestRules
         return card is HornetSilkSkillCard;
     }
 
-    /// <summary>获取玩家持有的当前激活纹章遗物；没有则返回 null。</summary>
+    /// <summary>获取玩家持有的当前激活纹章遗物；优先走织者纺锤 O(1) 缓存，避免高频费用/关键词钩子重复扫遗物列表。</summary>
     public static HornetCrestRelic? GetActiveCrest(Player? player)
     {
         if (player == null)
@@ -136,16 +136,26 @@ public static class HornetCrestRules
         }
 
         WeaverSpindle? spindle = player.GetRelic<WeaverSpindle>();
-        Type activeType = spindle != null ? spindle.ActiveCrestType : typeof(HornetHunterCrest);
+        if (spindle != null)
+        {
+            return spindle.ResolveActiveCrestCached(player);
+        }
+
+        HornetCrestRelic? fallback = null;
         foreach (RelicModel relic in player.Relics)
         {
-            if (relic is HornetCrestRelic crest && crest.GetType() == activeType)
+            if (relic is HornetCrestRelic crest)
             {
-                return crest;
+                if (crest is HornetHunterCrest)
+                {
+                    return crest;
+                }
+
+                fallback ??= crest;
             }
         }
 
-        return player.Relics.OfType<HornetCrestRelic>().FirstOrDefault();
+        return fallback;
     }
 
     /// <summary>
@@ -309,6 +319,7 @@ public static class HornetCrestRules
         }
 
         WeaverSpindle? spindle = player.GetRelic<WeaverSpindle>();
+        spindle?.InvalidateActiveCrestCache();
         Type activeType = spindle != null ? spindle.ActiveCrestType : typeof(HornetHunterCrest);
         foreach (RelicModel relic in player.Relics)
         {

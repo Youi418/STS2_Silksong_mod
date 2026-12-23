@@ -35,6 +35,9 @@ public static class SilkKeywords
     /// <summary>【佩戴】的模组内局部词干；限定 ID 为 SILKSONG_MOD_KEYWORD_WORN。</summary>
     public const string WornStem = "WORN";
 
+    /// <summary>【强制真实伤害】的模组内局部词干；限定 ID 为 SILKSONG_MOD_KEYWORD_FORCED_TRUE_DAMAGE。</summary>
+    public const string ForcedTrueDamageStem = "FORCED_TRUE_DAMAGE";
+
     /// <summary>大黄蜂专属【织针】的限定关键词 ID（SILKSONG_MOD_KEYWORD_NEEDLE）。</summary>
     public static string NeedleId =>
         ModContentRegistry.GetQualifiedKeywordId(SilksongModInitializer.ModId, NeedleStem);
@@ -55,6 +58,10 @@ public static class SilkKeywords
     public static string WornId =>
         ModContentRegistry.GetQualifiedKeywordId(SilksongModInitializer.ModId, WornStem);
 
+    /// <summary>【强制真实伤害】的限定关键词 ID（对应 card_keywords 本地化键前缀）。</summary>
+    public static string ForcedTrueDamageId =>
+        ModContentRegistry.GetQualifiedKeywordId(SilksongModInitializer.ModId, ForcedTrueDamageStem);
+
     /// <summary>大黄蜂专属【织针】对应的确定性 <see cref="CardKeyword"/> 枚举值。</summary>
     public static CardKeyword NeedleKeyword => ModKeywordRegistry.GetCardKeyword(NeedleId);
 
@@ -72,6 +79,9 @@ public static class SilkKeywords
 
     /// <summary>【佩戴】对应的 <see cref="CardKeyword"/> 枚举值。</summary>
     public static CardKeyword WornKeyword => ModKeywordRegistry.GetCardKeyword(WornId);
+
+    /// <summary>【强制真实伤害】对应的 <see cref="CardKeyword"/> 枚举值。</summary>
+    public static CardKeyword ForcedTrueDamageKeyword => ModKeywordRegistry.GetCardKeyword(ForcedTrueDamageId);
 
     /// <summary>判断一张卡牌是否带有大黄蜂专属【织针】关键词（运行时关键词集合，含动态附加）。</summary>
     public static bool IsHornetNeedle(CardModel? card)

@@ -69,6 +69,54 @@ public static class SilksongAssetPaths
     public static string MapMarker(string characterId = CharacterId) =>
         $"{ModImageRoot}/packed/map/icons/map_marker_{characterId}.png";
 
+    // ---- 模组专属事件插图（接入原版事件布局 %Portrait，3440×1616 RGBA PNG，与本体事件插图同规格）----
+
+    /// <summary>模组事件插图根路径：res://silksong_mod/images/events/{fileName}</summary>
+    public static string EventImage(string fileName) =>
+        $"{ModImageRoot}/events/{fileName}";
+
+    /// <summary>织巢礼拜堂（三教堂）初始页插图：res://silksong_mod/images/events/hornet_weaver_chapel.png</summary>
+    public static string HornetWeaverChapelEventImage => EventImage("hornet_weaver_chapel.png");
+
+    /// <summary>织巢礼拜堂·收割者悬停预览插图：res://silksong_mod/images/events/hornet_chapel_reaper.png</summary>
+    public static string HornetChapelReaperEventImage => EventImage("hornet_chapel_reaper.png");
+
+    /// <summary>织巢礼拜堂·漫游者悬停预览插图：res://silksong_mod/images/events/hornet_chapel_wanderer.png</summary>
+    public static string HornetChapelWandererEventImage => EventImage("hornet_chapel_wanderer.png");
+
+    /// <summary>织巢礼拜堂·野兽悬停预览插图：res://silksong_mod/images/events/hornet_chapel_beast.png</summary>
+    public static string HornetChapelBeastEventImage => EventImage("hornet_chapel_beast.png");
+
+    /// <summary>织巢礼拜堂·收割者取走后结果页插图：res://silksong_mod/images/events/hornet_chapel_reaper_taken.png</summary>
+    public static string HornetChapelReaperTakenEventImage => EventImage("hornet_chapel_reaper_taken.png");
+
+    /// <summary>织巢礼拜堂·漫游者取走后结果页插图：res://silksong_mod/images/events/hornet_chapel_wanderer_taken.png</summary>
+    public static string HornetChapelWandererTakenEventImage => EventImage("hornet_chapel_wanderer_taken.png");
+
+    /// <summary>织巢礼拜堂·野兽取走后结果页插图：res://silksong_mod/images/events/hornet_chapel_beast_taken.png</summary>
+    public static string HornetChapelBeastTakenEventImage => EventImage("hornet_chapel_beast_taken.png");
+
+    /// <summary>重生仪式事件初始插图：res://silksong_mod/images/events/hornet_rite_of_rebirth.png</summary>
+    public static string HornetRiteOfRebirthEventImage => EventImage("hornet_rite_of_rebirth.png");
+
+    /// <summary>重生仪式交付畸芽后结果页插图：res://silksong_mod/images/events/hornet_rite_of_rebirth_given.png</summary>
+    public static string HornetRiteOfRebirthGivenEventImage => EventImage("hornet_rite_of_rebirth_given.png");
+
+    /// <summary>寄生手术事件插图：res://silksong_mod/images/events/hornet_parasite_surgery.png</summary>
+    public static string HornetParasiteSurgeryEventImage => EventImage("hornet_parasite_surgery.png");
+
+    /// <summary>建筑师教堂事件初始插图：res://silksong_mod/images/events/hornet_architect_chapel.png</summary>
+    public static string HornetArchitectChapelEventImage => EventImage("hornet_architect_chapel.png");
+
+    /// <summary>建筑师教堂取走建筑师纹章后结果页插图：res://silksong_mod/images/events/hornet_architect_chapel_taken.png</summary>
+    public static string HornetArchitectChapelTakenEventImage => EventImage("hornet_architect_chapel_taken.png");
+
+    /// <summary>萨满教堂事件初始插图：res://silksong_mod/images/events/hornet_shaman_chapel.png</summary>
+    public static string HornetShamanChapelEventImage => EventImage("hornet_shaman_chapel.png");
+
+    /// <summary>萨满教堂取走萨满纹章后结果页插图：res://silksong_mod/images/events/hornet_shaman_chapel_taken.png</summary>
+    public static string HornetShamanChapelTakenEventImage => EventImage("hornet_shaman_chapel_taken.png");
+
     /// <summary>联机宝箱猜拳手势（gesture: point / rock / paper / scissors）。</summary>
     public static string MultiplayerHand(string gesture, string characterId = CharacterId) =>
         $"{ModImageRoot}/ui/hands/multiplayer_hand_{characterId}_{gesture}.png";
@@ -104,6 +152,13 @@ public static class SilksongAssetPaths
     /// </summary>
     public static string HornetCombatVfxFrame(string vfxName, int frameIndex, string characterId = CharacterId) =>
         $"{ModImageRoot}/vfx/characters/{characterId}/{vfxName}/{vfxName}_{frameIndex:00}.png";
+
+    /// <summary>
+    /// 场景级法术演出特效序列帧：.../images/vfx/spells/{sequenceDir}/{prefix}_00.png（_01, _02 ...）
+    /// 例：SpellVfxFrame("pale_nails/blade", "blade", 0)。
+    /// </summary>
+    public static string SpellVfxFrame(string sequenceDir, string prefix, int frameIndex) =>
+        $"{ModImageRoot}/vfx/spells/{sequenceDir}/{prefix}_{frameIndex:00}.png";
 
     /// <summary>
     /// 大黄蜂商店（商人房间）坐姿拉琴循环序列帧（索引 0..10，共 11 帧唯一贴图，12 fps，源自
@@ -303,14 +358,146 @@ public static class SilksongAssetPaths
     /// <summary>猎手缚丝音效：res://silksong_mod/audio/sfx/hunter_bind.ogg</summary>
     public const string HunterBindSfx = ModRoot + "/audio/sfx/hunter_bind.ogg";
 
+    /// <summary>丝之矛前摇音效：res://silksong_mod/audio/sfx/silk_spear_antic.ogg</summary>
+    public const string SilkSpearAnticSfx = ModRoot + "/audio/sfx/silk_spear_antic.ogg";
+
     /// <summary>丝之矛音效：res://silksong_mod/audio/sfx/silk_spear.ogg</summary>
     public const string SilkSpearSfx = ModRoot + "/audio/sfx/silk_spear.ogg";
+
+    /// <summary>丝之矛接针音效：res://silksong_mod/audio/sfx/silk_spear_catch.ogg</summary>
+    public const string SilkSpearCatchSfx = ModRoot + "/audio/sfx/silk_spear_catch.ogg";
 
     /// <summary>灵丝风暴音效：res://silksong_mod/audio/sfx/silk_storm.ogg</summary>
     public const string SilkStormSfx = ModRoot + "/audio/sfx/silk_storm.ogg";
 
+    /// <summary>丝刃冲刺前摇音效：res://silksong_mod/audio/sfx/sharp_dart_antic.ogg</summary>
+    public const string SharpDartAnticSfx = ModRoot + "/audio/sfx/sharp_dart_antic.ogg";
+
     /// <summary>丝刃冲刺音效：res://silksong_mod/audio/sfx/silk_blade_dash.ogg</summary>
     public const string SilkBladeDashSfx = ModRoot + "/audio/sfx/silk_blade_dash.ogg";
+
+    /// <summary>十字绣架势音效：res://silksong_mod/audio/sfx/cross_stitch_prepare.ogg</summary>
+    public const string CrossStitchPrepareSfx = ModRoot + "/audio/sfx/cross_stitch_prepare.ogg";
+
+    /// <summary>十字绣拼刀音效：res://silksong_mod/audio/sfx/cross_stitch_parry.ogg</summary>
+    public const string CrossStitchParrySfx = ModRoot + "/audio/sfx/cross_stitch_parry.ogg";
+
+    /// <summary>十字绣十字连斩音效：res://silksong_mod/audio/sfx/cross_stitch_slash.ogg</summary>
+    public const string CrossStitchSlashSfx = ModRoot + "/audio/sfx/cross_stitch_slash.ogg";
+
+    /// <summary>十字绣音效：res://silksong_mod/audio/sfx/cross_stitch.ogg</summary>
+    public const string CrossStitchSfx = ModRoot + "/audio/sfx/cross_stitch.ogg";
+
+    /// <summary>符文之怒音效：res://silksong_mod/audio/sfx/rune_rage.ogg</summary>
+    public const string RuneRageSfx = ModRoot + "/audio/sfx/rune_rage.ogg";
+
+    /// <summary>苍白之爪召唤音效：res://silksong_mod/audio/sfx/pale_nails.ogg</summary>
+    public const string PaleNailsSfx = ModRoot + "/audio/sfx/pale_nails.ogg";
+
+    /// <summary>苍白之爪发射音效：res://silksong_mod/audio/sfx/pale_nails_shoot.ogg</summary>
+    public const string PaleNailsShootSfx = ModRoot + "/audio/sfx/pale_nails_shoot.ogg";
+
+    /// <summary>苍白之爪命中音效（index 0..2 → pale_nails_impact_1..3.ogg）。</summary>
+    public static string PaleNailsImpactSfx(int index) =>
+        $"{ModRoot}/audio/sfx/pale_nails_impact_{(index % 3) + 1}.ogg";
+
+    // ---- 大黄蜂战斗状态 Power 图标（可选，缺图时回退原版 Power 图标占位）----
+
+    /// <summary>弹反 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_parry_power.png</summary>
+    public static string HornetParryPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_parry_power.png";
+
+    /// <summary>弹反 Power 缺图时的原版占位图标（guarded_power）。</summary>
+    public const string VanillaHornetParryPowerIconPlaceholder =
+        "res://images/powers/guarded_power.png";
+
+    /// <summary>燃烧符文 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_burning_rune_power.png</summary>
+    public static string HornetBurningRunePowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_burning_rune_power.png";
+
+    /// <summary>燃烧符文 Power 缺图时的原版占位图标（poison_power）。</summary>
+    public const string VanillaHornetBurningRunePowerIconPlaceholder =
+        "res://images/powers/poison_power.png";
+
+    /// <summary>疾风步 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_swift_step_power.png</summary>
+    public static string HornetSwiftStepPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_swift_step_power.png";
+
+    /// <summary>疾风步 Power 缺图时的原版占位图标（soar_power，风系）。</summary>
+    public const string VanillaHornetSwiftStepPowerIconPlaceholder =
+        "res://images/powers/soar_power.png";
+
+    /// <summary>风灵谣 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_sylphsong_power.png</summary>
+    public static string HornetSylphsongPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_sylphsong_power.png";
+
+    /// <summary>风灵谣 Power 缺图时的原版占位图标（focus_power）。</summary>
+    public const string VanillaHornetSylphsongPowerIconPlaceholder =
+        "res://images/powers/focus_power.png";
+
+    /// <summary>永绽花 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_everbloom_power.png</summary>
+    public static string HornetEverbloomPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_everbloom_power.png";
+
+    /// <summary>永绽花 Power 缺图时的原版占位图标（artifact_power，负面效果免疫语义）。</summary>
+    public const string VanillaHornetEverbloomPowerIconPlaceholder =
+        "res://images/powers/artifact_power.png";
+
+    /// <summary>遥观仪 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_farsight_power.png</summary>
+    public static string HornetFarsightPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_farsight_power.png";
+
+    /// <summary>遥观仪 Power 缺图时的原版占位图标（clarity_power）。</summary>
+    public const string VanillaHornetFarsightPowerIconPlaceholder =
+        "res://images/powers/clarity_power.png";
+
+    /// <summary>收割者缚丝 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_reaper_bind_power.png</summary>
+    public static string HornetReaperBindPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_reaper_bind_power.png";
+
+    /// <summary>收割者缚丝 Power 缺图时的原版占位图标（reaper_form_power）。</summary>
+    public const string VanillaHornetReaperBindPowerIconPlaceholder =
+        "res://images/powers/reaper_form_power.png";
+
+    /// <summary>漫游者缚丝 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_wanderer_bind_power.png</summary>
+    public static string HornetWandererBindPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_wanderer_bind_power.png";
+
+    /// <summary>漫游者缚丝 Power 缺图时的原版占位图标（focus_power）。</summary>
+    public const string VanillaHornetWandererBindPowerIconPlaceholder =
+        "res://images/powers/focus_power.png";
+
+    /// <summary>野兽缚丝 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_beast_bind_power.png</summary>
+    public static string HornetBeastBindPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_beast_bind_power.png";
+
+    /// <summary>野兽缚丝 Power 缺图时的原版占位图标（rage_power）。</summary>
+    public const string VanillaHornetBeastBindPowerIconPlaceholder =
+        "res://images/powers/rage_power.png";
+
+    /// <summary>萨满缚丝 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_shaman_bind_power.png</summary>
+    public static string HornetShamanBindPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_shaman_bind_power.png";
+
+    /// <summary>萨满缚丝 Power 缺图时的原版占位图标（burst_power）。</summary>
+    public const string VanillaHornetShamanBindPowerIconPlaceholder =
+        "res://images/powers/burst_power.png";
+
+    /// <summary>扭曲根须 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_twisted_roots_power.png</summary>
+    public static string HornetTwistedRootsPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_twisted_roots_power.png";
+
+    /// <summary>扭曲根须 Power 缺图时的原版占位图标（poison_power）。</summary>
+    public const string VanillaHornetTwistedRootsPowerIconPlaceholder =
+        "res://images/powers/poison_power.png";
+
+    /// <summary>远航者缚丝 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_seafarer_bind_power.png</summary>
+    public static string HornetSeafarerBindPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_seafarer_bind_power.png";
+
+    /// <summary>远航者缚丝 Power 缺图时的原版占位图标（clarity_power）。</summary>
+    public const string VanillaHornetSeafarerBindPowerIconPlaceholder =
+        "res://images/powers/clarity_power.png";
 
     /// <summary>
     /// 大黄蜂 CharacterSelectSfx 使用的内部标记路径（并非真实 FMOD 事件）。

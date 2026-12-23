@@ -21,12 +21,24 @@ internal static class HornetCardVisuals
     private const float EnergyIconScaleFactor = 1.6f;
     private static readonly Vector2 FallbackEnergyIconSize = new(64f, 64f);
 
+    private static readonly System.Collections.Generic.Dictionary<string, bool> PathExistsCache = new(StringComparer.Ordinal);
     private static Texture2D? _attackFrameTexture;
     private static Texture2D? _skillFrameTexture;
     private static Texture2D? _powerFrameTexture;
     private static Material? _frameMaterial;
     private static Texture2D? _energyIconTexture;
     private static PackedScene? _silkOverlayScene;
+
+    /// <summary>退出前释放卡面静态资源强引用，避免残留 Texture/Material RID。</summary>
+    public static void ReleaseCachedResources()
+    {
+        _attackFrameTexture = null;
+        _skillFrameTexture = null;
+        _powerFrameTexture = null;
+        _frameMaterial = null;
+        _energyIconTexture = null;
+        _silkOverlayScene = null;
+    }
 
     public static bool IsHornetCard(CardModel? card)
     {
@@ -69,10 +81,10 @@ internal static class HornetCardVisuals
         bool isHornet = model != null && IsHornetCard(model);
         bool showSilk = IsSilkOverlayEligible(model);
 
-        // 各步骤相互隔离，避免某一节点/资源异常中断后续显隐刷新（尤其是丝线层）。
-        TryRun(() => ApplySilkOverlay(cardNode, showSilk));
-        TryRun(() => ApplyFrame(cardNode, model));
-        TryRun(() => ApplyEnergyIcon(cardNode, isHornet));
+        // 各步骤相互隔离，直接内联 try/catch 避免高频渲染热路径每次分配 3 个 Action 闭包。
+        try { ApplySilkOverlay(cardNode, showSilk); } catch (ObjectDisposedException) { }
+        try { ApplyFrame(cardNode, model); } catch (ObjectDisposedException) { }
+        try { ApplyEnergyIcon(cardNode, isHornet); } catch (ObjectDisposedException) { }
     }
 
     private static void ApplyFrame(NCard cardNode, CardModel? model)
@@ -89,13 +101,13 @@ internal static class HornetCardVisuals
         }
 
         Texture2D? frameTexture = ResolveFrameTexture(model.Type);
-        if (frameTexture != null)
+        if (frameTexture != null && !ReferenceEquals(frame.Texture, frameTexture))
         {
             frame.Texture = frameTexture;
         }
 
         Material? frameMaterial = GetCachedResource(ref _frameMaterial, SilksongAssetPaths.HornetCardFrameMaterial);
-        if (frameMaterial != null)
+        if (frameMaterial != null && !ReferenceEquals(frame.Material, frameMaterial))
         {
             frame.Material = frameMaterial;
         }
@@ -124,16 +136,20 @@ internal static class HornetCardVisuals
         if (isHornet)
         {
             Texture2D? iconTexture = GetCachedResource(ref _energyIconTexture, SilksongAssetPaths.EnergyIcon());
-            if (iconTexture != null)
+            if (iconTexture != null && !ReferenceEquals(energyIcon.Texture, iconTexture))
             {
                 energyIcon.Texture = iconTexture;
             }
 
-            Vector2 iconSize = ResolveNodeSize(energyIcon, FallbackEnergyIconSize);
-            energyIcon.PivotOffset = iconSize * 0.5f;
-            energyIcon.Scale = Vector2.One * EnergyIconScaleFactor;
-            energyIcon.ClipContents = false;
-            energyIcon.SetMeta(EnergyIconScaledMeta, true);
+            if (!energyIcon.HasMeta(EnergyIconScaledMeta))
+            {
+                Vector2 iconSize = ResolveNodeSize(energyIcon, FallbackEnergyIconSize);
+                energyIcon.PivotOffset = iconSize * 0.5f;
+                energyIcon.Scale = Vector2.One * EnergyIconScaleFactor;
+                energyIcon.ClipContents = false;
+                energyIcon.SetMeta(EnergyIconScaledMeta, true);
+            }
+
             return;
         }
 
@@ -163,7 +179,7 @@ internal static class HornetCardVisuals
 
         if (!showOverlay)
         {
-            if (existing != null)
+            if (existing != null && existing.Visible)
             {
                 existing.Visible = false;
             }
@@ -185,9 +201,12 @@ internal static class HornetCardVisuals
             overlayContainer.MoveChild(existing, 0);
         }
 
-        existing.Visible = true;
-        existing.Modulate = Colors.White;
-        existing.SelfModulate = Colors.White;
+        if (!existing.Visible)
+        {
+            existing.Visible = true;
+            existing.Modulate = Colors.White;
+            existing.SelfModulate = Colors.White;
+        }
     }
 
     private static Vector2 ResolveNodeSize(Control node, Vector2 fallback)
@@ -214,21 +233,8 @@ internal static class HornetCardVisuals
         return obj != null && GodotObject.IsInstanceValid(obj);
     }
 
-    private static void TryRun(Action action)
-    {
-        try
-        {
-            action();
-        }
-        catch (ObjectDisposedException)
-        {
-            // 节点在对象池/场景切换过程中可能已被释放，忽略并等待下一次刷新。
-        }
-    }
-
     /// <summary>
-    /// 使用 CacheMode.Ignore 自持资源，避免被游戏 AssetCache.UnloadMissedCacheAssets() 释放后继续使用已销毁对象；
-    /// 使用前仍校验实例有效性，失效时自动重新加载。
+    /// 使用 Godot 原生 CacheMode.Reuse 共享资源，并缓存路径存在性避免重复扫盘。
     /// </summary>
     private static T? GetCachedResource<T>(ref T? cache, string path) where T : Resource
     {
@@ -238,14 +244,20 @@ internal static class HornetCardVisuals
         }
 
         cache = null;
-        if (!ResourceLoader.Exists(path))
+        if (!PathExistsCache.TryGetValue(path, out bool exists))
+        {
+            exists = ResourceLoader.Exists(path);
+            PathExistsCache[path] = exists;
+        }
+
+        if (!exists)
         {
             return null;
         }
 
         try
         {
-            cache = ResourceLoader.Load<T>(path, null, ResourceLoader.CacheMode.Ignore);
+            cache = ResourceLoader.Load<T>(path, null, ResourceLoader.CacheMode.Reuse);
         }
         catch (Exception)
         {

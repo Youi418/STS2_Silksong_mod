@@ -47,7 +47,8 @@ public sealed class HornetDefend : ModCardTemplate
             base.Owner.Creature,
             DefendAnimName,
             null,
-            SilksongAssetPaths.HornetDefendSfx);
+            SilksongAssetPaths.HornetDefendSfx,
+            sfxGainOffsetDb: -4f);
 
         await CreatureCmd.GainBlock(base.Owner.Creature, base.DynamicVars.Block, cardPlay);
     }

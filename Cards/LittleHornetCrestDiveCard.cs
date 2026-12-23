@@ -38,7 +38,7 @@ public abstract class LittleHornetCrestDiveCard : LittleHornetInitialCardTemplat
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
-        SilkResource.CreateHoverTip(base.Owner)
+        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
     ];
 
     protected virtual decimal BaseDamage => LittleHornetCrestAttackCard.DefaultBaseDamage;

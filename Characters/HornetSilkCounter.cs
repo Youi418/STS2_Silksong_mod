@@ -65,6 +65,8 @@ public partial class HornetSilkCounter : Control
     public void Initialize(Player player)
     {
         _player = player;
+        SilkResource.MaxAmountChanged -= OnSilkMaxAmountChanged;
+        SilkResource.MaxAmountChanged += OnSilkMaxAmountChanged;
         if (IsNodeReady())
         {
             BindStateAndRefresh();
@@ -117,6 +119,7 @@ public partial class HornetSilkCounter : Control
 
     public override void _ExitTree()
     {
+        SilkResource.MaxAmountChanged -= OnSilkMaxAmountChanged;
         if (_boundState != null)
         {
             _boundState.Changed -= OnSilkStateChanged;
@@ -203,6 +206,17 @@ public partial class HornetSilkCounter : Control
         }
 
         RefreshDisplay(animateGain: change.NewAmount > change.OldAmount);
+    }
+
+    /// <summary>灵丝上限动态变化（如寄生诅咒进出牌）时刷新「当前/上限」显示，不播放获得脉冲。</summary>
+    private void OnSilkMaxAmountChanged(Player player)
+    {
+        if (_player == null || !ReferenceEquals(player, _player))
+        {
+            return;
+        }
+
+        RefreshDisplay(animateGain: false);
     }
 
     private void RefreshDisplay(bool animateGain)

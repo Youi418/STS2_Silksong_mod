@@ -188,12 +188,23 @@ internal partial class HornetSelectAudioController : Node
         {
             _bgmPlayer?.Stop();
             _sfxPlayer?.Stop();
+            if (_bgmPlayer != null && GodotObject.IsInstanceValid(_bgmPlayer))
+            {
+                _bgmPlayer.Stream = null;
+            }
+
+            if (_sfxPlayer != null && GodotObject.IsInstanceValid(_sfxPlayer))
+            {
+                _sfxPlayer.Stream = null;
+            }
         }
         catch (Exception)
         {
             // 节点销毁阶段忽略异常。
         }
 
+        _bgmStream = null;
+        _sfxStream = null;
         RestoreVanillaMusic();
     }
 
@@ -500,7 +511,7 @@ internal partial class HornetSelectAudioController : Node
 
         try
         {
-            AudioStream? stream = ResourceLoader.Load<AudioStream>(path, null, ResourceLoader.CacheMode.Ignore);
+            AudioStream? stream = ResourceLoader.Load<AudioStream>(path, null, ResourceLoader.CacheMode.Reuse);
             if (stream == null)
             {
                 return null;

@@ -2,15 +2,21 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Mechanics;
+using SilksongMod.Powers;
 using STS2RitsuLib.Patching.Models;
 
 namespace SilksongMod.Patches;
@@ -388,5 +394,116 @@ public sealed class HornetCrestInventorySyncPatch : IPatchMethod
                 HornetCrestRules.SyncPlayerCrestState(player);
             }
         }
+    }
+}
+
+/// <summary>
+/// 【远航者缚丝 · 全攻击强制真实伤害】：
+/// 拦截 <c>CreatureCmd.Damage(PlayerChoiceContext, IEnumerable&lt;DamageTargetData&gt;?, decimal, ValueProp, Creature?, CardModel?, CardPlay?, ModifyDamageHookType)</c>：
+/// 当伤害来源是持有【远航者缚丝】（<see cref="HornetSeafarerBindPower"/>）的玩家打出的攻击牌时，
+/// 改由 <see cref="HornetTrueDamageRules.DealForcedTrueDamageAsync"/> 逐目标结算强制真实伤害
+/// （绕过格挡、减伤、无形与本模组穿盾上限，直接扣血并正常触发事后伤害钩子），并回传 DamageResult 供攻击命令汇总。
+/// </summary>
+public sealed class HornetSeafarerTrueDamagePatch : IPatchMethod
+{
+    public static string PatchId => "hornet_seafarer_bind_forced_true_damage_attacks";
+
+    public static bool IsCritical => false;
+
+    public static string Description =>
+        "Redirect owner's Attack card damage to HornetTrueDamageRules while HornetSeafarerBindPower is active";
+
+    public static ModPatchTarget[] GetTargets()
+    {
+        return
+        [
+            new ModPatchTarget(
+                typeof(CreatureCmd),
+                nameof(CreatureCmd.Damage),
+                [
+                    typeof(PlayerChoiceContext),
+                    typeof(IEnumerable<DamageTargetData>),
+                    typeof(decimal),
+                    typeof(ValueProp),
+                    typeof(Creature),
+                    typeof(CardModel),
+                    typeof(CardPlay),
+                    typeof(ModifyDamageHookType)
+                ])
+        ];
+    }
+
+    public static bool Prefix(
+        PlayerChoiceContext __0,
+        IEnumerable<DamageTargetData>? __1,
+        decimal __2,
+        ValueProp __3,
+        Creature? __4,
+        CardModel? __5,
+        CardPlay? __6,
+        ModifyDamageHookType __7,
+        ref Task<IEnumerable<DamageResult>> __result)
+    {
+        if (!CombatManager.Instance.IsInProgress
+            || __1 == null
+            || __2 <= 0m
+            || __4 == null
+            || __5 == null
+            || __7 != ModifyDamageHookType.All
+            || !__3.HasFlag(ValueProp.Move)
+            || !__4.HasPower<HornetSeafarerBindPower>())
+        {
+            return true;
+        }
+
+        Player? player = __4.Player;
+        if (player == null
+            || !__5.IsMutable
+            || __5.Owner != player
+            || __5.Type != CardType.Attack)
+        {
+            return true;
+        }
+
+        List<DamageTargetData> targets = __1.ToList();
+        if (targets.Count == 0)
+        {
+            return true;
+        }
+
+        __result = DealForcedAttackAsync(__0, targets, __2, __4, __5);
+        return false;
+    }
+
+    private static async Task<IEnumerable<DamageResult>> DealForcedAttackAsync(
+        PlayerChoiceContext choiceContext,
+        List<DamageTargetData> targets,
+        decimal amount,
+        Creature dealer,
+        CardModel cardSource)
+    {
+        List<DamageResult> results = [];
+        foreach (DamageTargetData data in targets)
+        {
+            Creature? target = data.target;
+            if (target == null || target.IsDead)
+            {
+                continue;
+            }
+
+            DamageResult? result = await HornetTrueDamageRules.DealForcedTrueDamageAsync(
+                choiceContext,
+                target,
+                amount,
+                dealer,
+                cardSource,
+                data.hitVfx);
+            if (result != null)
+            {
+                results.Add(result);
+            }
+        }
+
+        return results;
     }
 }

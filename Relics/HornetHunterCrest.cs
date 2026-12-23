@@ -47,6 +47,9 @@ public sealed class HornetHunterCrest : HornetCrestRelic
 
     public override Type BindCardType => typeof(HornetHunterBind);
 
+    /// <summary>猎手纹章对应的「蓄力斩」形态（接入猎手专注乘区与跨纹章切换继承）。</summary>
+    public override Type? ChargeAttackCardType => typeof(HornetHunterChargeSlash);
+
     private int _focusHits;
 
     /// <summary>[SavedProperty] 猎手跨战斗累计专注命中次数（0～12；跨战斗与读档保留，任意 &gt; 0 生命伤害清零）。</summary>

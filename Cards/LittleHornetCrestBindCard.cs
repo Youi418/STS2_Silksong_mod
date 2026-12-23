@@ -39,7 +39,7 @@ public abstract class LittleHornetCrestBindCard : LittleHornetInitialCardTemplat
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
-        SilkResource.CreateHoverTip(base.Owner)
+        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
     ];
 
     protected virtual decimal HealAmount => 30m;

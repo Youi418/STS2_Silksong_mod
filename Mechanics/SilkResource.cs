@@ -45,6 +45,21 @@ public static class SilkResource
     /// <summary>卡面耗丝角标槽位：与储君星辉费用图标（StarIcon）相同的卡片左上角槽位。</summary>
     private static readonly Rect2 CardCostSlot = new(-186f, -189f, 58f, 58f);
 
+    /// <summary>
+    /// 灵丝上限发生变化（如【寄生诅咒】进入/离开手牌导致 3 ↔ 9 动态切换）时触发，供灵丝计数器刷新「当前/上限」显示。
+    /// 仅表现层通知，不参与任何战斗数值结算。
+    /// </summary>
+    public static event System.Action<Player>? MaxAmountChanged;
+
+    /// <summary>通知指定玩家的灵丝计数器刷新上限显示（纯表现层）。</summary>
+    public static void NotifyMaxAmountChanged(Player? player)
+    {
+        if (player != null)
+        {
+            MaxAmountChanged?.Invoke(player);
+        }
+    }
+
     /// <summary>已注册的灵丝副资源定义（须先调用 <see cref="Register"/>）。</summary>
     public static SecondaryResourceDefinition Definition { get; private set; } = null!;
 

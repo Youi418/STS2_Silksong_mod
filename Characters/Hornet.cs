@@ -130,12 +130,21 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     /// <summary>地图上的角色标记。</summary>
     public override string? CustomMapMarkerPath => SilksongAssetPaths.MapMarker();
 
+    private static readonly Dictionary<string, bool> PathExistsCache = new(System.StringComparer.Ordinal);
+
     /// <summary>
     /// 模组自有图片已导入且存在时使用新路径，否则沿用 placeholder（铁甲战士）的原版路径，避免缺图报错。
+    /// 结果按路径缓存，避免属性高频访问时反复调用 ResourceLoader.Exists。
     /// </summary>
     private static string? ExistsOrPlaceholder(string modPath, string? placeholderPath)
     {
-        return ResourceLoader.Exists(modPath) ? modPath : placeholderPath;
+        if (!PathExistsCache.TryGetValue(modPath, out bool exists))
+        {
+            exists = ResourceLoader.Exists(modPath);
+            PathExistsCache[modPath] = exists;
+        }
+
+        return exists ? modPath : placeholderPath;
     }
 
     /// <summary>
@@ -163,7 +172,8 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     protected override IReadOnlyList<RelicModel> LocalStartingRelics =>
     [
         ModelDb.Relic<WeaverSpindle>(),
-        ModelDb.Relic<HornetHunterCrest>()
+        ModelDb.Relic<HornetHunterCrest>(),
+        ModelDb.Relic<HornetDebugFullSilkRelic>() // TODO(TEMP-TEST): 仅测试用临时遗物，验收后移除
     ];
 
     /// <summary>

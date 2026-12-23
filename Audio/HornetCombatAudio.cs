@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Godot;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Nodes;
@@ -21,8 +20,38 @@ public static class HornetCombatAudio
 
     private static HornetCombatAudioController? _controller;
 
-    /// <summary>若音频资源存在则播放；路径为空或资源缺失时静默跳过（不影响战斗流程）。</summary>
-    public static void PlaySfxIfExists(string? sfxPath)
+    /// <summary>按需预热单条战斗音效流（使用 CacheMode.Reuse，由当前牌组轻预热调用）。</summary>
+    public static void PreloadSfx(string? sfxPath)
+    {
+        if (string.IsNullOrWhiteSpace(sfxPath))
+        {
+            return;
+        }
+
+        try
+        {
+            EnsureController()?.PreloadSfx(sfxPath);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] 预热大黄蜂战斗音效失败（已忽略） {sfxPath}: {ex.Message}");
+        }
+    }
+
+    /// <summary>释放战斗音效缓存强引用（战斗结束与退出时调用）。</summary>
+    public static void ReleaseCachedStreams()
+    {
+        if (_controller != null && GodotObject.IsInstanceValid(_controller))
+        {
+            _controller.ReleaseCachedStreams();
+        }
+    }
+
+    /// <summary>
+    /// 若音频资源存在则播放；路径为空或资源缺失时静默跳过（不影响战斗流程）。
+    /// <paramref name="gainOffsetDb"/> 为单条音效相对基准增益的微调（dB，默认 0，不影响其他音效）。
+    /// </summary>
+    public static void PlaySfxIfExists(string? sfxPath, float gainOffsetDb = 0f)
     {
         if (string.IsNullOrWhiteSpace(sfxPath))
         {
@@ -36,7 +65,7 @@ public static class HornetCombatAudio
                 return;
             }
 
-            EnsureController()?.PlaySfx(sfxPath);
+            EnsureController()?.PlaySfx(sfxPath, gainOffsetDb);
         }
         catch (Exception ex)
         {
@@ -92,8 +121,8 @@ public static class HornetCombatAudio
 /// </summary>
 internal partial class HornetCombatAudioController : Node
 {
-    /// <summary>可同时播放的音效通道数。</summary>
-    private const int VoiceCount = 4;
+    /// <summary>可同时播放的音效通道数（足够容纳多段法术连发与命中音不互相截断）。</summary>
+    private const int VoiceCount = 8;
 
     private const float DefaultSliderValue = 0.5f;
     private const float MinLinearGain = 0.0001f;
@@ -110,6 +139,7 @@ internal partial class HornetCombatAudioController : Node
 
     private readonly List<AudioStreamPlayer> _players = [];
     private readonly Dictionary<string, AudioStream> _streamCache = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, bool> _pathExistsCache = new(StringComparer.Ordinal);
     private int _nextPlayerIndex;
 
     public override void _Ready()
@@ -118,7 +148,37 @@ internal partial class HornetCombatAudioController : Node
         EnsurePlayers();
     }
 
-    public void PlaySfx(string sfxPath)
+    public override void _ExitTree()
+    {
+        ReleaseCachedStreams();
+        base._ExitTree();
+    }
+
+    public void ReleaseCachedStreams()
+    {
+        foreach (AudioStreamPlayer player in _players)
+        {
+            if (player != null && GodotObject.IsInstanceValid(player))
+            {
+                player.Stop();
+                player.Stream = null;
+            }
+        }
+
+        _streamCache.Clear();
+    }
+
+    public void PreloadSfx(string sfxPath)
+    {
+        if (string.IsNullOrWhiteSpace(sfxPath))
+        {
+            return;
+        }
+
+        LoadStream(sfxPath);
+    }
+
+    public void PlaySfx(string sfxPath, float gainOffsetDb = 0f)
     {
         EnsurePlayers();
         AudioStream? stream = LoadStream(sfxPath);
@@ -133,13 +193,12 @@ internal partial class HornetCombatAudioController : Node
             return;
         }
 
-        float volumeDb = ComputeVolumeDb();
+        float volumeDb = ComputeVolumeDb(gainOffsetDb);
         try
         {
             player.Stop();
             player.Stream = stream;
             player.VolumeDb = volumeDb;
-            LogVolumeSnapshot(sfxPath, volumeDb);
             player.Play();
         }
         catch (Exception ex)
@@ -212,14 +271,20 @@ internal partial class HornetCombatAudioController : Node
         }
 
         _streamCache.Remove(sfxPath);
-        if (!ResourceLoader.Exists(sfxPath))
+        if (!_pathExistsCache.TryGetValue(sfxPath, out bool exists))
+        {
+            exists = ResourceLoader.Exists(sfxPath);
+            _pathExistsCache[sfxPath] = exists;
+        }
+
+        if (!exists)
         {
             return null;
         }
 
         try
         {
-            AudioStream? stream = ResourceLoader.Load<AudioStream>(sfxPath, null, ResourceLoader.CacheMode.Ignore);
+            AudioStream? stream = ResourceLoader.Load<AudioStream>(sfxPath, null, ResourceLoader.CacheMode.Reuse);
             if (stream == null)
             {
                 return null;
@@ -250,9 +315,9 @@ internal partial class HornetCombatAudioController : Node
     /// master/sfx 滑条各自按 0.5=1.0 归一化（0 静音，1.0=2 倍），叠乘基准增益后夹在防削波上限内。
     /// 不照搬 FMOD 的 master² × channel² 双重平方衰减。
     /// </summary>
-    private static float ComputeSfxLinearGain(float master, float sfx)
+    private static float ComputeSfxLinearGain(float master, float sfx, float gainOffsetDb = 0f)
     {
-        float gain = NormalizeSlider(master) * NormalizeSlider(sfx) * Mathf.DbToLinear(SfxGainDb);
+        float gain = NormalizeSlider(master) * NormalizeSlider(sfx) * Mathf.DbToLinear(SfxGainDb + gainOffsetDb);
         return Mathf.Min(gain, SfxMaxLinearGain);
     }
 
@@ -261,22 +326,12 @@ internal partial class HornetCombatAudioController : Node
         return Mathf.Clamp(value / DefaultSliderValue, 0f, 2f);
     }
 
-    private static float ComputeVolumeDb()
+    private static float ComputeVolumeDb(float gainOffsetDb = 0f)
     {
         float master = ReadSetting(static s => s.VolumeMaster);
         float sfx = ReadSetting(static s => s.VolumeSfx);
-        float linearGain = ComputeSfxLinearGain(master, sfx);
+        float linearGain = ComputeSfxLinearGain(master, sfx, gainOffsetDb);
         return linearGain <= MinLinearGain ? SilentDb : Mathf.LinearToDb(linearGain);
-    }
-
-    private static void LogVolumeSnapshot(string sfxPath, float volumeDb)
-    {
-        float master = ReadSetting(static s => s.VolumeMaster);
-        float sfx = ReadSetting(static s => s.VolumeSfx);
-        float bgm = ReadSetting(static s => s.VolumeBgm);
-        float linearGain = ComputeSfxLinearGain(master, sfx);
-        string fileName = Path.GetFileName(sfxPath);
-        Log.Info($"[SilksongMod] SFX({fileName}) 音量: settings(master={master:F2}, sfx={sfx:F2}, bgm={bgm:F2}) baseGain={SfxGainDb:+0.0;-0.0;0.0}dB linearGain={linearGain:F4} -> VolumeDb={volumeDb:F2}dB");
     }
 
     private static float ReadSetting(Func<SettingsSave, float> selector)
