@@ -63,20 +63,24 @@ public sealed class HornetCardPool : CardPoolModel, IModTextEnergyIconPool, IMod
     }
 
     /// <summary>
-    /// 蓄力斩池代表过滤：反编译核实 <c>CardPoolModel.GetUnlockedCards</c> 统一经由此虚方法过滤，
-    /// 而 <c>CardCreationOptions.GetPossibleCards</c>（战后/事件/修饰符奖励）、
-    /// <c>MerchantInventory.GetDefaultCharacterCardEntries</c>（商店角色牌槽）、
-    /// <c>CardFactory.GetDefaultTransformationOptions</c>（变形候选池）以及
-    /// AttackPotion / Discovery / White Noise 等战斗生成入口全部经 <c>GetUnlockedCards</c> 取池。
-    /// 这里仅保留 <see cref="HornetCrestChargeSlashCard.IsPoolRepresentative"/> 为 true 的
-    /// <see cref="HornetHunterChargeSlash"/>（1 张罕见蓄力斩，池权重严格 1×），
-    /// 其余 7 张女巫/建筑师/萨满/远航者/收割者/漫游者/野兽蓄力斩不进入任何随机候选池，
-    /// 仅由切纹章替换 / 奖励与商店展示对齐钩子按当前激活纹章生成。
+    /// 池过滤：
+    /// 1. 蓄力斩池代表过滤：反编译核实 <c>CardPoolModel.GetUnlockedCards</c> 统一经由此虚方法过滤，
+    ///    而 <c>CardCreationOptions.GetPossibleCards</c>（战后/事件/修饰符奖励）、
+    ///    <c>MerchantInventory.GetDefaultCharacterCardEntries</c>（商店角色牌槽）、
+    ///    <c>CardFactory.GetDefaultTransformationOptions</c>（变形候选池）以及
+    ///    AttackPotion / Discovery / White Noise 等战斗生成入口全部经 <c>GetUnlockedCards</c> 取池。
+    ///    这里仅保留 <see cref="HornetCrestChargeSlashCard.IsPoolRepresentative"/> 为 true 的
+    ///    <see cref="HornetHunterChargeSlash"/>（1 张罕见蓄力斩，池权重严格 1×），
+    ///    其余 7 张女巫/建筑师/萨满/远航者/收割者/漫游者/野兽蓄力斩不进入任何随机候选池，
+    ///    仅由切纹章替换 / 奖励与商店展示对齐钩子按当前激活纹章生成。
+    /// 2. 仅衍生牌过滤：<see cref="HornetTwinClawMirror"/>【双生爪镜】仅由【爪镜】生成，
+    ///    严禁进入奖励池、商店、变形池与战斗随机生成池。
     /// </summary>
     protected override IEnumerable<CardModel> FilterThroughEpochs(UnlockState unlockState, IEnumerable<CardModel> cards)
     {
         return cards
-            .Where(card => card is not HornetCrestChargeSlashCard chargeSlash || chargeSlash.IsPoolRepresentative)
+            .Where(card => (card is not HornetCrestChargeSlashCard chargeSlash || chargeSlash.IsPoolRepresentative)
+                           && card is not HornetTwinClawMirror)
             .ToList();
     }
 }

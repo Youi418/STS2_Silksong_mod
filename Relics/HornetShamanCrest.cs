@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
 using SilksongMod.Cards;
 using SilksongMod.Mechanics;
+using SilksongMod.Powers;
 using STS2RitsuLib.Scaffolding.Content;
 
 namespace SilksongMod.Relics;
@@ -65,7 +66,11 @@ public sealed class HornetShamanCrest : HornetCrestRelic
         return Task.CompletedTask;
     }
 
-    /// <summary>常驻被动：萨满纹章激活时，灵丝技能（白卡）伤害 ×1.4。</summary>
+    /// <summary>
+    /// 常驻被动：萨满纹章激活时，灵丝技能（白卡）伤害 ×1.4。
+    /// 若持有者同时持有【伏特丝】（+25%），在统一加法倍率入口合并为 1.40 + 0.25 = 1.65，
+    /// 由本纹章独占返回，<see cref="HornetVoltFilamentPower"/> 自身在萨满激活时返回 1，避免乘算成 1.75。
+    /// </summary>
     public override decimal ModifyDamageMultiplicative(
         Creature? target,
         decimal amount,
@@ -84,6 +89,12 @@ public sealed class HornetShamanCrest : HornetCrestRelic
             return 1m;
         }
 
-        return SilkSkillDamageMultiplier;
+        decimal multiplier = SilkSkillDamageMultiplier;
+        if (base.Owner.Creature != null && base.Owner.Creature.GetPower<HornetVoltFilamentPower>() != null)
+        {
+            multiplier += HornetVoltFilamentPower.DamageBonusMultiplier;
+        }
+
+        return multiplier;
     }
 }

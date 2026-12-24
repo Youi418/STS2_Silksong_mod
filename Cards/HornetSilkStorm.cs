@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -10,7 +11,9 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
+using SilksongMod.Audio;
 using SilksongMod.Characters;
+using SilksongMod.Powers;
 using SilksongMod.Vfx;
 
 namespace SilksongMod.Cards;
@@ -88,6 +91,7 @@ public sealed class HornetSilkStorm : HornetSilkSkillCard
         int hits = base.DynamicVars[HitsVarName].IntValue;
         HornetCreatureVisuals? visuals = HornetCreatureVisuals.TryGetForCreature(base.Owner.Creature);
         Vector2? enemyCenter = HornetCombatVfx.GetEnemySideCenter(combatState);
+        bool voltActive = HornetVoltFilamentPower.IsActiveFor(base.Owner.Creature);
 
         try
         {
@@ -127,6 +131,11 @@ public sealed class HornetSilkStorm : HornetSilkSkillCard
             bool hasSlash2Frames = HornetCombatVfx.HasFrames(Slash2Frame);
             bool hasCustomVfx = hasFlashFrames || hasSphereFrames || hasSlash1Frames || hasSlash2Frames;
 
+            if (voltActive)
+            {
+                HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.ToolVoltStormSfx);
+            }
+
             if (stormCenter.HasValue)
             {
                 if (hasFlashFrames)
@@ -156,6 +165,22 @@ public sealed class HornetSilkStorm : HornetSilkSkillCard
                         fps: SphereFps,
                         endDuration: SphereEndDuration);
                 }
+
+                if (voltActive && HornetCombatVfx.HasFrames(ZapSphereFrame))
+                {
+                    // 伏特丝：在风暴球体上同步 Additive 叠播紫电风暴（silk_storm_zap，9 帧 @20 FPS）。
+                    HornetCombatVfx.PlayGrowingLoop(
+                        stormCenter.Value,
+                        ZapSphereFrame,
+                        startScale: SphereStartScale,
+                        targetScale: SphereTargetScale,
+                        growDuration: SphereGrowDuration,
+                        holdDuration: SphereHoldDuration,
+                        endScale: SphereEndScale,
+                        fps: 20f,
+                        endDuration: SphereEndDuration,
+                        additive: true);
+                }
             }
 
             // 等待风暴球膨胀展开后再结算多段伤害，避免伤害早于球体成型。
@@ -180,7 +205,18 @@ public sealed class HornetSilkStorm : HornetSilkSkillCard
                 attack = attack.WithHitFx("vfx/vfx_attack_slash");
             }
 
-            await attack.Execute(choiceContext);
+            AttackCommand command = await attack.Execute(choiceContext);
+
+            if (voltActive && base.Owner?.Creature != null)
+            {
+                List<Creature> hitTargets = HornetVoltFilamentPower.CollectSurvivingEnemyTargets(command);
+                await HornetVoltFilamentPower.ApplyBonusDamageAsync(
+                    choiceContext,
+                    base.Owner.Creature,
+                    hitTargets,
+                    2,
+                    playSfx: false);
+            }
 
             // 防止快速模式下多段伤害瞬间结算完毕导致大黄蜂提前飞回，让 16 帧发力与丝球完整呈现。
             if (CombatManager.Instance.IsInProgress && !CombatManager.Instance.IsOverOrEnding)
@@ -279,6 +315,9 @@ public sealed class HornetSilkStorm : HornetSilkSkillCard
 
     private static string SphereFrame(int index) =>
         SilksongAssetPaths.SpellVfxFrame("thread_storm/sphere", "sphere", index);
+
+    private static string ZapSphereFrame(int index) =>
+        index < 9 ? SilksongAssetPaths.ZapVfxFrame("silk_storm_zap", index) : string.Empty;
 
     private static string Slash1Frame(int index) =>
         SilksongAssetPaths.SpellVfxFrame("thread_storm/slash1", "slash1", index);

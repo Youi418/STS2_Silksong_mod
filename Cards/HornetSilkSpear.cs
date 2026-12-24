@@ -2,14 +2,18 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
+using SilksongMod.Audio;
 using SilksongMod.Characters;
+using SilksongMod.Powers;
 using SilksongMod.Vfx;
 
 namespace SilksongMod.Cards;
@@ -53,18 +57,20 @@ public sealed class HornetSilkSpear : HornetSilkSkillCard
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ICombatState? combatState = base.CombatState;
-        if (base.Owner == null || combatState == null)
+        var owner = base.Owner;
+        if (owner == null || combatState == null)
         {
             return;
         }
 
-        HornetCreatureVisuals? visuals = HornetCreatureVisuals.TryGetForCreature(base.Owner.Creature);
+        HornetCreatureVisuals? visuals = HornetCreatureVisuals.TryGetForCreature(owner.Creature);
+        bool voltActive = HornetVoltFilamentPower.IsActiveFor(owner.Creature);
 
         try
         {
             // ===== 段 1：蓄力前摇（NeedleThrow AnticG，5 帧 / 14 fps ≈ 0.36s） =====
             HornetCreatureVisuals.TryPlayForCreature(
-                base.Owner.Creature,
+                owner.Creature,
                 AnticAnimName,
                 vfxName: null,
                 sfxPath: SilksongAssetPaths.SilkSpearAnticSfx,
@@ -73,7 +79,7 @@ public sealed class HornetSilkSpear : HornetSilkSkillCard
 
             // ===== 段 2：投矛贯穿 + 丝线牵引回拉（Needle_Throw_Simple 三轨） =====
             HornetCreatureVisuals.TryPlayForCreature(
-                base.Owner.Creature,
+                owner.Creature,
                 ThrowingAnimName,
                 vfxName: null,
                 sfxPath: SilksongAssetPaths.SilkSpearSfx,
@@ -85,8 +91,9 @@ public sealed class HornetSilkSpear : HornetSilkSkillCard
             bool hasBurstFrames = HornetCombatVfx.HasFrames(BurstFrame);
             bool hasBladeFrames = HornetCombatVfx.HasFrames(BladeFrame);
             bool hasCustomVfx = hasBeamFrames || hasThreadFrames || hasBurstFrames || hasBladeFrames;
+            bool voltSfxPlayed = false;
 
-            Vector2? playerCenterOpt = HornetCombatVfx.GetCreatureCenter(base.Owner.Creature);
+            Vector2? playerCenterOpt = HornetCombatVfx.GetCreatureCenter(owner.Creature);
             Vector2? enemyCenterOpt = HornetCombatVfx.GetEnemySideCenter(combatState);
 
             if (hasCustomVfx && playerCenterOpt.HasValue)
@@ -129,6 +136,22 @@ public sealed class HornetSilkSpear : HornetSilkSkillCard
                             fitLength: true);
                     }
 
+                    // 伏特丝：沿同一条贯穿轨迹以 Additive 叠播顺电雷纹束（silk_spear_zap，12 帧 @24 FPS）。
+                    if (voltActive && HornetCombatVfx.HasFrames(ZapBeamFrame))
+                    {
+                        HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.ToolVoltOverlaySfx);
+                        voltSfxPlayed = true;
+                        HornetCombatVfx.PlayBeam(
+                            start,
+                            end,
+                            ZapBeamFrame,
+                            fps: 24f,
+                            scale: 1f,
+                            spriteFacesLeft: true,
+                            fitLength: true,
+                            additive: true);
+                    }
+
                     // 轨道 2：丝线牵引与回拉（needle_throw_thread_double_frames 原版 8 帧顺序）。
                     if (hasThreadFrames)
                     {
@@ -162,6 +185,11 @@ public sealed class HornetSilkSpear : HornetSilkSkillCard
 
             await Cmd.CustomScaledWait(0.16f, 0.20f);
 
+            if (voltActive && !voltSfxPlayed)
+            {
+                HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.ToolVoltOverlaySfx);
+            }
+
             var attack = DamageCmd.Attack(base.DynamicVars.Damage.BaseValue)
                 .FromCard(this, cardPlay)
                 .WithNoAttackerAnim()
@@ -172,7 +200,18 @@ public sealed class HornetSilkSpear : HornetSilkSkillCard
                 attack = attack.WithHitFx("vfx/vfx_attack_slash");
             }
 
-            await attack.Execute(choiceContext);
+            AttackCommand command = await attack.Execute(choiceContext);
+
+            if (voltActive && owner.Creature is Creature ownerCreature)
+            {
+                List<Creature> hitTargets = HornetVoltFilamentPower.CollectSurvivingEnemyTargets(command);
+                await HornetVoltFilamentPower.ApplyBonusDamageAsync(
+                    choiceContext,
+                    ownerCreature,
+                    hitTargets,
+                    2,
+                    playSfx: false);
+            }
 
             // 等待丝线回拉动画完整走完后再接针。
             if (CombatManager.Instance.IsInProgress && !CombatManager.Instance.IsOverOrEnding)
@@ -181,7 +220,7 @@ public sealed class HornetSilkSpear : HornetSilkSkillCard
 
                 // ===== 段 3：接针回弹（NeedleThrow Catch + hornet_needle_catch.wav + 轻度后坐） =====
                 HornetCreatureVisuals.TryPlayForCreature(
-                    base.Owner.Creature,
+                    owner.Creature,
                     CatchAnimName,
                     vfxName: null,
                     sfxPath: SilksongAssetPaths.SilkSpearCatchSfx,
@@ -225,6 +264,9 @@ public sealed class HornetSilkSpear : HornetSilkSkillCard
 
     private static string BladeFrame(int index) =>
         index == 0 ? SilksongAssetPaths.SpellVfxFrame("silk_spear/blade", "blade", 0) : string.Empty;
+
+    private static string ZapBeamFrame(int index) =>
+        index < 12 ? SilksongAssetPaths.ZapVfxFrame("silk_spear_zap", index) : string.Empty;
 
     protected override void OnUpgrade()
     {

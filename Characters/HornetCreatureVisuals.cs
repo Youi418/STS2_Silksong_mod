@@ -21,6 +21,41 @@ namespace SilksongMod.Characters;
 /// </summary>
 public partial class HornetCreatureVisuals : NCreatureVisuals
 {
+    // ---- 红色工具本体动作《丝之歌》源码真值帧率（ToolThrow Q / ToolThrowAlt Q 40 FPS，第 2 帧 0.05s 出手）----
+    /// <summary>tool_throw：ToolThrow Q 8 帧（含双拍停帧）@40 FPS = 0.200s，第 2 帧 0.050s 出手。</summary>
+    public const float ToolThrowFps = 40f;
+
+    /// <summary>tool_throw_alt：ToolThrowAlt Q 8 帧 @40 FPS = 0.200s，第 2 帧 0.050s 出手。</summary>
+    public const float ToolThrowAltFps = 40f;
+
+    /// <summary>linecaster_throw：9 帧 @12 FPS = 0.75s，第 3 帧 0.25s 甩出丝线与钩针。</summary>
+    public const float LinecasterThrowFps = 12f;
+
+    /// <summary>webshot_fire_weaver：9 帧 @15 FPS = 0.60s（前 7 帧蓄力，0.44s 开火），仅编织者丝弹使用。</summary>
+    public const float WebShotWeaverFps = 15f;
+
+    /// <summary>webshot_fire_quick：3 帧 @12 FPS = 0.25s（1 帧速射，0.08s 开火），熔炉之女 / 建筑师丝弹使用。</summary>
+    public const float WebShotQuickFps = 12f;
+
+    // ---- Phase 3C 红色工具《丝之歌》原版专属本体动作帧率 ----
+    /// <summary>screw_attack（掘洞钻）：8 帧 @16 FPS = 0.50s。</summary>
+    public const float ScrewAttackFps = 16f;
+
+    /// <summary>rosary_cannon_charge / rosary_cannon_shoot（念珠炮）：6 帧 / 5 帧 @18 FPS。</summary>
+    public const float RosaryCannonFps = 18f;
+
+    /// <summary>flint_strike（燧石板）：Pt1 6 帧 + Pt2 8 帧 @15 FPS = 0.93s，0.40s 进入 Pt2。</summary>
+    public const float FlintStrikeFps = 15f;
+
+    /// <summary>snare_set（陷阱设置器）：Start 4 + Land 5 + End 2 帧 @12 FPS ≈ 0.92s，0.33s 落地。</summary>
+    public const float SnareSetFps = 12f;
+
+    /// <summary>flea_brew（跳蚤秘酿）：10 帧 @18 FPS ≈ 0.56s，第 3 帧 0.17s 触发。</summary>
+    public const float FleaBrewFps = 18f;
+
+    /// <summary>syringe_inject（生质液瓶）：Syringe_Antic 5 + Hit 3 + End 1 帧 @13 FPS ≈ 0.69s，0.38s 扎入。</summary>
+    public const float SyringeInjectFps = 13f;
+
     private const string SpriteRootPath = "Visuals/SpriteRoot";
     private const string BodySpritePath = SpriteRootPath + "/AnimatedSprite2D";
     private const string IdleAnimation = "Idle";
@@ -36,6 +71,7 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
     private bool _bodyFinishedConnected;
     private bool _vfxFinishedConnected;
     private Tween? _visualMoveTween;
+    private Tween? _bodyFlashTween;
 
     /// <summary>本体序列帧节点（节点名固定为 AnimatedSprite2D，便于 RitsuLib 后端自动发现）。</summary>
     public AnimatedSprite2D? BodySprite => GetNodeOrNull<AnimatedSprite2D>(BodySpritePath);
@@ -56,7 +92,62 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
     public override void _ExitTree()
     {
         KillVisualMoveTween();
+        KillBodyFlashTween();
         base._ExitTree();
+    }
+
+    /// <summary>便捷入口：按生物触发一次短暂的淡蓝色本体闪光（生质液瓶扎入瞬间使用）。</summary>
+    public static void TryFlashBodyForCreature(Creature? creature, Color color, float duration = 0.30f)
+    {
+        if (creature == null)
+        {
+            return;
+        }
+
+        try
+        {
+            NCreature? creatureNode = NCombatRoom.Instance?.GetCreatureNode(creature);
+            if (creatureNode?.Visuals is HornetCreatureVisuals visuals
+                && GodotObject.IsInstanceValid(visuals))
+            {
+                visuals.PlayBodyFlash(color, duration);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] 播放大黄蜂本体闪光失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>本体帧短暂染色闪光并平滑恢复白色（纯表现层）。</summary>
+    public void PlayBodyFlash(Color color, float duration = 0.30f)
+    {
+        AnimatedSprite2D? body = BodySprite;
+        if (body == null || !GodotObject.IsInstanceValid(body))
+        {
+            return;
+        }
+
+        KillBodyFlashTween();
+        body.Modulate = color;
+        _bodyFlashTween = body.CreateTween();
+        _bodyFlashTween.TweenProperty(body, "modulate", Colors.White, Mathf.Max(0.05f, duration))
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.Out);
+    }
+
+    private void KillBodyFlashTween()
+    {
+        try
+        {
+            _bodyFlashTween?.Kill();
+        }
+        catch (Exception)
+        {
+            // Tween 可能已随节点释放或自然结束，忽略。
+        }
+
+        _bodyFlashTween = null;
     }
 
     /// <summary>
@@ -127,12 +218,14 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
                 GetOrLoadBodyFrames("sharp_dart_recover");
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.SharpDartAnticSfx);
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.SilkBladeDashSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolVoltOverlaySfx);
                 break;
             case SilksongMod.Cards.HornetSilkStorm:
                 GetOrLoadBodyFrames("silk_storm_antic");
                 GetOrLoadBodyFrames("silk_storm_attack");
                 GetOrLoadBodyFrames("silk_storm_end");
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.SilkStormSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolVoltStormSfx);
                 break;
             case SilksongMod.Cards.HornetSilkSpear:
                 GetOrLoadBodyFrames("silk_spear_antic");
@@ -141,6 +234,7 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.SilkSpearAnticSfx);
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.SilkSpearSfx);
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.SilkSpearCatchSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolVoltOverlaySfx);
                 break;
             case SilksongMod.Cards.HornetCrossStitch:
                 GetOrLoadBodyFrames("cross_stitch_stance");
@@ -149,10 +243,12 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.CrossStitchPrepareSfx);
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.CrossStitchParrySfx);
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.CrossStitchSlashSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolVoltOverlaySfx);
                 break;
             case SilksongMod.Cards.HornetRuneRage:
                 GetOrLoadBodyFrames("rune_rage");
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.RuneRageSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolVoltRuneSfx);
                 break;
             case SilksongMod.Cards.HornetPaleNails:
                 GetOrLoadBodyFrames("pale_nails");
@@ -161,10 +257,162 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.PaleNailsImpactSfx(0));
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.PaleNailsImpactSfx(1));
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.PaleNailsImpactSfx(2));
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolVoltOverlaySfx);
+                break;
+            // ---- Phase 4A 蓝色工具：轻预热对应原版音效 ----
+            case SilksongMod.Cards.HornetVoltFilament:
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolVoltOverlaySfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolVoltStormSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolVoltRuneSfx);
+                break;
+            case SilksongMod.Cards.HornetWardingBell:
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolWardingBellSfx);
+                break;
+            case SilksongMod.Cards.HornetSawtoothCirclet:
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolCogworkSawSfx);
+                break;
+            case SilksongMod.Cards.HornetInjectorBand:
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolInjectorBandSfx);
+                break;
+            // ---- Phase 4B 蓝色工具：轻预热对应原版音效 ----
+            case SilksongMod.Cards.HornetClawMirror:
+            case SilksongMod.Cards.HornetTwinClawMirror:
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolDazzleBindSfx);
+                break;
+            case SilksongMod.Cards.HornetWispfireLantern:
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolWispShootSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolWispExplodeSfx);
+                break;
+            // ---- Phase 4C 蓝色工具：储备缚丝免费发动当前纹章缚丝，需预热缚丝动作/特效/音效 ----
+            case SilksongMod.Cards.HornetReserveBind:
+                GetOrLoadBodyFrames("hunter_bind");
+                GetOrLoadVfxFrames("hunter_bind_vfx");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.HunterBindSfx);
+                break;
+            // ---- Phase 3A 红色工具：常规投掷交替播放 ToolThrow Q / ToolThrowAlt Q（40 FPS 8 帧），两套本体帧均需预热 ----
+            case SilksongMod.Cards.HornetStraightPin:
+                PreloadToolThrowPair();
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolStraightPinSfx);
+                break;
+            case SilksongMod.Cards.HornetThreefoldPin:
+                PreloadToolThrowPair();
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolTripinSfx);
+                break;
+            case SilksongMod.Cards.HornetStingShard:
+                PreloadToolThrowPair();
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolBarbThrowSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolBarbBurstSfx);
+                break;
+            case SilksongMod.Cards.HornetTacks:
+                PreloadToolThrowPair();
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolTackLandSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolTackHitSfx);
+                break;
+            case SilksongMod.Cards.HornetLongpin:
+                PreloadToolThrowPair();
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolLongpinSfx);
+                break;
+            case SilksongMod.Cards.HornetCastReel:
+                GetOrLoadBodyFrames("linecaster_throw");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolCastReelSfx);
+                break;
+            case SilksongMod.Cards.HornetCurveclaw:
+                PreloadToolThrowPair();
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolCurveclawSfx);
+                break;
+            case SilksongMod.Cards.HornetCurvesickle:
+                PreloadToolThrowPair();
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolCurvesickleSfx);
+                break;
+            // ---- Phase 3B 红色工具：本体动作按源码拆分为 tool_throw_alt / webshot_fire_weaver / webshot_fire_quick ----
+            case SilksongMod.Cards.HornetShakraRing:
+                PreloadToolThrowPair();
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolShakraRingSfx);
+                break;
+            case SilksongMod.Cards.HornetPimpilo:
+                PreloadToolThrowPair();
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolPimpiloExplodeSfx);
+                break;
+            case SilksongMod.Cards.HornetDustpilo:
+                PreloadToolThrowPair();
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolSaltBurstSfx);
+                break;
+            case SilksongMod.Cards.HornetConchDrill:
+                GetOrLoadBodyFrames("tool_throw_alt");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolConchDrillSfx);
+                break;
+            case SilksongMod.Cards.HornetCogworkSaw:
+                PreloadToolThrowPair();
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolCogworkSawSfx);
+                break;
+            case SilksongMod.Cards.HornetWebShotWeaver:
+                GetOrLoadBodyFrames("webshot_fire_weaver");
+                GetOrLoadBodyFrames("webshot_antic_gun_weaver");
+                GetOrLoadBodyFrames("webshot_muzzle_weaver");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolWebshotWeaverAnticSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolWebshotFireSfx);
+                break;
+            case SilksongMod.Cards.HornetWebShotForge:
+                GetOrLoadBodyFrames("webshot_fire_quick");
+                GetOrLoadBodyFrames("webshot_muzzle_forge");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolWebshotFireSfx);
+                break;
+            case SilksongMod.Cards.HornetWebShotArchitect:
+                GetOrLoadBodyFrames("webshot_fire_quick");
+                GetOrLoadBodyFrames("webshot_muzzle_architect");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolWebshotFireSfx);
+                break;
+            // ---- Phase 3C 红色工具（最后 8 张）：《丝之歌》原版专属本体动作 / 随从帧 / 专属音效轻预热 ----
+            case SilksongMod.Cards.HornetDelversDrill:
+                GetOrLoadBodyFrames("screw_attack");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolDelversDrillSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolDelversDrillLoopSfx);
+                break;
+            case SilksongMod.Cards.HornetCogworkFlier:
+                GetOrLoadBodyFrames("tool_throw_alt");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolCogflySummonSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolCogflyDashSfx);
+                SilksongMod.Mechanics.HornetCogflyManager.PreloadAssets();
+                break;
+            case SilksongMod.Cards.HornetVoltvessel:
+                PreloadToolThrowPair();
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolVoltvesselAnticSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolVoltvesselSfx);
+                break;
+            case SilksongMod.Cards.HornetRosaryCannon:
+                GetOrLoadBodyFrames("rosary_cannon_charge");
+                GetOrLoadBodyFrames("rosary_cannon_shoot");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolRosaryCannonSfx);
+                break;
+            case SilksongMod.Cards.HornetFlintslate:
+                GetOrLoadBodyFrames("flint_strike");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolFlintslateAnticSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolFlintslateSfx);
+                break;
+            case SilksongMod.Cards.HornetSnareSetter:
+                GetOrLoadBodyFrames("snare_set");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolSnareSetSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolSnareBurstSfx);
+                break;
+            case SilksongMod.Cards.HornetFleaBrew:
+                GetOrLoadBodyFrames("flea_brew");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolFleaBrewSfx);
+                break;
+            case SilksongMod.Cards.HornetPlasmiumPhial:
+                GetOrLoadBodyFrames("syringe_inject");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolPlasmiumInjectSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolPlasmiumRegenSfx);
                 break;
         }
 
         SilksongMod.Vfx.HornetCombatVfx.PreloadForCard(card);
+    }
+
+    /// <summary>常规投掷工具交替使用 ToolThrow Q / ToolThrowAlt Q，两套 8 帧本体动作一并预热。</summary>
+    private static void PreloadToolThrowPair()
+    {
+        GetOrLoadBodyFrames("tool_throw");
+        GetOrLoadBodyFrames("tool_throw_alt");
     }
 
     /// <summary>释放静态动作帧缓存强引用（战斗结束与退出时调用，配合 CacheMode.Reuse 避免纹理 RID 泄漏）。</summary>
@@ -172,6 +420,7 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
     {
         SharedBodyFrameCache.Clear();
         SharedVfxFrameCache.Clear();
+        SilksongMod.Mechanics.HornetCogflyManager.ReleaseCachedAssets();
     }
 
     /// <summary>
@@ -410,6 +659,89 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
         }
     }
 
+    /// <summary>
+    /// 便捷入口：同时播放本体动作与以 creature_visuals 同画布序列帧为底的 WeaponVfx 枪身/枪口层。
+    /// 例如 webshot_fire_weaver 本体 15 FPS + webshot_antic_gun_weaver 枪身 16 FPS，
+    /// 两者同在 %SpriteRoot 下共用 position/scale，实现与本体 100% 像素锁定。
+    /// </summary>
+    public static void TryPlayForCreatureWithWeaponVfx(
+        Creature? creature,
+        string animName,
+        float fps,
+        string? weaponAnimName,
+        float weaponFps)
+    {
+        if (creature == null)
+        {
+            return;
+        }
+
+        try
+        {
+            NCreature? creatureNode = NCombatRoom.Instance?.GetCreatureNode(creature);
+            if (creatureNode?.Visuals is HornetCreatureVisuals visuals
+                && GodotObject.IsInstanceValid(visuals))
+            {
+                visuals.PlayBodyWithWeaponLayer(animName, fps, weaponAnimName, weaponFps);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] 播放大黄蜂本体+枪身层失败（已忽略） {animName}/{weaponAnimName}: {ex.Message}");
+        }
+    }
+
+    /// <summary>仅切换 WeaponVfx 枪身/枪口层（不重播本体动作），供丝弹开火瞬间从蓄力枪身切到枪口光效。</summary>
+    public static void TryPlayWeaponVfxForCreature(Creature? creature, string? weaponAnimName, float fps)
+    {
+        if (creature == null || string.IsNullOrWhiteSpace(weaponAnimName))
+        {
+            return;
+        }
+
+        try
+        {
+            NCreature? creatureNode = NCombatRoom.Instance?.GetCreatureNode(creature);
+            if (creatureNode?.Visuals is HornetCreatureVisuals visuals
+                && GodotObject.IsInstanceValid(visuals))
+            {
+                visuals.PlayWeaponLayerFromBodyFrames(weaponAnimName, fps);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] 播放大黄蜂枪身层失败（已忽略） {weaponAnimName}: {ex.Message}");
+        }
+    }
+
+    /// <summary>实例入口：播放本体动作 + 同画布 WeaponVfx 枪身层。</summary>
+    public void PlayBodyWithWeaponLayer(string animName, float fps, string? weaponAnimName, float weaponFps)
+    {
+        try
+        {
+            PlayBodyAction(animName, fps, loop: false);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] 播放大黄蜂本体动作失败（已忽略） {animName}: {ex.Message}");
+        }
+
+        PlayWeaponLayerFromBodyFrames(weaponAnimName, weaponFps);
+    }
+
+    /// <summary>实例入口：仅播放 WeaponVfx 枪身/枪口层（从 creature_visuals 同画布帧目录加载）。</summary>
+    public void PlayWeaponLayerFromBodyFrames(string? weaponAnimName, float fps)
+    {
+        try
+        {
+            PlayVfxAction(weaponAnimName, fps, fromCreatureVisuals: true);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] 播放大黄蜂枪身特效失败（已忽略） {weaponAnimName}: {ex.Message}");
+        }
+    }
+
     private void PlayBodyAction(string animName, float fps, bool loop)
     {
         AnimatedSprite2D? body = BodySprite;
@@ -465,7 +797,7 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
         body.Play(animKey);
     }
 
-    private void PlayVfxAction(string? vfxName, float fps)
+    private void PlayVfxAction(string? vfxName, float fps, bool fromCreatureVisuals = false)
     {
         AnimatedSprite2D? vfx = WeaponVfx;
         if (vfx == null || !GodotObject.IsInstanceValid(vfx))
@@ -473,7 +805,9 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(vfxName) || !HasVfxFrames(vfxName))
+        bool hasFrames = !string.IsNullOrWhiteSpace(vfxName)
+            && (fromCreatureVisuals ? HasBodyFrames(vfxName!) : HasVfxFrames(vfxName!));
+        if (!hasFrames)
         {
             vfx.Stop();
             vfx.Visible = false;
@@ -487,10 +821,13 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
             vfx.SpriteFrames = frames;
         }
 
-        StringName vfxKey = new(vfxName);
+        string resolvedVfxName = vfxName!;
+        StringName vfxKey = new(resolvedVfxName);
         if (!frames.HasAnimation(vfxKey))
         {
-            List<Texture2D> textures = GetOrLoadVfxFrames(vfxName);
+            List<Texture2D> textures = fromCreatureVisuals
+                ? GetOrLoadBodyFrames(resolvedVfxName)
+                : GetOrLoadVfxFrames(resolvedVfxName);
             if (textures.Count == 0)
             {
                 vfx.Stop();

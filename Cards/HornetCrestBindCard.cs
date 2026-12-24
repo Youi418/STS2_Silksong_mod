@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -82,6 +83,30 @@ public abstract class HornetCrestBindCard : ModCardTemplate
             countsTowardHealQuota: true);
 
         await OnAfterStandardBindAsync(choiceContext, cardPlay);
+    }
+
+    /// <summary>
+    /// 【缚丝】统一后置联动入口：卡牌完整结算出牌后，将本次缚丝分发给持有者身上的
+    /// <see cref="IHornetBindExecutedListener"/>（护佑钟 / 锯齿环 / 注丝套针等），
+    /// 同时覆盖重写 OnPlay 的野兽 / 建筑师 / 女巫缚丝与重放。
+    /// </summary>
+    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        await base.AfterCardPlayed(choiceContext, cardPlay);
+
+        if (cardPlay == null
+            || !ReferenceEquals(cardPlay.Card, this)
+            || !base.IsMutable
+            || base.Owner == null
+            || cardPlay.Player != base.Owner
+            || base.Owner.Creature == null
+            || base.Owner.Creature.IsDead
+            || CombatManager.Instance.IsOverOrEnding)
+        {
+            return;
+        }
+
+        await HornetBindRules.NotifyBindExecutedAsync(choiceContext, base.Owner, this);
     }
 
     /// <summary>标准缚丝结算完成后的纹章专属扩展点（默认无额外效果）。</summary>

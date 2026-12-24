@@ -154,6 +154,29 @@ public static class SilksongAssetPaths
         $"{ModImageRoot}/vfx/characters/{characterId}/{vfxName}/{vfxName}_{frameIndex:00}.png";
 
     /// <summary>
+    /// 红色工具投射物 / 场景特效序列帧：.../images/vfx/tools/{vfxDir}/{frameIndex:000}.png（000, 001 ...）
+    /// 例：ToolVfxFrame("pin_fly", 0)。
+    /// </summary>
+    public static string ToolVfxFrame(string vfxDir, int frameIndex) =>
+        $"{ModImageRoot}/vfx/tools/{vfxDir}/{frameIndex:000}.png";
+
+    /// <summary>
+    /// 红色工具单张透明底贴图：.../images/vfx/tools/{fileName}
+    /// 例：ToolVfxTexture("shakra_ring.png")。
+    /// </summary>
+    public static string ToolVfxTexture(string fileName) =>
+        $"{ModImageRoot}/vfx/tools/{fileName}";
+
+    /// <summary>投掷环高速自转环贴图：res://silksong_mod/images/vfx/tools/shakra_ring.png</summary>
+    public const string ToolShakraRingTexture = ModImageRoot + "/vfx/tools/shakra_ring.png";
+
+    /// <summary>熔炉之女丝弹重型炮弹贴图：res://silksong_mod/images/vfx/tools/webshot_bullet_forge.png</summary>
+    public const string ToolWebshotBulletForgeTexture = ModImageRoot + "/vfx/tools/webshot_bullet_forge.png";
+
+    /// <summary>建筑师丝弹穿透弹贴图：res://silksong_mod/images/vfx/tools/webshot_bullet_architect.png</summary>
+    public const string ToolWebshotBulletArchitectTexture = ModImageRoot + "/vfx/tools/webshot_bullet_architect.png";
+
+    /// <summary>
     /// 场景级法术演出特效序列帧：.../images/vfx/spells/{sequenceDir}/{prefix}_00.png（_01, _02 ...）
     /// 例：SpellVfxFrame("pale_nails/blade", "blade", 0)。
     /// </summary>
@@ -295,6 +318,10 @@ public static class SilksongAssetPaths
     public static string CardPortrait(string cardEntry, string poolId = CardPoolId) =>
         $"{ModImageRoot}/packed/card_portraits/{poolId}/{cardEntry}.png";
 
+    /// <summary>花芯囊生效时红色工具专属染毒立绘：.../packed/card_portraits/hornet/{cardEntry}_venom.png</summary>
+    public static string CardVenomPortrait(string cardEntry, string poolId = CardPoolId) =>
+        $"{ModImageRoot}/packed/card_portraits/{poolId}/{cardEntry}_venom.png";
+
     /// <summary>测试版卡图（可选）：.../packed/card_portraits/hornet/beta/{cardEntry}.png</summary>
     public static string CardBetaPortrait(string cardEntry, string poolId = CardPoolId) =>
         $"{ModImageRoot}/packed/card_portraits/{poolId}/beta/{cardEntry}.png";
@@ -401,6 +428,105 @@ public static class SilksongAssetPaths
     public static string PaleNailsImpactSfx(int index) =>
         $"{ModRoot}/audio/sfx/pale_nails_impact_{(index % 3) + 1}.ogg";
 
+    // ---- 红色工具原版音效（Phase 3A，44100 Hz 单声道 OGG）----
+
+    /// <summary>直针投掷音效：res://silksong_mod/audio/sfx/tool_straight_pin.ogg</summary>
+    public const string ToolStraightPinSfx = ModRoot + "/audio/sfx/tool_straight_pin.ogg";
+
+    /// <summary>三重镖投掷音效：res://silksong_mod/audio/sfx/tool_tripin.ogg</summary>
+    public const string ToolTripinSfx = ModRoot + "/audio/sfx/tool_tripin.ogg";
+
+    /// <summary>蜇刺碎片抛出音效：res://silksong_mod/audio/sfx/tool_barb_throw.ogg</summary>
+    public const string ToolBarbThrowSfx = ModRoot + "/audio/sfx/tool_barb_throw.ogg";
+
+    /// <summary>蜇刺碎片回合末爆裂音效：res://silksong_mod/audio/sfx/tool_barb_burst.ogg</summary>
+    public const string ToolBarbBurstSfx = ModRoot + "/audio/sfx/tool_barb_burst.ogg";
+
+    /// <summary>钉刺落地铺设音效：res://silksong_mod/audio/sfx/tool_tack_land.ogg</summary>
+    public const string ToolTackLandSfx = ModRoot + "/audio/sfx/tool_tack_land.ogg";
+
+    /// <summary>钉刺反伤触发音效：res://silksong_mod/audio/sfx/tool_tack_hit.ogg</summary>
+    public const string ToolTackHitSfx = ModRoot + "/audio/sfx/tool_tack_hit.ogg";
+
+    /// <summary>长针飞行音效：res://silksong_mod/audio/sfx/tool_longpin.ogg</summary>
+    public const string ToolLongpinSfx = ModRoot + "/audio/sfx/tool_longpin.ogg";
+
+    /// <summary>投线器拉线音效（0.38s 短促裁剪）：res://silksong_mod/audio/sfx/tool_cast_reel.ogg</summary>
+    public const string ToolCastReelSfx = ModRoot + "/audio/sfx/tool_cast_reel.ogg";
+
+    /// <summary>弧爪飞行音效：res://silksong_mod/audio/sfx/tool_curveclaw.ogg</summary>
+    public const string ToolCurveclawSfx = ModRoot + "/audio/sfx/tool_curveclaw.ogg";
+
+    /// <summary>曲镰飞行音效：res://silksong_mod/audio/sfx/tool_curvesickle.ogg</summary>
+    public const string ToolCurvesickleSfx = ModRoot + "/audio/sfx/tool_curvesickle.ogg";
+
+    // ---- 红色工具原版音效（Phase 3B，44100 Hz 单声道 OGG）----
+
+    /// <summary>投掷环投掷音效：res://silksong_mod/audio/sfx/tool_shakra_ring.ogg</summary>
+    public const string ToolShakraRingSfx = ModRoot + "/audio/sfx/tool_shakra_ring.ogg";
+
+    /// <summary>爆燃囊爆炸音效：res://silksong_mod/audio/sfx/tool_pimpilo_explode.ogg</summary>
+    public const string ToolPimpiloExplodeSfx = ModRoot + "/audio/sfx/tool_pimpilo_explode.ogg";
+
+    /// <summary>盐爆弹/盐蚀爆发音效：res://silksong_mod/audio/sfx/tool_salt_burst.ogg</summary>
+    public const string ToolSaltBurstSfx = ModRoot + "/audio/sfx/tool_salt_burst.ogg";
+
+    /// <summary>螺切刃钻击音效：res://silksong_mod/audio/sfx/tool_conch_drill.ogg</summary>
+    public const string ToolConchDrillSfx = ModRoot + "/audio/sfx/tool_conch_drill.ogg";
+
+    /// <summary>机轮刃滚轮音效：res://silksong_mod/audio/sfx/tool_cogwork_saw.ogg</summary>
+    public const string ToolCogworkSawSfx = ModRoot + "/audio/sfx/tool_cogwork_saw.ogg";
+
+    /// <summary>丝弹开火音效（三形态共用）：res://silksong_mod/audio/sfx/tool_webshot_fire.ogg</summary>
+    public const string ToolWebshotFireSfx = ModRoot + "/audio/sfx/tool_webshot_fire.ogg";
+
+    /// <summary>编织者丝弹蓄力音效：res://silksong_mod/audio/sfx/tool_webshot_weaver_antic.ogg</summary>
+    public const string ToolWebshotWeaverAnticSfx = ModRoot + "/audio/sfx/tool_webshot_weaver_antic.ogg";
+
+    // ---- Phase 3C 红色工具原版音效（44100 Hz 单声道 OGG）----
+
+    /// <summary>掘洞钻钻击启动音效：res://silksong_mod/audio/sfx/tool_delvers_drill.ogg</summary>
+    public const string ToolDelversDrillSfx = ModRoot + "/audio/sfx/tool_delvers_drill.ogg";
+
+    /// <summary>掘洞钻连续钻击循环音效（截前 0.45s + 末尾 0.08s 淡出）：res://silksong_mod/audio/sfx/tool_delvers_drill_loop.ogg</summary>
+    public const string ToolDelversDrillLoopSfx = ModRoot + "/audio/sfx/tool_delvers_drill_loop.ogg";
+
+    /// <summary>齿轮蜂召唤音效：res://silksong_mod/audio/sfx/tool_cogfly_summon.ogg</summary>
+    public const string ToolCogflySummonSfx = ModRoot + "/audio/sfx/tool_cogfly_summon.ogg";
+
+    /// <summary>齿轮蜂冲撞音效：res://silksong_mod/audio/sfx/tool_cogfly_dash.ogg</summary>
+    public const string ToolCogflyDashSfx = ModRoot + "/audio/sfx/tool_cogfly_dash.ogg";
+
+    /// <summary>电枢球紫电风暴引爆音效（原版 projectile_zap_burst.wav）：res://silksong_mod/audio/sfx/tool_voltvessel.ogg</summary>
+    public const string ToolVoltvesselSfx = ModRoot + "/audio/sfx/tool_voltvessel.ogg";
+
+    /// <summary>电枢球流星锤落地蓄电音效（原版 lightning_antic.wav）：res://silksong_mod/audio/sfx/tool_voltvessel_antic.ogg</summary>
+    public const string ToolVoltvesselAnticSfx = ModRoot + "/audio/sfx/tool_voltvessel_antic.ogg";
+
+    /// <summary>念珠炮音效（裁前 0.45s + 0.08s 淡出）：res://silksong_mod/audio/sfx/tool_rosary_cannon.ogg</summary>
+    public const string ToolRosaryCannonSfx = ModRoot + "/audio/sfx/tool_rosary_cannon.ogg";
+
+    /// <summary>燧石板 Pt2 引燃音效：res://silksong_mod/audio/sfx/tool_flintslate.ogg</summary>
+    public const string ToolFlintslateSfx = ModRoot + "/audio/sfx/tool_flintslate.ogg";
+
+    /// <summary>燧石板 Pt1 磨石前摇音效：res://silksong_mod/audio/sfx/tool_flintslate_antic.ogg</summary>
+    public const string ToolFlintslateAnticSfx = ModRoot + "/audio/sfx/tool_flintslate_antic.ogg";
+
+    /// <summary>陷阱设置器布置音效：res://silksong_mod/audio/sfx/tool_snare_set.ogg</summary>
+    public const string ToolSnareSetSfx = ModRoot + "/audio/sfx/tool_snare_set.ogg";
+
+    /// <summary>陷阱爆裂音效：res://silksong_mod/audio/sfx/tool_snare_burst.ogg</summary>
+    public const string ToolSnareBurstSfx = ModRoot + "/audio/sfx/tool_snare_burst.ogg";
+
+    /// <summary>跳蚤秘酿音效：res://silksong_mod/audio/sfx/tool_flea_brew.ogg</summary>
+    public const string ToolFleaBrewSfx = ModRoot + "/audio/sfx/tool_flea_brew.ogg";
+
+    /// <summary>生质液瓶注射音效（原版 lifeblood_burst.wav）：res://silksong_mod/audio/sfx/tool_plasmium_inject.ogg</summary>
+    public const string ToolPlasmiumInjectSfx = ModRoot + "/audio/sfx/tool_plasmium_inject.ogg";
+
+    /// <summary>生质过载每回合自动回盾音效（原版 ui_lifeblood_regen.wav）：res://silksong_mod/audio/sfx/tool_plasmium_regen.ogg</summary>
+    public const string ToolPlasmiumRegenSfx = ModRoot + "/audio/sfx/tool_plasmium_regen.ogg";
+
     // ---- 大黄蜂战斗状态 Power 图标（可选，缺图时回退原版 Power 图标占位）----
 
     /// <summary>弹反 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_parry_power.png</summary>
@@ -498,6 +624,270 @@ public static class SilksongAssetPaths
     /// <summary>远航者缚丝 Power 缺图时的原版占位图标（clarity_power）。</summary>
     public const string VanillaHornetSeafarerBindPowerIconPlaceholder =
         "res://images/powers/clarity_power.png";
+
+    /// <summary>空中锋刺 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_sting_shard_power.png</summary>
+    public static string HornetStingShardPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_sting_shard_power.png";
+
+    /// <summary>空中锋刺 Power 缺图时的原版占位图标（thorns_power）。</summary>
+    public const string VanillaHornetStingShardPowerIconPlaceholder =
+        "res://images/powers/thorns_power.png";
+
+    /// <summary>钉刺 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_tacks_power.png</summary>
+    public static string HornetTacksPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_tacks_power.png";
+
+    /// <summary>钉刺 Power 缺图时的原版占位图标（flame_barrier_power）。</summary>
+    public const string VanillaHornetTacksPowerIconPlaceholder =
+        "res://images/powers/flame_barrier_power.png";
+
+    /// <summary>盐蚀 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_salt_erosion_power.png</summary>
+    public static string HornetSaltErosionPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_salt_erosion_power.png";
+
+    /// <summary>盐蚀 Power 缺图时的原版占位图标（poison_power）。</summary>
+    public const string VanillaHornetSaltErosionPowerIconPlaceholder =
+        "res://images/powers/poison_power.png";
+
+    /// <summary>燧石烈焰 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_flintstone_power.png</summary>
+    public static string HornetFlintstonePowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_flintstone_power.png";
+
+    /// <summary>燧石烈焰 Power 缺图时的原版占位图标（flame_barrier_power）。</summary>
+    public const string VanillaHornetFlintstonePowerIconPlaceholder =
+        "res://images/powers/flame_barrier_power.png";
+
+    /// <summary>陷阱 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_snare_power.png</summary>
+    public static string HornetSnarePowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_snare_power.png";
+
+    /// <summary>陷阱 Power 缺图时的原版占位图标（thorns_power）。</summary>
+    public const string VanillaHornetSnarePowerIconPlaceholder =
+        "res://images/powers/thorns_power.png";
+
+    /// <summary>跳蚤秘酿 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_flea_brew_power.png</summary>
+    public static string HornetFleaBrewPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_flea_brew_power.png";
+
+    /// <summary>跳蚤秘酿 Power 缺图时的原版占位图标（burst_power）。</summary>
+    public const string VanillaHornetFleaBrewPowerIconPlaceholder =
+        "res://images/powers/burst_power.png";
+
+    /// <summary>生质护甲 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_plasmium_armor_power.png</summary>
+    public static string HornetPlasmiumArmorPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_plasmium_armor_power.png";
+
+    /// <summary>生质护甲 Power 缺图时的原版占位图标（guarded_power）。</summary>
+    public const string VanillaHornetPlasmiumArmorPowerIconPlaceholder =
+        "res://images/powers/guarded_power.png";
+
+    /// <summary>生质过载 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_plasmium_overload_power.png</summary>
+    public static string HornetPlasmiumOverloadPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_plasmium_overload_power.png";
+
+    /// <summary>生质过载 Power 缺图时的原版占位图标（focus_power）。</summary>
+    public const string VanillaHornetPlasmiumOverloadPowerIconPlaceholder =
+        "res://images/powers/focus_power.png";
+
+    // ---- 蓝色工具（Phase 4A）卡牌 Zap 雷纹 VFX、音效与 Power 图标 ----
+
+    /// <summary>蓝色工具 / 伏特丝 Zap 雷纹序列帧：res://silksong_mod/images/vfx/zap/{dir}/{frameIndex:000}.png</summary>
+    public static string ZapVfxFrame(string dir, int frameIndex) =>
+        $"{ModImageRoot}/vfx/zap/{dir}/{frameIndex:000}.png";
+
+    /// <summary>蓝色工具 / 伏特丝 Zap 雷纹单文件贴图：res://silksong_mod/images/vfx/zap/{relativePath}</summary>
+    public static string ZapVfxFile(string relativePath) =>
+        $"{ModImageRoot}/vfx/zap/{relativePath}";
+
+    /// <summary>护佑钟触发音效：res://silksong_mod/audio/sfx/tool_warding_bell.ogg</summary>
+    public const string ToolWardingBellSfx = ModRoot + "/audio/sfx/tool_warding_bell.ogg";
+
+    /// <summary>注丝套针触发音效：res://silksong_mod/audio/sfx/tool_injector_band.ogg</summary>
+    public const string ToolInjectorBandSfx = ModRoot + "/audio/sfx/tool_injector_band.ogg";
+
+    /// <summary>伏特丝追加雷击音效（丝之矛 / 十字绣 / 丝刃冲刺 / 苍白之爪）：res://silksong_mod/audio/sfx/tool_volt_overlay.ogg</summary>
+    public const string ToolVoltOverlaySfx = ModRoot + "/audio/sfx/tool_volt_overlay.ogg";
+
+    /// <summary>伏特丝 · 灵丝风暴紫电风暴音效（截前 0.55s + 0.08s 淡出）：res://silksong_mod/audio/sfx/tool_volt_storm.ogg</summary>
+    public const string ToolVoltStormSfx = ModRoot + "/audio/sfx/tool_volt_storm.ogg";
+
+    /// <summary>伏特丝 · 符文之怒紫电符文引爆音效：res://silksong_mod/audio/sfx/tool_volt_rune.ogg</summary>
+    public const string ToolVoltRuneSfx = ModRoot + "/audio/sfx/tool_volt_rune.ogg";
+
+    /// <summary>花毒 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_pollip_poison_power.png</summary>
+    public static string HornetPollipPoisonPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_pollip_poison_power.png";
+
+    /// <summary>花毒 Power 缺图占位（poison_power）。</summary>
+    public const string VanillaHornetPollipPoisonPowerIconPlaceholder = "res://images/powers/poison_power.png";
+
+    /// <summary>花芯囊 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_pollip_pouch_power.png</summary>
+    public static string HornetPollipPouchPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_pollip_pouch_power.png";
+
+    /// <summary>花芯囊 Power 缺图占位（poison_power）。</summary>
+    public const string VanillaHornetPollipPouchPowerIconPlaceholder = "res://images/powers/poison_power.png";
+
+    /// <summary>伏特丝 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_volt_filament_power.png</summary>
+    public static string HornetVoltFilamentPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_volt_filament_power.png";
+
+    /// <summary>伏特丝 Power 缺图占位（focus_power）。</summary>
+    public const string VanillaHornetVoltFilamentPowerIconPlaceholder = "res://images/powers/focus_power.png";
+
+    /// <summary>护佑钟 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_warding_bell_power.png</summary>
+    public static string HornetWardingBellPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_warding_bell_power.png";
+
+    /// <summary>护佑钟 Power 缺图占位（guarded_power）。</summary>
+    public const string VanillaHornetWardingBellPowerIconPlaceholder = "res://images/powers/guarded_power.png";
+
+    /// <summary>双瞳 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_druids_eyes_power.png</summary>
+    public static string HornetDruidsEyesPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_druids_eyes_power.png";
+
+    /// <summary>双瞳 Power 缺图占位（focus_power）。</summary>
+    public const string VanillaHornetDruidsEyesPowerIconPlaceholder = "res://images/powers/focus_power.png";
+
+    /// <summary>锯齿环 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_sawtooth_circlet_power.png</summary>
+    public static string HornetSawtoothCircletPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_sawtooth_circlet_power.png";
+
+    /// <summary>锯齿环 Power 缺图占位（thorns_power）。</summary>
+    public const string VanillaHornetSawtoothCircletPowerIconPlaceholder = "res://images/powers/thorns_power.png";
+
+    /// <summary>织光仪 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_weavelight_power.png</summary>
+    public static string HornetWeavelightPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_weavelight_power.png";
+
+    /// <summary>织光仪 Power 缺图占位（focus_power）。</summary>
+    public const string VanillaHornetWeavelightPowerIconPlaceholder = "res://images/powers/focus_power.png";
+
+    /// <summary>注丝套针 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_injector_band_power.png</summary>
+    public static string HornetInjectorBandPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_injector_band_power.png";
+
+    /// <summary>注丝套针 Power 缺图占位（burst_power）。</summary>
+    public const string VanillaHornetInjectorBandPowerIconPlaceholder = "res://images/powers/burst_power.png";
+
+    /// <summary>丝轴延展器 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_spool_extender_power.png</summary>
+    public static string HornetSpoolExtenderPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_spool_extender_power.png";
+
+    /// <summary>丝轴延展器 Power 缺图占位（focus_power）。</summary>
+    public const string VanillaHornetSpoolExtenderPowerIconPlaceholder = "res://images/powers/focus_power.png";
+
+    // ---- 蓝色工具（Phase 4B）音效与 Power 图标 ----
+
+    /// <summary>爪镜 / 双生爪镜缚丝炫光爆发音效：res://silksong_mod/audio/sfx/tool_dazzle_bind.ogg</summary>
+    public const string ToolDazzleBindSfx = ModRoot + "/audio/sfx/tool_dazzle_bind.ogg";
+
+    /// <summary>灵火提灯发射灵火音效：res://silksong_mod/audio/sfx/tool_wisp_shoot.ogg</summary>
+    public const string ToolWispShootSfx = ModRoot + "/audio/sfx/tool_wisp_shoot.ogg";
+
+    /// <summary>灵火命中爆裂音效：res://silksong_mod/audio/sfx/tool_wisp_explode.ogg</summary>
+    public const string ToolWispExplodeSfx = ModRoot + "/audio/sfx/tool_wisp_explode.ogg";
+
+    /// <summary>长爪 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_longclaw_power.png</summary>
+    public static string HornetLongclawPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_longclaw_power.png";
+
+    /// <summary>长爪 Power 缺图占位（focus_power）。</summary>
+    public const string VanillaHornetLongclawPowerIconPlaceholder = "res://images/powers/focus_power.png";
+
+    /// <summary>盐袋 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_salt_satchel_power.png</summary>
+    public static string HornetSaltSatchelPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_salt_satchel_power.png";
+
+    /// <summary>盐袋 Power 缺图占位（focus_power）。</summary>
+    public const string VanillaHornetSaltSatchelPowerIconPlaceholder = "res://images/powers/focus_power.png";
+
+    /// <summary>蚤母卵 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_egg_of_flealia_power.png</summary>
+    public static string HornetEggOfFlealiaPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_egg_of_flealia_power.png";
+
+    /// <summary>蚤母卵 Power 缺图占位（focus_power）。</summary>
+    public const string VanillaHornetEggOfFlealiaPowerIconPlaceholder = "res://images/powers/focus_power.png";
+
+    /// <summary>多重缚丝器 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_multibinder_power.png</summary>
+    public static string HornetMultibinderPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_multibinder_power.png";
+
+    /// <summary>多重缚丝器 Power 缺图占位（burst_power）。</summary>
+    public const string VanillaHornetMultibinderPowerIconPlaceholder = "res://images/powers/burst_power.png";
+
+    /// <summary>爪镜 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_claw_mirror_power.png</summary>
+    public static string HornetClawMirrorPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_claw_mirror_power.png";
+
+    /// <summary>爪镜 Power 缺图占位（thorns_power）。</summary>
+    public const string VanillaHornetClawMirrorPowerIconPlaceholder = "res://images/powers/thorns_power.png";
+
+    /// <summary>速射索 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_quick_sling_power.png</summary>
+    public static string HornetQuickSlingPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_quick_sling_power.png";
+
+    /// <summary>速射索 Power 缺图占位（focus_power）。</summary>
+    public const string VanillaHornetQuickSlingPowerIconPlaceholder = "res://images/powers/focus_power.png";
+
+    /// <summary>灵火提灯 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_wispfire_lantern_power.png</summary>
+    public static string HornetWispfireLanternPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_wispfire_lantern_power.png";
+
+    /// <summary>灵火提灯 Power 缺图占位（focus_power）。</summary>
+    public const string VanillaHornetWispfireLanternPowerIconPlaceholder = "res://images/powers/focus_power.png";
+
+    // ---- 蓝色工具（Phase 4C）：5 个 Power 图标与爪镜原版 Trobbio 炫光 VFX ----
+
+    /// <summary>针徽 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_pin_badge_power.png</summary>
+    public static string HornetPinBadgePowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_pin_badge_power.png";
+
+    /// <summary>针徽 Power 缺图占位（thorns_power）。</summary>
+    public const string VanillaHornetPinBadgePowerIconPlaceholder = "res://images/powers/thorns_power.png";
+
+    /// <summary>深海珍珠 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_deep_pearl_power.png</summary>
+    public static string HornetDeepPearlPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_deep_pearl_power.png";
+
+    /// <summary>深海珍珠 Power 缺图占位（clarity_power）。</summary>
+    public const string VanillaHornetDeepPearlPowerIconPlaceholder = "res://images/powers/clarity_power.png";
+
+    /// <summary>裂痕面具 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_fractured_mask_power.png</summary>
+    public static string HornetFracturedMaskPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_fractured_mask_power.png";
+
+    /// <summary>裂痕面具 Power 缺图占位（guarded_power）。</summary>
+    public const string VanillaHornetFracturedMaskPowerIconPlaceholder = "res://images/powers/guarded_power.png";
+
+    /// <summary>记忆晶石 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_memory_crystal_power.png</summary>
+    public static string HornetMemoryCrystalPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_memory_crystal_power.png";
+
+    /// <summary>记忆晶石 Power 缺图占位（focus_power）。</summary>
+    public const string VanillaHornetMemoryCrystalPowerIconPlaceholder = "res://images/powers/focus_power.png";
+
+    /// <summary>撬赃钩 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_snitch_pick_power.png</summary>
+    public static string HornetSnitchPickPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_snitch_pick_power.png";
+
+    /// <summary>撬赃钩 Power 缺图占位（thorns_power）。</summary>
+    public const string VanillaHornetSnitchPickPowerIconPlaceholder = "res://images/powers/thorns_power.png";
+
+    /// <summary>
+    /// 爪镜 / 双生爪镜：原版 Trobbio 竖向爆裂序列帧（7 帧 @16 FPS，Additive）：
+    /// res://silksong_mod/images/vfx/tools/dazzle_bind/blast_00.png … _06.png
+    /// </summary>
+    public static string ToolDazzleBindBlastFrame(int frameIndex) =>
+        $"{ModImageRoot}/vfx/tools/dazzle_bind/blast_{frameIndex:00}.png";
+
+    /// <summary>爪镜 / 双生爪镜：Trobbio 巨型辐射星芒环贴图（Additive）：.../vfx/tools/dazzle_bind/flash_round.png</summary>
+    public const string ToolDazzleBindRoundTexture =
+        ModImageRoot + "/vfx/tools/dazzle_bind/flash_round.png";
+
+    /// <summary>爪镜 / 双生爪镜：Trobbio 竖向星芒强光柱贴图（Additive）：.../vfx/tools/dazzle_bind/flash_tall.png</summary>
+    public const string ToolDazzleBindTallTexture =
+        ModImageRoot + "/vfx/tools/dazzle_bind/flash_tall.png";
 
     /// <summary>
     /// 大黄蜂 CharacterSelectSfx 使用的内部标记路径（并非真实 FMOD 事件）。

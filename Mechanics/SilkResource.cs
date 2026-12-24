@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.Nodes.Cards;
 using SilksongMod.Assets;
 using SilksongMod.Characters;
 using SilksongMod.Pools;
+using SilksongMod.Powers;
 using SilksongMod.Relics;
 using STS2RitsuLib;
 using STS2RitsuLib.Combat.SecondaryResources;
@@ -30,8 +31,13 @@ public static class SilkResource
     /// <summary>模组内局部资源 ID；完整 ID 为 SILKSONG_MOD_SECONDARY_RESOURCE_SILK。</summary>
     public const string LocalId = "silk";
 
-    /// <summary>灵丝上限（硬限制）。</summary>
+    /// <summary>灵丝基础上限（未计入丝轴延展器的动态加成）。</summary>
     public const int MaxSilk = 9;
+
+    /// <summary>
+    /// 灵丝硬上限（仅用于次级资源存储防溢出；实际可突破 9 上限，由【丝轴延展器】等上限钩子动态决定）。
+    /// </summary>
+    public const int MaxHardSilk = 99;
 
     /// <summary>每打出 1 张【织针攻击】卡牌获得的灵丝。</summary>
     public const int NeedleAttackSilkGain = 1;
@@ -83,7 +89,7 @@ public static class SilkResource
             defaultAmount: 0,
             baseMaxAmount: MaxSilk,
             minAmount: 0,
-            hardMaxAmount: MaxSilk,
+            hardMaxAmount: MaxHardSilk,
             turnStartPolicy: SecondaryResourceTurnStartPolicy.None,
             persistencePolicy: SecondaryResourcePersistencePolicy.Combat,
             smallIconPath: iconPath,
@@ -166,15 +172,29 @@ public static class SilkResource
         return player != null && amount >= 0 && GetSilk(player) >= amount;
     }
 
-    /// <summary>增加灵丝（受定义上限 9 约束，不会溢出）。返回操作后的灵丝数量。</summary>
-    public static Task<int> GainSilk(Player player, int amount, AbstractModel? source = null)
+    /// <summary>
+    /// 增加灵丝（受动态上限约束，不会溢出；上限可被【丝轴延展器】累加）。
+    /// 计算实际溢出量 <c>overflow = max(0, before + gained - max)</c>，转发给【丝轴延展器】转化抽牌
+    /// （每溢出 2 点抽 1 张，余数保留）。返回操作后的灵丝数量。
+    /// </summary>
+    public static async Task<int> GainSilk(Player player, int amount, AbstractModel? source = null)
     {
         if (amount <= 0 || ModSecondaryResourceRegistry.HasAny == false)
         {
-            return Task.FromResult(GetSilk(player));
+            return GetSilk(player);
         }
 
-        return SecondaryResourceCmd.Gain(player, Id, amount, source);
+        int before = GetSilk(player);
+        int max = GetMaxSilk(player);
+        int after = await SecondaryResourceCmd.Gain(player, Id, amount, source);
+
+        int overflow = System.Math.Max(0, before + amount - max);
+        if (overflow > 0)
+        {
+            await HornetSpoolExtenderPower.OnSilkOverflowAsync(player, overflow, source);
+        }
+
+        return after;
     }
 
     /// <summary>

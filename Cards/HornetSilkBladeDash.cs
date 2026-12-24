@@ -14,6 +14,7 @@ using SilksongMod.Assets;
 using SilksongMod.Audio;
 using SilksongMod.Characters;
 using SilksongMod.Mechanics;
+using SilksongMod.Powers;
 using SilksongMod.Vfx;
 
 namespace SilksongMod.Cards;
@@ -73,6 +74,7 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
         }
 
         HornetCreatureVisuals? visuals = HornetCreatureVisuals.TryGetForCreature(owner.Creature);
+        bool voltActive = HornetVoltFilamentPower.IsActiveFor(owner.Creature);
 
         try
         {
@@ -121,6 +123,31 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
             {
                 // 保持 Y 与大黄蜂原中心持平，水平冲穿全部敌人到最右侧敌人 X+180px。
                 visuals.TweenVisualToGlobalPosition(dashEndGlobal.Value, DashTravelDuration);
+            }
+
+            if (voltActive)
+            {
+                HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.ToolVoltOverlaySfx);
+                if (visuals != null && GodotObject.IsInstanceValid(visuals))
+                {
+                    visuals.PlayBodyFlash(new Color(0.86f, 0.52f, 1.0f, 1f), 0.28f);
+                }
+
+                if (playerCenter.HasValue
+                    && dashEndGlobal.HasValue
+                    && HornetCombatVfx.HasFrames(ZapChargeFrame))
+                {
+                    // 伏特丝：沿冲刺路径以 Additive 叠播紫电冲刺拖影（silk_charge_zap，4 帧 @24 FPS）。
+                    HornetCombatVfx.PlayBeam(
+                        playerCenter.Value,
+                        dashEndGlobal.Value,
+                        ZapChargeFrame,
+                        fps: 24f,
+                        scale: 0.85f,
+                        spriteFacesLeft: true,
+                        fitLength: true,
+                        additive: true);
+                }
             }
 
             // 冲刺过半时命中敌群并结算伤害（WithNoAttackerAnim 防止引擎插入默认 Attack 动画打断冲刺）。
@@ -186,6 +213,17 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
             {
                 await PlayerCmd.GainEnergy(triggerCount, owner);
                 await SilkResource.GainSilk(owner, triggerCount * SilkRefundPerTrigger, this);
+            }
+
+            if (voltActive && owner.Creature != null)
+            {
+                List<Creature> hitTargets = HornetVoltFilamentPower.CollectSurvivingEnemyTargets(command);
+                await HornetVoltFilamentPower.ApplyBonusDamageAsync(
+                    choiceContext,
+                    owner.Creature,
+                    hitTargets,
+                    1,
+                    playSfx: false);
             }
 
             await CardPileCmd.Draw(choiceContext, base.DynamicVars.Cards.BaseValue, owner);
@@ -328,6 +366,9 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
 
     private static string Slash2Frame(int index) =>
         SilksongAssetPaths.SpellVfxFrame("thread_storm/slash2", "slash2", index);
+
+    private static string ZapChargeFrame(int index) =>
+        index < 4 ? SilksongAssetPaths.ZapVfxFrame("silk_charge_zap", index) : string.Empty;
 
     protected override void OnUpgrade()
     {

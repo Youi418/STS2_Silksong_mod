@@ -127,6 +127,32 @@ public static class HornetCrestRules
         return card is HornetSilkSkillCard;
     }
 
+    /// <summary>卡牌是否为红色工具（<see cref="Cards.HornetRedToolCard"/>），用于全局限定「不受力量加成」等规则。</summary>
+    public static bool IsRedToolCard(CardModel? card)
+    {
+        return card is HornetRedToolCard;
+    }
+
+    /// <summary>
+    /// 卡牌是否为单体【织针】攻击牌（供【长爪】等溅射 / 联动判定）：
+    /// 攻击牌 + 单体敌人目标（<see cref="TargetType.AnyEnemy"/>）+ 带【织针】关键词，
+    /// 并明确排除所有【蓄力斩】（<see cref="HornetCrestChargeSlashCard"/>）。
+    /// </summary>
+    public static bool IsNeedleAttackCard(CardModel? card)
+    {
+        return card != null
+               && card.Type == CardType.Attack
+               && card.TargetType == TargetType.AnyEnemy
+               && SilkKeywords.IsHornetNeedle(card)
+               && card is not HornetCrestChargeSlashCard;
+    }
+
+    /// <summary>卡牌是否为蓝色工具（<see cref="Cards.HornetBlueToolCard"/>），用于蓝槽【织入】等规则判定。</summary>
+    public static bool IsBlueToolCard(CardModel? card)
+    {
+        return card is HornetBlueToolCard;
+    }
+
     /// <summary>获取玩家持有的当前激活纹章遗物；优先走织者纺锤 O(1) 缓存，避免高频费用/关键词钩子重复扫遗物列表。</summary>
     public static HornetCrestRelic? GetActiveCrest(Player? player)
     {

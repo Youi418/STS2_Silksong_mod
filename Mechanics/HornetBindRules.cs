@@ -4,13 +4,26 @@ using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.ValueProps;
 
 namespace SilksongMod.Mechanics;
+
+/// <summary>
+/// 【缚丝】统一后置联动监听接口：任意纹章缚丝（含野兽 / 建筑师 / 女巫等完全替换基础效果的形态）
+/// 执行完毕时，由 <see cref="HornetBindRules.NotifyBindExecutedAsync"/> 统一分发给持有者身上的监听 Power
+/// （护佑钟 / 锯齿环 / 注丝套针等），零耦合且保持联机确定性顺序。
+/// </summary>
+public interface IHornetBindExecutedListener
+{
+    /// <summary>一次完整缚丝结算完毕后调用。</summary>
+    Task OnHornetBindExecutedAsync(PlayerChoiceContext choiceContext, Player owner, CardModel? bindCard);
+}
 
 /// <summary>
 /// 大黄蜂（Hornet）标准【缚丝】规则底座：
@@ -85,6 +98,48 @@ public static class HornetBindRules
         else
         {
             BindHealsUsedByPlayer.Remove(player.NetId);
+        }
+    }
+
+    /// <summary>
+    /// 【缚丝】统一后置联动总线：按确定性顺序遍历持有者当前全部 Power 中实现
+    /// <see cref="IHornetBindExecutedListener"/> 的实例并依次等待其结算完毕。
+    /// 每次完整缚丝（含重放与经由其他途径发动的缚丝）仅应调用一次。
+    /// </summary>
+    public static async Task NotifyBindExecutedAsync(
+        PlayerChoiceContext choiceContext,
+        Player? player,
+        CardModel? bindCard)
+    {
+        Creature? owner = player?.Creature;
+        if (owner == null || owner.IsDead || owner.CombatState == null)
+        {
+            return;
+        }
+
+        // 先快照监听者，避免监听者在结算中移除/叠加 Power 导致遍历异常或重复触发。
+        List<IHornetBindExecutedListener> listeners = [];
+        IReadOnlyList<PowerModel> powers = owner.Powers;
+        if (powers != null)
+        {
+            for (int i = 0; i < powers.Count; i++)
+            {
+                PowerModel? power = powers[i];
+                if (power is IHornetBindExecutedListener listener && power.Amount > 0)
+                {
+                    listeners.Add(listener);
+                }
+            }
+        }
+
+        for (int i = 0; i < listeners.Count; i++)
+        {
+            if (owner.IsDead)
+            {
+                break;
+            }
+
+            await listeners[i].OnHornetBindExecutedAsync(choiceContext, player!, bindCard);
         }
     }
 

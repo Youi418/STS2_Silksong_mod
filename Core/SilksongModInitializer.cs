@@ -98,6 +98,33 @@ public static class SilksongModInitializer
             .Card<HornetCardPool, HornetCrossStitch>()
             .Card<HornetCardPool, HornetRuneRage>()
             .Card<HornetCardPool, HornetPaleNails>()
+            // 新大黄蜂红卡池（Phase 3A 第一批 8 张红色工具）
+            .Card<HornetCardPool, HornetStraightPin>()
+            .Card<HornetCardPool, HornetThreefoldPin>()
+            .Card<HornetCardPool, HornetStingShard>()
+            .Card<HornetCardPool, HornetTacks>()
+            .Card<HornetCardPool, HornetLongpin>()
+            .Card<HornetCardPool, HornetCastReel>()
+            .Card<HornetCardPool, HornetCurveclaw>()
+            .Card<HornetCardPool, HornetCurvesickle>()
+            // 新大黄蜂红卡池（Phase 3B 第二批 8 张红色工具）
+            .Card<HornetCardPool, HornetShakraRing>()
+            .Card<HornetCardPool, HornetPimpilo>()
+            .Card<HornetCardPool, HornetDustpilo>()
+            .Card<HornetCardPool, HornetConchDrill>()
+            .Card<HornetCardPool, HornetCogworkSaw>()
+            .Card<HornetCardPool, HornetWebShotWeaver>()
+            .Card<HornetCardPool, HornetWebShotForge>()
+            .Card<HornetCardPool, HornetWebShotArchitect>()
+            // 新大黄蜂红卡池（Phase 3C 第三批 8 张红色工具收官）
+            .Card<HornetCardPool, HornetDelversDrill>()
+            .Card<HornetCardPool, HornetCogworkFlier>()
+            .Card<HornetCardPool, HornetVoltvessel>()
+            .Card<HornetCardPool, HornetRosaryCannon>()
+            .Card<HornetCardPool, HornetFlintslate>()
+            .Card<HornetCardPool, HornetSnareSetter>()
+            .Card<HornetCardPool, HornetFleaBrew>()
+            .Card<HornetCardPool, HornetPlasmiumPhial>()
             // 新大黄蜂通用基底卡池（Phase 1A 上篇）
             .Card<HornetCardPool, HornetSwiftNeedleDash>()
             .Card<HornetCardPool, HornetSwiftStep>()
@@ -135,12 +162,34 @@ public static class SilksongModInitializer
             .Card<HornetCardPool, HornetWitchAttack>()
             .Card<HornetCardPool, HornetWitchBind>()
             .Card<HornetCardPool, HornetWitchChargeSlash>()
+            // 新大黄蜂蓝卡池（Phase 4A 首批 8 张蓝色工具）
+            .Card<HornetCardPool, HornetPollipPouch>()
+            .Card<HornetCardPool, HornetVoltFilament>()
+            .Card<HornetCardPool, HornetWardingBell>()
+            .Card<HornetCardPool, HornetDruidsEyes>()
+            .Card<HornetCardPool, HornetSawtoothCirclet>()
+            .Card<HornetCardPool, HornetWeavelight>()
+            .Card<HornetCardPool, HornetInjectorBand>()
+            .Card<HornetCardPool, HornetSpoolExtender>()
+            // 新大黄蜂蓝卡池（Phase 4B 第二批 8 张蓝色工具，含仅衍生卡【双生爪镜】）
+            .Card<HornetCardPool, HornetLongclaw>()
+            .Card<HornetCardPool, HornetSaltSatchel>()
+            .Card<HornetCardPool, HornetEggOfFlealia>()
+            .Card<HornetCardPool, HornetMultibinder>()
+            .Card<HornetCardPool, HornetClawMirror>()
+            .Card<HornetCardPool, HornetTwinClawMirror>()
+            .Card<HornetCardPool, HornetQuickSling>()
+            .Card<HornetCardPool, HornetWispfireLantern>()
+            // 新大黄蜂蓝卡池（Phase 4C 最后 7 张蓝色工具收官）
+            .Card<HornetCardPool, HornetPinBadge>()
+            .Card<HornetCardPool, HornetDeepPearl>()
+            .Card<HornetCardPool, HornetFracturedMask>()
+            .Card<HornetCardPool, HornetReserveBind>()
+            .Card<HornetCardPool, HornetMemoryCrystal>()
+            .Card<HornetCardPool, HornetWreathOfPurity>()
+            .Card<HornetCardPool, HornetSnitchPick>()
             // 事件 E2 任务诅咒牌【寄生诅咒】：注册进原版诅咒池以便 ModelDb 索引，但 CanBeGeneratedByModifiers = false 防入随机诅咒池
             .Card<CurseCardPool, HornetParasiteCurse>()
-            // 防崩占位牌：仅保留尚未被正式卡覆盖的 Common Power 与 Rare Attack/Skill
-            .Card<HornetCardPool, HornetPlaceholderCommonPower>()
-            .Card<HornetCardPool, HornetPlaceholderRareAttack>()
-            .Card<HornetCardPool, HornetPlaceholderRareSkill>()
             .Relic<HornetRelicPool, HornetBaseRelic>()
             .Relic<HornetRelicPool, WeaverSpindle>()
             .Relic<HornetRelicPool, HornetHunterCrest>()
@@ -181,6 +230,41 @@ public static class SilksongModInitializer
             .Power<HornetSeafarerBindPower>()
             // 女巫纹章专属负面状态【扭曲根须】
             .Power<HornetTwistedRootsPower>()
+            // 红色工具专属状态（Phase 3A）：空中锋刺 / 钉刺
+            .Power<HornetStingShardPower>()
+            .Power<HornetTacksPower>()
+            // 红色工具专属状态（Phase 3B）：盐蚀
+            .Power<HornetSaltErosionPower>()
+            // 红色工具专属状态（Phase 3C）：燧石烈焰 / 陷阱 / 跳蚤秘酿 / 生质护甲 / 生质过载
+            .Power<HornetFlintstonePower>()
+            .Power<HornetSnarePower>()
+            .Power<HornetFleaBrewPower>()
+            .Power<HornetPlasmiumArmorPower>()
+            .Power<HornetPlasmiumOverloadPower>()
+            // 蓝色工具专属状态（Phase 4A）：花毒 / 花芯囊 / 伏特丝 / 护佑钟 / 双瞳 / 锯齿环 / 织光仪 / 注丝套针 / 丝轴延展器
+            .Power<HornetPollipPoisonPower>()
+            .Power<HornetPollipPouchPower>()
+            .Power<HornetVoltFilamentPower>()
+            .Power<HornetWardingBellPower>()
+            .Power<HornetDruidsEyesPower>()
+            .Power<HornetSawtoothCircletPower>()
+            .Power<HornetWeavelightPower>()
+            .Power<HornetInjectorBandPower>()
+            .Power<HornetSpoolExtenderPower>()
+            // 蓝色工具专属状态（Phase 4B）：长爪 / 盐袋 / 蚤母卵 / 多重缚丝器 / 爪镜 / 速射索 / 灵火提灯
+            .Power<HornetLongclawPower>()
+            .Power<HornetSaltSatchelPower>()
+            .Power<HornetEggOfFlealiaPower>()
+            .Power<HornetMultibinderPower>()
+            .Power<HornetClawMirrorPower>()
+            .Power<HornetQuickSlingPower>()
+            .Power<HornetWispfireLanternPower>()
+            // 蓝色工具专属状态（Phase 4C）：针徽 / 深海珍珠 / 裂痕面具 / 记忆晶石 / 撬赃钩
+            .Power<HornetPinBadgePower>()
+            .Power<HornetDeepPearlPower>()
+            .Power<HornetFracturedMaskPower>()
+            .Power<HornetMemoryCrystalPower>()
+            .Power<HornetSnitchPickPower>()
             // 事件 E1 · 织巢礼拜堂（仅注册到第 1 层事件池：Overgrowth 默认 Act 1 与 Underdocks 变体 Act 1）
             .ActEvent<Overgrowth, HornetWeaverChapelEvent>()
             .ActEvent<Underdocks, HornetWeaverChapelEvent>()
@@ -202,6 +286,10 @@ public static class SilksongModInitializer
         // 阶段 B：订阅空间系统预留的单次生命损失事件（碰撞 10 点固定伤害清零猎手专注）。
         LittleHornetSpatialRules.SingleHpLossNotified -= HunterFocusRules.OnSingleHpLossNotified;
         LittleHornetSpatialRules.SingleHpLossNotified += HunterFocusRules.OnSingleHpLossNotified;
+
+        // 齿轮蜂命中联动：【花芯囊】通过事件为齿轮蜂合计伤害追加【花毒】。
+        HornetCogflyManager.OnCogflyDamagedEnemy -= HornetPollipPouchPower.HandleCogflyDamagedEnemyAsync;
+        HornetCogflyManager.OnCogflyDamagedEnemy += HornetPollipPouchPower.HandleCogflyDamagedEnemyAsync;
 
         // 全局规则补丁：无格挡、灵丝计数器、空中优先抽限空/全反伤免疫、卡池锁定与牌组唯一性、
         // 全局禁升级、不可丢失遗物保护、纹章状态读档同步、【佩戴】防删/防变形/对账
@@ -280,6 +368,7 @@ public static class SilksongModInitializer
     private static void OnProcessExitReleaseCaches(object? sender, System.EventArgs e)
     {
         Vfx.HornetCombatVfx.ReleaseCachedResources();
+        Mechanics.HornetCogflyManager.ReleaseCachedAssets();
         Characters.HornetCreatureVisuals.ReleaseCachedAssets();
         Audio.HornetCombatAudio.ReleaseCachedStreams();
         Patches.HornetCardVisuals.ReleaseCachedResources();

@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
+using SilksongMod.Audio;
 using SilksongMod.Characters;
 using SilksongMod.Powers;
 using SilksongMod.Vfx;
@@ -61,6 +62,7 @@ public sealed class HornetCrossStitch : HornetSilkSkillCard
             sfxPath: SilksongAssetPaths.CrossStitchPrepareSfx,
             fps: StanceFps);
 
+        bool voltActive = HornetVoltFilamentPower.IsActiveFor(base.Owner.Creature);
         Vector2? ownerCenter = HornetCombatVfx.GetCreatureCenter(base.Owner.Creature);
         if (ownerCenter.HasValue)
         {
@@ -85,6 +87,27 @@ public sealed class HornetCrossStitch : HornetSilkSkillCard
                     rotationRadians: 0.357f,
                     loops: 1);
             }
+
+            if (voltActive)
+            {
+                if (HornetCombatVfx.HasFrames(ZapFrame))
+                {
+                    // 伏特丝：十字绣架势以 Additive 叠播紫电弧（cross_stitch_zap，6 帧 @20 FPS）。
+                    HornetCombatVfx.PlayAtPosition(
+                        ownerCenter.Value + new Vector2(12f, -14f),
+                        ZapFrame,
+                        fps: 20f,
+                        scale: 1f,
+                        rotationRadians: 0.357f,
+                        loops: 1,
+                        additive: true);
+                }
+            }
+        }
+
+        if (voltActive)
+        {
+            HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.ToolVoltOverlaySfx);
         }
 
         await Cmd.CustomScaledWait(0.22f, 0.28f);
@@ -109,6 +132,9 @@ public sealed class HornetCrossStitch : HornetSilkSkillCard
 
     private static string ParryThreadFrame(int index) =>
         SilksongAssetPaths.SpellVfxFrame("cross_stitch/parry_thread", "parry_thread", index);
+
+    private static string ZapFrame(int index) =>
+        index < 6 ? SilksongAssetPaths.ZapVfxFrame("cross_stitch_zap", index) : string.Empty;
 
     protected override void OnUpgrade()
     {

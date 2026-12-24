@@ -1,11 +1,15 @@
 using System;
 using Godot;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using SilksongMod.Assets;
+using SilksongMod.Cards;
 using SilksongMod.Pools;
+using SilksongMod.Powers;
 using STS2RitsuLib.Patching.Models;
 
 namespace SilksongMod.Patches;
@@ -18,10 +22,13 @@ internal static class HornetCardVisuals
 {
     private const string SilkOverlayNodeName = "HornetSilkOverlay";
     private const string EnergyIconScaledMeta = "silksong_mod_hornet_energy_icon_scaled";
+    private const string LegacyPollipTintMeta = "silksong_mod_pollip_tint";
+    private const string PollipVenomSwappedMeta = "silksong_mod_pollip_venom_swapped";
     private const float EnergyIconScaleFactor = 1.6f;
     private static readonly Vector2 FallbackEnergyIconSize = new(64f, 64f);
 
     private static readonly System.Collections.Generic.Dictionary<string, bool> PathExistsCache = new(StringComparer.Ordinal);
+    private static readonly System.Collections.Generic.Dictionary<string, Texture2D?> VenomPortraitCache = new(StringComparer.Ordinal);
     private static Texture2D? _attackFrameTexture;
     private static Texture2D? _skillFrameTexture;
     private static Texture2D? _powerFrameTexture;
@@ -38,6 +45,7 @@ internal static class HornetCardVisuals
         _frameMaterial = null;
         _energyIconTexture = null;
         _silkOverlayScene = null;
+        VenomPortraitCache.Clear();
     }
 
     public static bool IsHornetCard(CardModel? card)
@@ -85,6 +93,153 @@ internal static class HornetCardVisuals
         try { ApplySilkOverlay(cardNode, showSilk); } catch (ObjectDisposedException) { }
         try { ApplyFrame(cardNode, model); } catch (ObjectDisposedException) { }
         try { ApplyEnergyIcon(cardNode, isHornet); } catch (ObjectDisposedException) { }
+        try { ApplyPollipPortrait(cardNode, model); } catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>
+    /// 花芯囊专属染毒立绘：战斗内持有【花芯囊】时，直接将红工具卡面 Portrait.Texture 切换为对应的
+    /// *_venom.png 专属立绘（不再叠加任何 Modulate 紫雾滤镜，Portrait.Modulate 始终保持纯白）；
+    /// 未持有花芯囊、非红工具或战斗外自动恢复模型原始立绘。
+    /// </summary>
+    private static void ApplyPollipPortrait(NCard cardNode, CardModel? model)
+    {
+        TextureRect? portrait = GetCardChild<TextureRect>(cardNode, "Portrait", "%Portrait");
+        if (portrait == null)
+        {
+            return;
+        }
+
+        // 清除旧版 Modulate 紫雾滤镜及残留标记，肖像始终保持原色渲染。
+        if (portrait.Modulate != Colors.White)
+        {
+            portrait.Modulate = Colors.White;
+        }
+
+        if (portrait.HasMeta(LegacyPollipTintMeta))
+        {
+            portrait.RemoveMeta(LegacyPollipTintMeta);
+        }
+
+        Texture2D? venomTexture = null;
+        if (model is HornetRedToolCard redTool
+            && model.IsMutable
+            && model.Owner != null
+            && CombatManager.Instance.IsInProgress
+            && HornetPollipPouchPower.IsActiveFor(model.Owner.Creature))
+        {
+            venomTexture = GetVenomPortrait(redTool.AssetEntryName);
+        }
+
+        if (venomTexture != null)
+        {
+            if (!ReferenceEquals(portrait.Texture, venomTexture))
+            {
+                portrait.Texture = venomTexture;
+            }
+
+            if (!portrait.HasMeta(PollipVenomSwappedMeta))
+            {
+                portrait.SetMeta(PollipVenomSwappedMeta, true);
+            }
+
+            return;
+        }
+
+        if (portrait.HasMeta(PollipVenomSwappedMeta))
+        {
+            portrait.RemoveMeta(PollipVenomSwappedMeta);
+            if (model != null)
+            {
+                Texture2D originalTexture = model.Portrait;
+                if (!ReferenceEquals(portrait.Texture, originalTexture))
+                {
+                    portrait.Texture = originalTexture;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// 获取红色工具对应的花毒专属立绘贴图（CacheMode.Reuse，按资源条目缓存；缺图时缓存 null 避免反复扫盘）。
+    /// </summary>
+    private static Texture2D? GetVenomPortrait(string assetEntry)
+    {
+        if (string.IsNullOrEmpty(assetEntry))
+        {
+            return null;
+        }
+
+        if (VenomPortraitCache.TryGetValue(assetEntry, out Texture2D? cached))
+        {
+            if (cached == null || GodotObject.IsInstanceValid(cached))
+            {
+                return cached;
+            }
+
+            VenomPortraitCache.Remove(assetEntry);
+        }
+
+        string path = SilksongAssetPaths.CardVenomPortrait(assetEntry);
+        if (!PathExistsCache.TryGetValue(path, out bool exists))
+        {
+            exists = ResourceLoader.Exists(path);
+            PathExistsCache[path] = exists;
+        }
+
+        Texture2D? texture = null;
+        if (exists)
+        {
+            try
+            {
+                texture = ResourceLoader.Load<Texture2D>(path, null, ResourceLoader.CacheMode.Reuse);
+            }
+            catch (Exception)
+            {
+                texture = null;
+            }
+        }
+
+        VenomPortraitCache[assetEntry] = texture;
+        return texture;
+    }
+
+    /// <summary>
+    /// 刷新指定玩家手牌区全部卡牌的花芯囊专属立绘（花芯囊获得/移除与战斗结束时调用，纯表现层）。
+    /// 打出【花芯囊】瞬间立即把当前手牌中所有红工具切换为花毒立绘。
+    /// </summary>
+    public static void RefreshPollipTintsForPlayer(Player? player)
+    {
+        if (player == null)
+        {
+            return;
+        }
+
+        try
+        {
+            PlayerCombatState? combatState = player.PlayerCombatState;
+            if (combatState?.Hand == null)
+            {
+                return;
+            }
+
+            foreach (CardModel card in combatState.Hand.Cards)
+            {
+                if (card == null)
+                {
+                    continue;
+                }
+
+                NCard? node = NCard.FindOnTable(card, PileType.Hand);
+                if (node != null && GodotObject.IsInstanceValid(node))
+                {
+                    Apply(node);
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // 表现层刷新失败不影响战斗流程。
+        }
     }
 
     private static void ApplyFrame(NCard cardNode, CardModel? model)

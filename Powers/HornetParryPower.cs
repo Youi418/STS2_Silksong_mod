@@ -91,6 +91,7 @@ public sealed class HornetParryPower : ModPowerTemplate
         }
 
         decimal counterDamage = Amount;
+        bool voltActive = HornetVoltFilamentPower.IsActiveFor(base.Owner);
         await PowerCmd.Remove(this);
 
         HornetCreatureVisuals? visuals = HornetCreatureVisuals.TryGetForCreature(base.Owner);
@@ -155,6 +156,24 @@ public sealed class HornetParryPower : ModPowerTemplate
                         rotationRadians: Mathf.DegToRad(24f),
                         loops: 1);
                 }
+
+                if (voltActive && HornetCombatVfx.HasFrames(ZapFrame))
+                {
+                    // 伏特丝：十字绣反击时以 Additive 叠播紫电弧（cross_stitch_zap，6 帧 @20 FPS）。
+                    HornetCombatVfx.PlayAtPosition(
+                        slashOrigin.Value,
+                        ZapFrame,
+                        fps: 20f,
+                        scale: 0.9f,
+                        rotationRadians: 0.357f,
+                        loops: 1,
+                        additive: true);
+                }
+            }
+
+            if (voltActive)
+            {
+                HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.ToolVoltOverlaySfx);
             }
 
             await Cmd.CustomScaledWait(0.26f, 0.32f);
@@ -162,6 +181,16 @@ public sealed class HornetParryPower : ModPowerTemplate
             if (counterDamage > 0m && !dealer.IsDead && !base.Owner.IsDead)
             {
                 await CreatureCmd.Damage(choiceContext, dealer, counterDamage, ValueProp.Unpowered, base.Owner, null, null);
+            }
+
+            if (voltActive && !dealer.IsDead && !base.Owner.IsDead)
+            {
+                await HornetVoltFilamentPower.ApplyBonusDamageAsync(
+                    choiceContext,
+                    base.Owner,
+                    new List<Creature> { dealer },
+                    1,
+                    playSfx: false);
             }
 
             // 让 3 轨十字连斩尾帧完整展示后再现身收招。
@@ -211,4 +240,7 @@ public sealed class HornetParryPower : ModPowerTemplate
 
     private static string SlashImpact1Frame(int index) =>
         SilksongAssetPaths.SpellVfxFrame("cross_stitch/slash_impact1", "slash_impact1", index);
+
+    private static string ZapFrame(int index) =>
+        index < 6 ? SilksongAssetPaths.ZapVfxFrame("cross_stitch_zap", index) : string.Empty;
 }

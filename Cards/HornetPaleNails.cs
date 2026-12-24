@@ -14,6 +14,7 @@ using SilksongMod.Assets;
 using SilksongMod.Audio;
 using SilksongMod.Characters;
 using SilksongMod.Mechanics;
+using SilksongMod.Powers;
 using SilksongMod.Vfx;
 
 namespace SilksongMod.Cards;
@@ -82,6 +83,7 @@ public sealed class HornetPaleNails : HornetSilkSkillCard
 
         HornetCreatureVisuals? visuals = HornetCreatureVisuals.TryGetForCreature(base.Owner.Creature);
         Vector2? playerCenterOpt = HornetCombatVfx.GetCreatureCenter(base.Owner.Creature);
+        bool voltActive = HornetVoltFilamentPower.IsActiveFor(base.Owner.Creature);
 
         try
         {
@@ -117,7 +119,7 @@ public sealed class HornetPaleNails : HornetSilkSkillCard
             Vector2 playerCenter = playerCenterOpt ?? Vector2.Zero;
             int hits = Math.Max(1, base.DynamicVars[HitsVarName].IntValue);
             decimal damage = base.DynamicVars.Damage.BaseValue;
-            bool hasSlashImpact2 = HornetCombatVfx.HasFrames(SlashImpact2Frame);
+            bool hasSlashImpact2 = !voltActive && HornetCombatVfx.HasFrames(SlashImpact2Frame);
 
             Creature? primaryTarget = FindLowestHpEnemy(combatState);
             if (primaryTarget == null)
@@ -145,10 +147,10 @@ public sealed class HornetPaleNails : HornetSilkSkillCard
                     float hitDelay = HornetCombatVfx.PlayRecoilProjectile(
                         spawnPos,
                         targetPos,
-                        appearFrames: AppearFrame,
-                        hoverFrames: HoverFrame,
-                        flyFrames: FlyFrame,
-                        impactFrames: ImpactFrame,
+                        appearFrames: voltActive ? ZapAppearFrame : AppearFrame,
+                        hoverFrames: voltActive ? ZapIdleFrame : HoverFrame,
+                        flyFrames: voltActive ? ZapFireFrame : FlyFrame,
+                        impactFrames: voltActive ? ZapBurstFrame : ImpactFrame,
                         idleAngleRadians: idleAngleRad,
                         hoverDuration: BladeHoverDuration,
                         recoilDistance: BladeRecoilDistance,
@@ -163,7 +165,14 @@ public sealed class HornetPaleNails : HornetSilkSkillCard
                         onImpact: () =>
                         {
                             HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.PaleNailsImpactSfx(bladeIndex));
-                            if (hasSlashImpact2)
+                            if (voltActive)
+                            {
+                                if (bladeIndex == 0)
+                                {
+                                    HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.ToolVoltOverlaySfx);
+                                }
+                            }
+                            else if (hasSlashImpact2)
                             {
                                 HornetCombatVfx.PlayAtPosition(
                                     targetPos,
@@ -173,7 +182,11 @@ public sealed class HornetPaleNails : HornetSilkSkillCard
                                     rotationRadians: impactAngle,
                                     loops: 1);
                             }
-                        });
+                        },
+                        hoverFps: voltActive ? 15f : 12f,
+                        flyFps: voltActive ? 30f : -1f,
+                        impactFps: voltActive ? 20f : 20f,
+                        additive: voltActive);
 
                     if (hitDelay > maxHitDelay)
                     {
@@ -208,6 +221,20 @@ public sealed class HornetPaleNails : HornetSilkSkillCard
                     base.Owner.Creature,
                     this,
                     hitVfx: null);
+            }
+
+            if (voltActive && base.Owner?.Creature != null)
+            {
+                Creature? bonusTarget = FindLowestHpEnemy(combatState);
+                if (bonusTarget != null)
+                {
+                    await HornetVoltFilamentPower.ApplyBonusDamageAsync(
+                        choiceContext,
+                        base.Owner.Creature,
+                        new List<Creature> { bonusTarget },
+                        1,
+                        playSfx: false);
+                }
             }
         }
         finally
@@ -286,6 +313,18 @@ public sealed class HornetPaleNails : HornetSilkSkillCard
 
     private static string SlashImpact2Frame(int index) =>
         SilksongAssetPaths.SpellVfxFrame("pale_nails/slash_impact2", "slash_impact2", index);
+
+    private static string ZapAppearFrame(int index) =>
+        index < 14 ? SilksongAssetPaths.ZapVfxFile($"pale_nails_zap/appear_{index:00}.png") : string.Empty;
+
+    private static string ZapIdleFrame(int index) =>
+        index < 22 ? SilksongAssetPaths.ZapVfxFile($"pale_nails_zap/idle_{index:00}.png") : string.Empty;
+
+    private static string ZapFireFrame(int index) =>
+        index == 0 ? SilksongAssetPaths.ZapVfxFile("pale_nails_zap/fire_00.png") : string.Empty;
+
+    private static string ZapBurstFrame(int index) =>
+        index < 5 ? SilksongAssetPaths.ZapVfxFrame("pale_nails_zap_burst", index) : string.Empty;
 
     protected override void OnUpgrade()
     {

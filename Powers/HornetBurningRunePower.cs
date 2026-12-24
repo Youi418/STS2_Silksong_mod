@@ -172,6 +172,7 @@ public sealed class HornetBurningRunePower : ModPowerTemplate
         int count = Amount;
         decimal totalDamage = data.QueuedDamage;
         Creature? applier = base.Applier;
+        bool voltActive = HornetVoltFilamentPower.IsActiveFor(applier);
 
         // 引爆开头先安全移除常驻符文标记（无论后续 Power 移除路径如何）。
         HornetCombatVfx.RemovePersistentMarker(owner, RuneMarkerKey);
@@ -226,9 +227,23 @@ public sealed class HornetBurningRunePower : ModPowerTemplate
                             rotationRadians: 0f,
                             loops: 1);
                     }
+
+                    if (voltActive && HornetCombatVfx.HasFrames(ZapRuneFrame))
+                    {
+                        // 伏特丝：符文引爆时以 Additive 叠播紫电符文环（rune_rage_zap，8 帧 @20 FPS）。
+                        HornetCombatVfx.PlayAtPosition(
+                            center.Value,
+                            ZapRuneFrame,
+                            fps: 20f,
+                            scale: 0.85f,
+                            rotationRadians: 0f,
+                            loops: 1,
+                            additive: true);
+                    }
                 }
 
-                HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.RuneRageSfx);
+                HornetCombatAudio.PlaySfxIfExists(
+                    voltActive ? SilksongAssetPaths.ToolVoltRuneSfx : SilksongAssetPaths.RuneRageSfx);
             }
 
             // 极短节拍对齐引爆伤害与虚弱结算。
@@ -237,6 +252,16 @@ public sealed class HornetBurningRunePower : ModPowerTemplate
             if (!owner.IsDead && totalDamage > 0m)
             {
                 await CreatureCmd.Damage(choiceContext, owner, totalDamage, ValueProp.Unpowered, applier, null, null);
+            }
+
+            if (voltActive && applier != null && !owner.IsDead)
+            {
+                await HornetVoltFilamentPower.ApplyBonusDamageAsync(
+                    choiceContext,
+                    applier,
+                    new List<Creature> { owner },
+                    2,
+                    playSfx: false);
             }
 
             if (!owner.IsDead && count > 0 && owner.CanReceivePowers)
@@ -258,4 +283,7 @@ public sealed class HornetBurningRunePower : ModPowerTemplate
 
     private static string BlastThreadsFrame(int index) =>
         SilksongAssetPaths.SpellVfxFrame("rune_rage/blast_threads", "blast_threads", index);
+
+    private static string ZapRuneFrame(int index) =>
+        index < 8 ? SilksongAssetPaths.ZapVfxFrame("rune_rage_zap", index) : string.Empty;
 }

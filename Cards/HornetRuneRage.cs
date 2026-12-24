@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using SilksongMod.Assets;
+using SilksongMod.Audio;
 using SilksongMod.Characters;
 using SilksongMod.Powers;
 using SilksongMod.Vfx;
@@ -64,6 +65,7 @@ public sealed class HornetRuneRage : HornetSilkSkillCard
             sfxPath: SilksongAssetPaths.RuneRageSfx,
             fps: 16f);
 
+        bool voltActive = HornetVoltFilamentPower.IsActiveFor(base.Owner.Creature);
         Vector2? ownerCenter = HornetCombatVfx.GetCreatureCenter(base.Owner.Creature);
         if (ownerCenter.HasValue)
         {
@@ -77,6 +79,19 @@ public sealed class HornetRuneRage : HornetSilkSkillCard
                     scale: 1f,
                     rotationRadians: 0f,
                     loops: 1);
+            }
+
+            if (voltActive && HornetCombatVfx.HasFrames(ZapRuneFrame))
+            {
+                // 伏特丝：符文刻画时以 Additive 叠播紫电符文环（rune_rage_zap，8 帧 @20 FPS）。
+                HornetCombatVfx.PlayAtPosition(
+                    ownerCenter.Value,
+                    ZapRuneFrame,
+                    fps: 20f,
+                    scale: 1f,
+                    rotationRadians: 0f,
+                    loops: 1,
+                    additive: true);
             }
 
             // 3. 爆发瞬间：声纳扩散光环 glow_ring（单帧 Tween 缩放 + 淡出）与 sonar_ring（6 帧 / 18 fps 同步向外缩放）。
@@ -103,6 +118,11 @@ public sealed class HornetRuneRage : HornetSilkSkillCard
                     startAlpha: 1f,
                     fps: SonarRingFps);
             }
+        }
+
+        if (voltActive)
+        {
+            HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.ToolVoltRuneSfx);
         }
 
         int runes = base.DynamicVars[RunesVar].IntValue;
@@ -173,6 +193,9 @@ public sealed class HornetRuneRage : HornetSilkSkillCard
 
     private static string RuneMarkFrame(int index) =>
         SilksongAssetPaths.SpellVfxFrame("rune_rage/rune_mark", "rune_mark", index);
+
+    private static string ZapRuneFrame(int index) =>
+        index < 8 ? SilksongAssetPaths.ZapVfxFrame("rune_rage_zap", index) : string.Empty;
 
     protected override void OnUpgrade()
     {

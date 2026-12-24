@@ -6,7 +6,7 @@
 
 ## 一、强制前置规则与真相来源（Source of Truth）
 
-0. **新会话必先对账总进度（防失忆铁律）**：每次新开会话前，**必须先读取 [`docs/PROGRESS.md`](docs/PROGRESS.md)** 并结合 `git status` / `git log` 核实磁盘真实状态，严禁凭记忆猜测已完成内容或遗漏任务。
+0. **新会话必先对账总进度（防失忆铁律）**：每次新开会话前，**必须先读取 [`docs/PROGRESS.md`](docs/PROGRESS.md)** 并结合 `git status` / `git log` 核实磁盘真实状态，严禁凭记忆猜测已完成内容或遗漏任务。涉及大黄蜂任何卡牌/工具/纹章的动作与特效时，严格按工单与 **[`docs/design/hornet_animations.md`](docs/design/hornet_animations.md)** 写死的路径与原版帧率执行，无需自行盲搜素材库。
 1. **严禁混用 1 代 API**：绝对不要使用《杀戮尖塔1》的 Java / ModTheSpire / BaseMod 写法（如 `AbstractCard`、`AbstractRelic`、`AbstractDungeon` 等）。2 代全部基类均为 `AbstractModel` 及其子类。
 2. **先读文档建立框架**：本地 `docs/sts2_guides/` 目录存放了 2 代基础开发指南。在编写任何具体模块前，**必须先读取下表中对应的 `.md` 文件**，了解基本架构、注册方式与资源路径：
 
