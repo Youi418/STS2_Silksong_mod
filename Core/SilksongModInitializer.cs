@@ -188,6 +188,19 @@ public static class SilksongModInitializer
             .Card<HornetCardPool, HornetMemoryCrystal>()
             .Card<HornetCardPool, HornetWreathOfPurity>()
             .Card<HornetCardPool, HornetSnitchPick>()
+            // 新大黄蜂黄卡池（Phase 5A 首批 6 张技能型黄色工具）
+            .Card<HornetCardPool, HornetCompass>()
+            .Card<HornetCardPool, HornetSilkspeedAnklets>()
+            .Card<HornetCardPool, HornetScuttlebrace>()
+            .Card<HornetCardPool, HornetAscendantsGrip>()
+            .Card<HornetCardPool, HornetSpiderStrings>()
+            .Card<HornetCardPool, HornetMagnetiteDice>()
+            // 新大黄蜂黄卡池（Phase 5B 剩余 5 张能力型黄色工具收官）
+            .Card<HornetCardPool, HornetBarbedBracelet>()
+            .Card<HornetCardPool, HornetWeightedBelt>()
+            .Card<HornetCardPool, HornetShellSatchel>()
+            .Card<HornetCardPool, HornetShardPendant>()
+            .Card<HornetCardPool, HornetThiefsMark>()
             // 事件 E2 任务诅咒牌【寄生诅咒】：注册进原版诅咒池以便 ModelDb 索引，但 CanBeGeneratedByModifiers = false 防入随机诅咒池
             .Card<CurseCardPool, HornetParasiteCurse>()
             .Relic<HornetRelicPool, HornetBaseRelic>()
@@ -265,6 +278,14 @@ public static class SilksongModInitializer
             .Power<HornetFracturedMaskPower>()
             .Power<HornetMemoryCrystalPower>()
             .Power<HornetSnitchPickPower>()
+            // 黄色工具专属状态（Phase 5A）：磁石偏转
+            .Power<HornetMagnetiteDeflectPower>()
+            // 黄色工具专属状态（Phase 5B）：棘刺手环 / 负重环带 / 壳囊 / 碎壳挂坠 / 窃贼印记
+            .Power<HornetBarbedBraceletPower>()
+            .Power<HornetWeightedBeltPower>()
+            .Power<HornetShellSatchelPower>()
+            .Power<HornetShardPendantPower>()
+            .Power<HornetThiefsMarkPower>()
             // 事件 E1 · 织巢礼拜堂（仅注册到第 1 层事件池：Overgrowth 默认 Act 1 与 Underdocks 变体 Act 1）
             .ActEvent<Overgrowth, HornetWeaverChapelEvent>()
             .ActEvent<Underdocks, HornetWeaverChapelEvent>()
@@ -343,6 +364,8 @@ public static class SilksongModInitializer
         hornetRulePatcher.RegisterPatch<HornetLockedDeckCardTransformGuardPatch>();
         hornetRulePatcher.RegisterPatch<HornetCrestInventorySyncPatch>();
         hornetRulePatcher.RegisterPatch<HornetSeafarerTrueDamagePatch>();
+        hornetRulePatcher.RegisterPatch<HornetWeightedBeltBlockGeneratedCardsPatch>();
+        hornetRulePatcher.RegisterPatch<HornetWeightedBeltBlockEnemyDiscardPatch>();
         hornetRulePatcher.PatchAll();
 
         var patcher = RitsuLibFramework.CreatePatcher(ModId, "CardVisualPatches");

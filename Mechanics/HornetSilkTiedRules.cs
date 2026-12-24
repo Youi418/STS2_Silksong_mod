@@ -1,0 +1,207 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models;
+
+namespace SilksongMod.Mechanics;
+
+/// <summary>
+/// 大黄蜂黄色工具【蛛丝弦】的【系丝】实例标签系统（按 <see cref="CardModel"/> 实例引用双向绑定，仅本场战斗有效）：
+/// - <see cref="Tie"/>：把两张手牌绑定为【系丝】伙伴（双向映射，同一张牌可拥有多名伙伴，按 List 插入顺序确定性遍历）；
+/// - <see cref="HandleCardDrawnAsync"/>：由 <see cref="Relics.WeaverSpindle.AfterCardDrawn"/> 转发——每当持有者抽到
+///   任意已【系丝】的牌时，检查其全部【系丝】伙伴：伙伴当前须仍归属该玩家、未被移出战斗且位于
+///   抽牌堆或弃牌堆（即不在手牌 / 打出区 / 消耗堆），且手牌未满时，自动通过
+///   <see cref="CardPileCmd.Add(CardModel, PileType, CardPilePosition, AbstractModel?, bool)"/> 直接拽进手牌
+///   （不是“抽牌”，不会触发再抽牌钩子）；全程以 <c>_isPulling</c> 递归守卫防止重入无限触发；
+/// - <see cref="ClearAll"/>：战斗开始 / 结束时清空全部实例映射（在 <see cref="Relics.WeaverSpindle"/> 的
+///   <c>BeforeCombatStart</c> / <c>AfterCombatEnd</c> 调用，防止跨战斗残留或静态强引用泄漏）。
+/// </summary>
+public static class HornetSilkTiedRules
+{
+    /// <summary>卡牌实例 → 其全部【系丝】伙伴（引用判等，List 保持确定性插入顺序）。</summary>
+    private static readonly Dictionary<CardModel, List<CardModel>> PartnersByCard =
+        new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>拽牌递归守卫（按玩家 NetId 隔离）：拽入手牌期间禁止该玩家再次触发【系丝】拽牌。</summary>
+    private static readonly HashSet<ulong> PullingPlayerIds = [];
+
+    /// <summary>建立一对双向【系丝】绑定（必须为同属一名玩家、可变的战斗卡牌实例且互不相同）。</summary>
+    public static bool Tie(CardModel? first, CardModel? second)
+    {
+        if (first == null
+            || second == null
+            || ReferenceEquals(first, second)
+            || !first.IsMutable
+            || !second.IsMutable
+            || first.Owner == null
+            || !ReferenceEquals(first.Owner, second.Owner))
+        {
+            return false;
+        }
+
+        if (!AddDirected(first, second))
+        {
+            return false;
+        }
+
+        AddDirected(second, first);
+        return true;
+    }
+
+    private static bool AddDirected(CardModel from, CardModel to)
+    {
+        if (!PartnersByCard.TryGetValue(from, out List<CardModel>? partners))
+        {
+            partners = [];
+            PartnersByCard[from] = partners;
+        }
+
+        foreach (CardModel existing in partners)
+        {
+            if (ReferenceEquals(existing, to))
+            {
+                return false;
+            }
+        }
+
+        partners.Add(to);
+        return true;
+    }
+
+    /// <summary>指定卡牌实例是否已被【系丝】绑定。</summary>
+    public static bool IsTied(CardModel? card)
+    {
+        return card != null
+               && PartnersByCard.TryGetValue(card, out List<CardModel>? partners)
+               && partners.Count > 0;
+    }
+
+    /// <summary>
+    /// 抽到已【系丝】卡牌时的联动：把不在手牌（位于抽牌堆或弃牌堆）的一切伙伴拽进手牌。
+    /// 手牌已满、伙伴已在手牌 / 打出区 / 消耗堆、或处于拽牌递归中时均直接跳过。
+    /// </summary>
+    public static async Task HandleCardDrawnAsync(
+        PlayerChoiceContext choiceContext,
+        Player? owner,
+        CardModel? drawnCard)
+    {
+        if (owner?.Creature == null
+            || drawnCard == null
+            || PullingPlayerIds.Contains(owner.NetId)
+            || !CombatManager.Instance.IsInProgress
+            || CombatManager.Instance.IsOverOrEnding)
+        {
+            return;
+        }
+
+        if (!ReferenceEquals(drawnCard.Owner, owner)
+            || !PartnersByCard.TryGetValue(drawnCard, out List<CardModel>? partners)
+            || partners.Count == 0)
+        {
+            return;
+        }
+
+        CardPile? hand = CardPile.Get(PileType.Hand, owner);
+        if (hand == null)
+        {
+            return;
+        }
+
+        int freeSlots = Math.Max(0, CardPile.MaxCardsInHand - hand.Cards.Count);
+        if (freeSlots <= 0)
+        {
+            return;
+        }
+
+        List<CardModel> pullTargets = [];
+        foreach (CardModel partner in partners)
+        {
+            if (pullTargets.Count >= freeSlots)
+            {
+                break;
+            }
+
+            if (partner == null
+                || ReferenceEquals(partner, drawnCard)
+                || !partner.IsMutable
+                || !ReferenceEquals(partner.Owner, owner)
+                || partner.HasBeenRemovedFromState)
+            {
+                continue;
+            }
+
+            PileType? partnerPileType = partner.Pile?.Type;
+            if (partnerPileType != PileType.Draw && partnerPileType != PileType.Discard)
+            {
+                continue;
+            }
+
+            bool alreadyQueued = false;
+            foreach (CardModel queued in pullTargets)
+            {
+                if (ReferenceEquals(queued, partner))
+                {
+                    alreadyQueued = true;
+                    break;
+                }
+            }
+
+            if (!alreadyQueued)
+            {
+                pullTargets.Add(partner);
+            }
+        }
+
+        if (pullTargets.Count == 0)
+        {
+            return;
+        }
+
+        PullingPlayerIds.Add(owner.NetId);
+        try
+        {
+            foreach (CardModel partner in pullTargets)
+            {
+                if (!CombatManager.Instance.IsInProgress || CombatManager.Instance.IsOverOrEnding)
+                {
+                    break;
+                }
+
+                if (owner.Creature == null || owner.Creature.IsDead)
+                {
+                    break;
+                }
+
+                CardPile? currentHand = CardPile.Get(PileType.Hand, owner);
+                if (currentHand == null || currentHand.Cards.Count >= CardPile.MaxCardsInHand)
+                {
+                    break;
+                }
+
+                PileType? partnerPileType = partner.Pile?.Type;
+                if (partnerPileType != PileType.Draw && partnerPileType != PileType.Discard)
+                {
+                    continue;
+                }
+
+                await CardPileCmd.Add(partner, PileType.Hand);
+            }
+        }
+        finally
+        {
+            PullingPlayerIds.Remove(owner.NetId);
+        }
+    }
+
+    /// <summary>清空全部【系丝】实例映射与递归守卫（战斗开始 / 结束时调用）。</summary>
+    public static void ClearAll()
+    {
+        PartnersByCard.Clear();
+        PullingPlayerIds.Clear();
+    }
+}

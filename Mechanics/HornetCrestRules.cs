@@ -153,6 +153,12 @@ public static class HornetCrestRules
         return card is HornetBlueToolCard;
     }
 
+    /// <summary>卡牌是否为黄色工具（<see cref="Cards.HornetYellowToolCard"/>），用于黄槽【织入】与【登极握爪】等规则判定。</summary>
+    public static bool IsYellowToolCard(CardModel? card)
+    {
+        return card is HornetYellowToolCard;
+    }
+
     /// <summary>获取玩家持有的当前激活纹章遗物；优先走织者纺锤 O(1) 缓存，避免高频费用/关键词钩子重复扫遗物列表。</summary>
     public static HornetCrestRelic? GetActiveCrest(Player? player)
     {

@@ -507,3 +507,291 @@ public sealed class HornetSeafarerTrueDamagePatch : IPatchMethod
         return results;
     }
 }
+
+/// <summary>
+/// 【负重环带 · 敌方塞牌拦截】：
+/// 拦截 <c>CardPileCmd.AddGeneratedCardsToCombat(IEnumerable&lt;CardModel&gt;, PileType, Player?, CardPilePosition)</c>
+/// （单张 <c>AddGeneratedCardToCombat</c> 与 <c>AddToCombatAndPreview&lt;T&gt;</c> 均汇入此入口）。
+/// 反编译核实：全部怪物行动与敌方 Power（PersonalHivePower / AeonglassDominionPower / PainfulStabsPower /
+/// WitheringPresencePower / SoulFyshDominion 等）向玩家牌堆塞入状态/诅咒牌时 <c>creator</c> 均为 <c>null</c>，
+/// 而玩家自身卡牌/遗物/药水生成的衍生牌均传入所属玩家作为 creator（如 EnnuiPower 传 player）。
+/// 仅当以下条件全部满足时过滤该批卡牌：
+/// 1. 卡牌类型为 <see cref="CardType.Status"/> 或 <see cref="CardType.Curse"/>；
+/// 2. 来源为敌方（<c>creator == null</c>，或当前为敌方回合且 creator 非卡牌所属玩家）；
+/// 3. 卡牌所属玩家当前持有生效中的 <see cref="HornetWeightedBeltPower"/>（<c>Amount &gt; 0</c>）。
+/// 反编译核实 <c>AddGeneratedCardToCombat</c> 直接取 <c>(await AddGeneratedCardsToCombat(...))[0]</c>，
+/// <c>AddToCombatAndPreview&lt;T&gt;</c> 预分配 <c>CardPileAddResult[count]</c> 并逐张写入结果，
+/// 因此返回值必须与入参数量严格一致：被拦截的每张牌返回
+/// <c>new CardPileAddResult { success = false, cardAdded = card, oldPile = card.Pile, targetPile = pileType }</c>
+/// （<c>CardCmd.PreviewCardPileAdd</c> 会先检查 <c>result.success</c>，失败项自动跳过飞牌预览，不抛异常）；
+/// 全部被拦截直接返回失败占位集合并触发持有者 Power Flash；部分被拦截经 async 合并保持原顺序与长度。
+/// </summary>
+public sealed class HornetWeightedBeltBlockGeneratedCardsPatch : IPatchMethod
+{
+    public static string PatchId => "hornet_weighted_belt_block_enemy_generated_status";
+
+    public static bool IsCritical => false;
+
+    public static string Description =>
+        "Filter enemy-generated Status/Curse cards out of CardPileCmd.AddGeneratedCardsToCombat for players with HornetWeightedBeltPower";
+
+    public static ModPatchTarget[] GetTargets()
+    {
+        return
+        [
+            new ModPatchTarget(
+                typeof(CardPileCmd),
+                nameof(CardPileCmd.AddGeneratedCardsToCombat),
+                [typeof(IEnumerable<CardModel>), typeof(PileType), typeof(Player), typeof(CardPilePosition)])
+        ];
+    }
+
+    public static bool Prefix(
+        ref IEnumerable<CardModel> __0,
+        PileType __1,
+        Player? __2,
+        CardPilePosition __3,
+        ref Task<IReadOnlyList<CardPileAddResult>> __result)
+    {
+        if (__0 == null || !CombatManager.Instance.IsInProgress)
+        {
+            return true;
+        }
+
+        List<CardModel> original = __0 as List<CardModel> ?? __0.ToList();
+        if (original.Count == 0)
+        {
+            return true;
+        }
+
+        bool[] blocked = new bool[original.Count];
+        bool blockedAny = false;
+        bool allBlocked = true;
+        List<Player> flashPlayers = [];
+        for (int i = 0; i < original.Count; i++)
+        {
+            CardModel? card = original[i];
+            bool shouldBlock = card != null
+                && (card.Type is CardType.Status or CardType.Curse)
+                && IsEnemyInsertion(card, __2)
+                && HornetWeightedBeltPower.HasBeltShield(card.Owner);
+            if (shouldBlock)
+            {
+                blocked[i] = true;
+                blockedAny = true;
+                if (card!.Owner != null && !flashPlayers.Any(p => ReferenceEquals(p, card.Owner)))
+                {
+                    flashPlayers.Add(card.Owner);
+                }
+            }
+            else
+            {
+                allBlocked = false;
+            }
+        }
+
+        if (!blockedAny)
+        {
+            return true;
+        }
+
+        foreach (Player flashPlayer in flashPlayers)
+        {
+            HornetWeightedBeltPower.FlashShieldFor(flashPlayer);
+        }
+
+        if (allBlocked)
+        {
+            CardPileAddResult[] blockedResults = new CardPileAddResult[original.Count];
+            for (int i = 0; i < original.Count; i++)
+            {
+                blockedResults[i] = CreateBlockedResult(original[i], __1);
+            }
+
+            __result = Task.FromResult<IReadOnlyList<CardPileAddResult>>(blockedResults);
+            return false;
+        }
+
+        // 部分被拦截：仅把未拦截的牌交给原方法执行，再按原入参顺序合并失败占位结果（保持数量严格一致）。
+        List<CardModel> allowed = [];
+        for (int i = 0; i < original.Count; i++)
+        {
+            CardModel? card = original[i];
+            if (!blocked[i] && card != null)
+            {
+                allowed.Add(card);
+            }
+        }
+
+        __result = MergePartialResultsAsync(original, blocked, allowed, __1, __2, __3);
+        return false;
+    }
+
+    private static async Task<IReadOnlyList<CardPileAddResult>> MergePartialResultsAsync(
+        List<CardModel> original,
+        bool[] blocked,
+        List<CardModel> allowed,
+        PileType pileType,
+        Player? creator,
+        CardPilePosition position)
+    {
+        IReadOnlyList<CardPileAddResult> allowedResults = allowed.Count > 0
+            ? await CardPileCmd.AddGeneratedCardsToCombat(allowed, pileType, creator, position)
+            : Array.Empty<CardPileAddResult>();
+
+        CardPileAddResult[] merged = new CardPileAddResult[original.Count];
+        int allowedIndex = 0;
+        for (int i = 0; i < original.Count; i++)
+        {
+            CardModel? card = original[i];
+            if (blocked[i])
+            {
+                merged[i] = CreateBlockedResult(card, pileType);
+                continue;
+            }
+
+            if (allowedIndex < allowedResults.Count)
+            {
+                merged[i] = allowedResults[allowedIndex++];
+            }
+            else
+            {
+                merged[i] = CreateBlockedResult(card, pileType);
+            }
+        }
+
+        return merged;
+    }
+
+    private static CardPileAddResult CreateBlockedResult(CardModel? card, PileType targetPile)
+    {
+        return new CardPileAddResult
+        {
+            success = false,
+            cardAdded = card!,
+            oldPile = card?.Pile,
+            targetPile = targetPile,
+            modifyingModels = null,
+        };
+    }
+
+    private static bool IsEnemyInsertion(CardModel card, Player? creator)
+    {
+        if (creator == null)
+        {
+            return true;
+        }
+
+        ICombatState? combatState = card.Owner?.Creature?.CombatState;
+        return combatState != null
+               && combatState.CurrentSide == CombatSide.Enemy
+               && !ReferenceEquals(creator, card.Owner);
+    }
+}
+
+/// <summary>
+/// 【负重环带 · 敌方强制弃牌拦截】：
+/// 拦截 <c>CardCmd.DiscardAndDraw(PlayerChoiceContext, IEnumerable&lt;CardModel&gt;, int)</c>
+/// （<c>CardCmd.Discard</c> 全部重载均汇入此入口）。
+/// 反编译核实：当前版本原版所有 <c>CardCmd.Discard</c> 调用均来自玩家卡牌/玩家 Power（如迅捷脊锁、Prepared、Survivor、
+/// ToolsOfTheTrade）/药水/遗物，均在玩家回合发生；若敌方行动（<c>CombatState.CurrentSide == CombatSide.Enemy</c>）
+/// 调用弃牌，则把属于持有 <see cref="HornetWeightedBeltPower"/> 玩家的手牌从弃牌列表中滤除（完全拦截时直接跳过原方法，
+/// 不弃牌也不触发后续抽牌；部分拦截时仅弃置未被保护的手牌）。
+/// </summary>
+public sealed class HornetWeightedBeltBlockEnemyDiscardPatch : IPatchMethod
+{
+    public static string PatchId => "hornet_weighted_belt_block_enemy_forced_discard";
+
+    public static bool IsCritical => false;
+
+    public static string Description =>
+        "Filter player hand cards out of enemy-turn CardCmd.DiscardAndDraw for players with HornetWeightedBeltPower";
+
+    public static ModPatchTarget[] GetTargets()
+    {
+        return
+        [
+            new ModPatchTarget(
+                typeof(CardCmd),
+                nameof(CardCmd.DiscardAndDraw),
+                [typeof(PlayerChoiceContext), typeof(IEnumerable<CardModel>), typeof(int)])
+        ];
+    }
+
+    public static bool Prefix(
+        PlayerChoiceContext __0,
+        ref IEnumerable<CardModel> __1,
+        int __2,
+        ref Task __result)
+    {
+        if (__1 == null || !CombatManager.Instance.IsInProgress)
+        {
+            return true;
+        }
+
+        List<CardModel> cards = __1 as List<CardModel> ?? __1.ToList();
+        if (cards.Count == 0)
+        {
+            return true;
+        }
+
+        ICombatState? combatState = null;
+        foreach (CardModel card in cards)
+        {
+            combatState = card?.Owner?.Creature?.CombatState;
+            if (combatState != null)
+            {
+                break;
+            }
+        }
+
+        if (combatState == null || combatState.CurrentSide != CombatSide.Enemy)
+        {
+            return true;
+        }
+
+        List<CardModel>? allowed = null;
+        bool blockedAny = false;
+        List<Player> flashPlayers = [];
+        foreach (CardModel card in cards)
+        {
+            if (card != null
+                && card.Pile?.Type == PileType.Hand
+                && HornetWeightedBeltPower.HasBeltShield(card.Owner))
+            {
+                blockedAny = true;
+                if (card.Owner != null && !flashPlayers.Any(p => ReferenceEquals(p, card.Owner)))
+                {
+                    flashPlayers.Add(card.Owner);
+                }
+
+                continue;
+            }
+
+            allowed ??= [];
+            if (card != null)
+            {
+                allowed.Add(card);
+            }
+        }
+
+        if (!blockedAny)
+        {
+            return true;
+        }
+
+        foreach (Player flashPlayer in flashPlayers)
+        {
+            HornetWeightedBeltPower.FlashShieldFor(flashPlayer);
+        }
+
+        if (allowed == null || allowed.Count == 0)
+        {
+            __result = Task.CompletedTask;
+            return false;
+        }
+
+        __1 = allowed;
+        return true;
+    }
+}

@@ -94,5 +94,17 @@
   "SILKSONG_MOD_POWER_HORNET_MEMORY_CRYSTAL_POWER.title": "Memory Crystal",
   "SILKSONG_MOD_POWER_HORNET_MEMORY_CRYSTAL_POWER.description": "At the start of your next turn, deal {Amount} damage to ALL living enemies.",
   "SILKSONG_MOD_POWER_HORNET_SNITCH_PICK_POWER.title": "Snitch Pick",
-  "SILKSONG_MOD_POWER_HORNET_SNITCH_PICK_POWER.description": "Whenever your [gold]Needle[/gold] attacks or Charge Slash hit an enemy, gain {Amount} [gold]Gold[/gold] from it (once per enemy per combat)."
+  "SILKSONG_MOD_POWER_HORNET_SNITCH_PICK_POWER.description": "Whenever your [gold]Needle[/gold] attacks or Charge Slash hit an enemy, gain {Amount} [gold]Gold[/gold] from it (once per enemy per combat).",
+  "SILKSONG_MOD_POWER_HORNET_MAGNETITE_DEFLECT_POWER.title": "Magnetite Deflect",
+  "SILKSONG_MOD_POWER_HORNET_MAGNETITE_DEFLECT_POWER.description": "The next time you take enemy attack damage this turn, reduce the pending HP loss to 1; loses 1 stack when triggered.\nRemoved at the end of the enemy turn. Current stacks: {Amount}.",
+  "SILKSONG_MOD_POWER_HORNET_BARBED_BRACELET_POWER.title": "Barbed Bracelet",
+  "SILKSONG_MOD_POWER_HORNET_BARBED_BRACELET_POWER.description": "All damage you deal is increased by {Amount}%; enemy attack damage you take is doubled.",
+  "SILKSONG_MOD_POWER_HORNET_WEIGHTED_BELT_POWER.title": "Weighted Belt",
+  "SILKSONG_MOD_POWER_HORNET_WEIGHTED_BELT_POWER.description": "At the end of your turn, for each unplayed card remaining in your hand, gain {Amount} [gold]Block[/gold] and {SilkPerCard} [gold]Silk[/gold] at the start of your next turn.\nYou are immune to enemy forced discard and inserted cards.",
+  "SILKSONG_MOD_POWER_HORNET_SHELL_SATCHEL_POWER.title": "Shell Satchel",
+  "SILKSONG_MOD_POWER_HORNET_SHELL_SATCHEL_POWER.description": "In this combat, all Red Tools have {Amount} more max Ammo (reverts after combat).",
+  "SILKSONG_MOD_POWER_HORNET_SHARD_PENDANT_POWER.title": "Shard Pendant",
+  "SILKSONG_MOD_POWER_HORNET_SHARD_PENDANT_POWER.description": "Whenever an enemy dies or has its [gold]Block[/gold] broken, gain {Amount} Energy.",
+  "SILKSONG_MOD_POWER_HORNET_THIEFS_MARK_POWER.title": "Thief's Mark",
+  "SILKSONG_MOD_POWER_HORNET_THIEFS_MARK_POWER.description": "At the end of combat, drop 50 extra [gold]Gold[/gold] (50 per stack); whenever you lose HP this combat, lose {Amount} [gold]Gold[/gold]."
 }

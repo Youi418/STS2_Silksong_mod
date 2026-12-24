@@ -874,6 +874,52 @@ public static class SilksongAssetPaths
     /// <summary>撬赃钩 Power 缺图占位（thorns_power）。</summary>
     public const string VanillaHornetSnitchPickPowerIconPlaceholder = "res://images/powers/thorns_power.png";
 
+    // ---- 黄色工具（Phase 5A）Power 图标 ----
+
+    /// <summary>磁石偏转 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_magnetite_deflect_power.png</summary>
+    public static string HornetMagnetiteDeflectPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_magnetite_deflect_power.png";
+
+    /// <summary>磁石偏转 Power 缺图占位（intangible_power）。</summary>
+    public const string VanillaHornetMagnetiteDeflectPowerIconPlaceholder = "res://images/powers/intangible_power.png";
+
+    // ---- 黄色工具（Phase 5B）Power 图标 ----
+
+    /// <summary>棘刺手环 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_barbed_bracelet_power.png</summary>
+    public static string HornetBarbedBraceletPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_barbed_bracelet_power.png";
+
+    /// <summary>棘刺手环 Power 缺图占位（thorns_power）。</summary>
+    public const string VanillaHornetBarbedBraceletPowerIconPlaceholder = "res://images/powers/thorns_power.png";
+
+    /// <summary>负重环带 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_weighted_belt_power.png</summary>
+    public static string HornetWeightedBeltPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_weighted_belt_power.png";
+
+    /// <summary>负重环带 Power 缺图占位（guarded_power）。</summary>
+    public const string VanillaHornetWeightedBeltPowerIconPlaceholder = "res://images/powers/guarded_power.png";
+
+    /// <summary>壳囊 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_shell_satchel_power.png</summary>
+    public static string HornetShellSatchelPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_shell_satchel_power.png";
+
+    /// <summary>壳囊 Power 缺图占位（focus_power）。</summary>
+    public const string VanillaHornetShellSatchelPowerIconPlaceholder = "res://images/powers/focus_power.png";
+
+    /// <summary>碎壳挂坠 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_shard_pendant_power.png</summary>
+    public static string HornetShardPendantPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_shard_pendant_power.png";
+
+    /// <summary>碎壳挂坠 Power 缺图占位（burst_power）。</summary>
+    public const string VanillaHornetShardPendantPowerIconPlaceholder = "res://images/powers/burst_power.png";
+
+    /// <summary>窃贼印记 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_thiefs_mark_power.png</summary>
+    public static string HornetThiefsMarkPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_thiefs_mark_power.png";
+
+    /// <summary>窃贼印记 Power 缺图占位（clarity_power）。</summary>
+    public const string VanillaHornetThiefsMarkPowerIconPlaceholder = "res://images/powers/clarity_power.png";
+
     /// <summary>
     /// 爪镜 / 双生爪镜：原版 Trobbio 竖向爆裂序列帧（7 帧 @16 FPS，Additive）：
     /// res://silksong_mod/images/vfx/tools/dazzle_bind/blast_00.png … _06.png

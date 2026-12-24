@@ -388,14 +388,28 @@ public abstract class HornetRedToolCard : ModCardTemplate, IHornetSlotCard, IHor
         }
     }
 
-    /// <summary>供卡面预览使用的最大弹药（升级预览时按 +UpgradeAmmoDelta 展示）。</summary>
+    /// <summary>
+    /// 供卡面预览使用的最大弹药：基础弹药（含升级增量）+ 红槽织入 +1 + 战斗内【壳囊】提供的临时上限增量。
+    /// </summary>
     internal int GetMaxAmmo(bool upgradePreview)
     {
         int max = Math.Max(0, BaseAmmo + ((base.IsUpgraded || upgradePreview) ? UpgradeAmmoDelta : 0));
         Player? owner = base.IsMutable ? base.Owner : null;
-        if (owner != null && HornetCrestRules.IsCardWovenInColor(owner, this, HornetSlotColor.Red))
+        if (owner != null)
         {
-            max += WovenInRedBonusAmmo;
+            if (HornetCrestRules.IsCardWovenInColor(owner, this, HornetSlotColor.Red))
+            {
+                max += WovenInRedBonusAmmo;
+            }
+
+            if (owner.Creature?.CombatState != null)
+            {
+                HornetShellSatchelPower? satchel = owner.Creature.GetPower<HornetShellSatchelPower>();
+                if (satchel != null && satchel.Amount > 0)
+                {
+                    max += satchel.Amount;
+                }
+            }
         }
 
         return max;

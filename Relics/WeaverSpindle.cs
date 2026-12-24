@@ -452,20 +452,28 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
     }
 
     /// <summary>
-    /// 抽牌后：当【寄生诅咒】抽入手牌时，若当前灵丝超过 3 点立即截断至 3，
-    /// 并通知灵丝计数器刷新「当前/上限」显示（上限由 <see cref="ModifyMaxSecondaryResource"/> 动态计算）。
+    /// 抽牌后：
+    /// - 当【寄生诅咒】抽入手牌时，若当前灵丝超过 3 点立即截断至 3，
+    ///   并通知灵丝计数器刷新「当前/上限」显示（上限由 <see cref="ModifyMaxSecondaryResource"/> 动态计算）；
+    /// - 转发【系丝】实例标签联动（<see cref="HornetSilkTiedRules.HandleCardDrawnAsync"/>）：
+    ///   抽到已【系丝】卡牌时自动把其位于抽牌堆 / 弃牌堆的伙伴拽进手牌（带递归守卫）。
     /// </summary>
     public override async Task AfterCardDrawn(PlayerChoiceContext choiceContext, CardModel card, bool fromHandDraw)
     {
         if (base.Owner == null
-            || card is not HornetParasiteCurse
+            || card == null
             || card.Owner != base.Owner
             || !CombatManager.Instance.IsInProgress)
         {
             return;
         }
 
-        await ClampSilkAndRefreshAsync();
+        if (card is HornetParasiteCurse)
+        {
+            await ClampSilkAndRefreshAsync();
+        }
+
+        await HornetSilkTiedRules.HandleCardDrawnAsync(choiceContext, base.Owner, card);
     }
 
     /// <summary>
@@ -562,6 +570,7 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
         HornetSeafarerAttack.ResetCombatCounter(base.Owner);
         HornetCogflyManager.ClearAll();
         HornetPlasmiumRules.ClearAll();
+        HornetSilkTiedRules.ClearAll();
         SilksongMod.Vfx.HornetCombatVfx.ClearAllPersistentMarkers();
         HornetCrestRules.SyncPlayerCrestState(base.Owner);
         SilksongMod.Characters.HornetCreatureVisuals.PreloadForPlayerDeck(base.Owner);
@@ -578,6 +587,7 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
         HornetSeafarerAttack.ResetCombatCounter(base.Owner);
         HornetCogflyManager.ReleaseCachedAssets();
         HornetPlasmiumRules.ClearAll();
+        HornetSilkTiedRules.ClearAll();
         SilksongMod.Vfx.HornetCombatVfx.ReleaseCachedResources();
         SilksongMod.Characters.HornetCreatureVisuals.ReleaseCachedAssets();
         SilksongMod.Audio.HornetCombatAudio.ReleaseCachedStreams();

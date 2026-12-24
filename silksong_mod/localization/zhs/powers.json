@@ -94,5 +94,17 @@
   "SILKSONG_MOD_POWER_HORNET_MEMORY_CRYSTAL_POWER.title": "记忆晶石",
   "SILKSONG_MOD_POWER_HORNET_MEMORY_CRYSTAL_POWER.description": "下回合开始时，对全体存活敌人造成{Amount}点伤害。",
   "SILKSONG_MOD_POWER_HORNET_SNITCH_PICK_POWER.title": "撬赃钩",
-  "SILKSONG_MOD_POWER_HORNET_SNITCH_PICK_POWER.description": "你的【织针】攻击与【蓄力斩】命中敌人时，从目标身上获得{Amount}点[gold]金币[/gold]（每个敌人每场战斗最多触发 1 次）。"
+  "SILKSONG_MOD_POWER_HORNET_SNITCH_PICK_POWER.description": "你的【织针】攻击与【蓄力斩】命中敌人时，从目标身上获得{Amount}点[gold]金币[/gold]（每个敌人每场战斗最多触发 1 次）。",
+  "SILKSONG_MOD_POWER_HORNET_MAGNETITE_DEFLECT_POWER.title": "磁石偏转",
+  "SILKSONG_MOD_POWER_HORNET_MAGNETITE_DEFLECT_POWER.description": "本回合下次受到敌方攻击伤害时，将本次待承受的生命伤害偏转为 1 点；触发后消耗 1 层。\n敌方回合结束时移除。当前 {Amount} 层。",
+  "SILKSONG_MOD_POWER_HORNET_BARBED_BRACELET_POWER.title": "棘刺手环",
+  "SILKSONG_MOD_POWER_HORNET_BARBED_BRACELET_POWER.description": "你造成的所有伤害提高{Amount}%；你受到的敌方攻击伤害翻倍。",
+  "SILKSONG_MOD_POWER_HORNET_WEIGHTED_BELT_POWER.title": "负重环带",
+  "SILKSONG_MOD_POWER_HORNET_WEIGHTED_BELT_POWER.description": "回合结束时，你每留有 1 张未打出的手牌，下回合开始时获得{Amount}点[gold]格挡[/gold]与{SilkPerCard}点[gold]灵丝[/gold]。\n你免疫敌方的强制弃牌与塞牌干扰。",
+  "SILKSONG_MOD_POWER_HORNET_SHELL_SATCHEL_POWER.title": "壳囊",
+  "SILKSONG_MOD_POWER_HORNET_SHELL_SATCHEL_POWER.description": "本场战斗中，全部红色工具的弹药上限 +{Amount}（战斗结束后还原）。",
+  "SILKSONG_MOD_POWER_HORNET_SHARD_PENDANT_POWER.title": "碎壳挂坠",
+  "SILKSONG_MOD_POWER_HORNET_SHARD_PENDANT_POWER.description": "每当敌人死亡或被击破[gold]格挡[/gold]时，获得{Amount}点能量。",
+  "SILKSONG_MOD_POWER_HORNET_THIEFS_MARK_POWER.title": "窃贼印记",
+  "SILKSONG_MOD_POWER_HORNET_THIEFS_MARK_POWER.description": "战斗结束时额外掉落 50 金币（每层叠加 50）；本场战斗中每当你失去生命时，扣除{Amount}金币。"
 }
