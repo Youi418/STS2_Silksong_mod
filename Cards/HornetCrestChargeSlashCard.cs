@@ -1,10 +1,13 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
+using SilksongMod.Characters;
 using SilksongMod.Mechanics;
 using STS2RitsuLib.Scaffolding.Content;
 
@@ -41,6 +44,24 @@ public abstract class HornetCrestChargeSlashCard : ModCardTemplate
     }
 
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(_assetEntry);
+
+    /// <summary>快速模式等待倍率（保留约 80% 关键演出时长）。</summary>
+    protected const float FastWaitRatio = 0.8f;
+
+    /// <summary>按秒级演出节奏等待（快速模式按 <see cref="FastWaitRatio"/> 提速；结算仍完整 await）。</summary>
+    protected static Task WaitForAsync(float normalSeconds) =>
+        Cmd.CustomScaledWait(normalSeconds * FastWaitRatio, normalSeconds);
+
+    /// <summary>播放蓄力斩专属本体动作（不触碰 %WeaponVfx，独立特效统一走 <c>HornetCombatVfx</c>）。</summary>
+    protected static void PlayChargeBody(Creature? ownerCreature, string animName, float fps, string? sfxPath)
+    {
+        HornetCreatureVisuals.TryPlayForCreature(
+            ownerCreature,
+            animName,
+            vfxName: null,
+            sfxPath: sfxPath,
+            fps: fps);
+    }
 
     /// <summary>
     /// 是否为进入常规卡池的唯一代表形态：默认 false（非猎手 7 张蓄力斩仅由切纹章/展示对齐生成）；

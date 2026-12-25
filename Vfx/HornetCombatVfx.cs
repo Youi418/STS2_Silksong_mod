@@ -132,6 +132,13 @@ public static class HornetCombatVfx
     private static readonly Func<int, string> RailgunAnticFrames = idx => SilksongAssetPaths.ToolVfxTexture($"webshot_railgun/antic_{idx:00}.png");
     private static readonly Func<int, string> RailgunBeamEndFrames = idx => SilksongAssetPaths.ToolVfxTexture($"webshot_railgun/beam_end_{idx:00}.png");
 
+    // ---- Phase 2C 纹章攻击专属 VFX 常量与帧率 ----
+    private const float ShamanWaveFps = 30f;
+
+    // ---- Phase 2D 纹章蓄力斩专属 VFX 常量与帧率 ----
+    private const float ShamanChargeDiscFps = 30f;
+    private const float ChargeHunterBurstFps = 20f;
+
     // ---- Phase 3C 红色工具专属 VFX 常量与帧率（《丝之歌》源码真值）----
     private const float ToolScrewImpactFps = 18f;
     private const float ToolLightningBolaFps = 20f;
@@ -180,6 +187,9 @@ public static class HornetCombatVfx
     private static readonly Func<int, string> SyringeFlashFrames = idx => SilksongAssetPaths.ToolVfxFrame("syringe_flash", idx);
     private static readonly Func<int, string> SyringeAnticFrames = idx => SilksongAssetPaths.ToolVfxFrame("syringe_antic_g", idx);
     private static readonly Func<int, string> SyringeHitFrames = idx => SilksongAssetPaths.ToolVfxFrame("syringe_hit_g", idx);
+    private static readonly Func<int, string> ShamanWaveFrames = idx => SilksongAssetPaths.HornetCombatVfxFrame("crest_shaman_wave", idx);
+    private static readonly Func<int, string> ShamanChargeDiscFrames = idx => SilksongAssetPaths.HornetCombatVfxFrame("charge_shaman_disc_vfx", idx);
+    private static readonly Func<int, string> ChargeHunterBurstFrames = idx => SilksongAssetPaths.HornetCombatVfxFrame("charge_hunter_burst_vfx", idx);
     private const int FlintPt1FrameCount = 6;
 
     /// <summary>编织者丝弹 5 层磁轨炮单张贴图清单（预热门控与释放复用 SingleTextureCache）。</summary>
@@ -263,6 +273,13 @@ public static class HornetCombatVfx
 
         switch (card)
         {
+            case SilksongMod.Cards.HornetShamanAttack:
+                GetOrBuildFrames(ShamanWaveFrames, ShamanWaveFps, loop: false);
+                break;
+            case SilksongMod.Cards.HornetBeastAttack:
+                GetOrBuildFrames(idx => SilksongAssetPaths.HornetCombatVfxFrame("crest_beast_slash_vfx", idx), 1f / 0.075f, loop: false);
+                GetOrBuildFrames(idx => SilksongAssetPaths.HornetCombatVfxFrame("crest_beast_rage_slash_vfx", idx), 1f / 0.075f, loop: false);
+                break;
             case SilksongMod.Cards.HornetSilkBladeDash:
                 PreloadSequence("sharp_dart/burst", "burst", 25f, false);
                 PreloadSequence("thread_storm/slash1", "slash1", 25f, false);
@@ -3394,6 +3411,282 @@ public static class HornetCombatVfx
     {
         float u = 1f - t;
         return u * u * p0 + 2f * u * t * p1 + t * t * p2;
+    }
+
+    /// <summary>轻预热纹章攻击敌人刀光序列帧（按 <see cref="PlayCrestSlashOnTarget"/> 的每帧停留时长缓存）。</summary>
+    public static void PreloadCrestSlashVfx(string? vfxName, float frameDuration = 0.075f)
+    {
+        if (string.IsNullOrWhiteSpace(vfxName))
+        {
+            return;
+        }
+
+        float fps = 1f / Mathf.Max(0.01f, frameDuration);
+        GetOrBuildFrames(
+            idx => SilksongAssetPaths.HornetCombatVfxFrame(vfxName, idx),
+            fps,
+            loop: false);
+    }
+
+    /// <summary>
+    /// 纹章攻击专属刀光在敌人身上高清爆发：全部原版刀光均朝左，固定 FlipH=true 朝右；
+    /// 挂载至 CombatVfxContainer 且 ZIndex=20，按 frameDuration 每帧清晰停留并让最后一帧淡出，
+    /// 播完自动 QueueFree 并带安全自毁兜底。
+    /// </summary>
+    public static void PlayCrestSlashOnTarget(
+        Vector2 targetCenter,
+        string vfxName,
+        float scale = 1.25f,
+        float frameDuration = 0.075f,
+        float fadeOutDuration = 0.08f,
+        Vector2? offset = null,
+        float rotationDeg = 0f,
+        Color? tint = null)
+    {
+        if (string.IsNullOrWhiteSpace(vfxName))
+        {
+            return;
+        }
+
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            float safeFrameDuration = Mathf.Max(0.01f, frameDuration);
+            float safeFadeDuration = Mathf.Max(0.01f, fadeOutDuration);
+            float fps = 1f / safeFrameDuration;
+            LoadedFrames? loaded = GetOrBuildFrames(
+                idx => SilksongAssetPaths.HornetCombatVfxFrame(vfxName, idx),
+                fps,
+                loop: false);
+            if (loaded == null || loaded.FrameCount <= 0)
+            {
+                return;
+            }
+
+            var root = new Node2D
+            {
+                Name = "HornetVfxCrestSlash",
+                ZIndex = 20,
+            };
+            container.AddChildSafely(root);
+            if (!IsValid(root) || root.GetParent() == null)
+            {
+                if (IsValid(root))
+                {
+                    root.QueueFree();
+                }
+
+                return;
+            }
+
+            root.GlobalPosition = targetCenter + (offset ?? Vector2.Zero);
+            root.Rotation = Mathf.DegToRad(rotationDeg);
+            root.Scale = Vector2.One * Mathf.Max(0.01f, scale);
+
+            var sprite = new AnimatedSprite2D
+            {
+                Name = "Sprite",
+                Centered = true,
+                FlipH = true,
+                SpriteFrames = loaded.Frames,
+                Modulate = tint ?? Colors.White,
+            };
+            root.AddChild(sprite);
+            sprite.Play(new StringName(AnimationName));
+
+            float visibleDuration = loaded.FrameCount * safeFrameDuration;
+            Tween tween = root.CreateTween();
+            tween.TweenInterval(visibleDuration);
+            tween.TweenProperty(sprite, "modulate:a", 0f, safeFadeDuration)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.In);
+            tween.Finished += () =>
+            {
+                if (IsValid(root) && !root.IsQueuedForDeletion())
+                {
+                    root.QueueFree();
+                }
+            };
+
+            ScheduleSafetyFree(root, visibleDuration + safeFadeDuration + 0.5f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayCrestSlashOnTarget 失败（已忽略） {vfxName}: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 萨满纹章攻击远程墨蓝月牙剑气：8 帧 crest_shaman_wave（30 FPS，FlipH=true 朝右），
+    /// 从大黄蜂前方疾飞至目标中心并轻微放大，到达后淡出；返回飞行耗时（秒）。
+    /// </summary>
+    public static float PlayShamanSlashWave(
+        Vector2 origin,
+        Vector2 targetCenter,
+        float scale = 1.35f,
+        float travelDuration = 0.26f)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return 0f;
+        }
+
+        try
+        {
+            LoadedFrames? loaded = GetOrBuildFrames(ShamanWaveFrames, ShamanWaveFps, loop: false);
+            if (loaded == null)
+            {
+                return 0f;
+            }
+
+            Vector2 delta = targetCenter - origin;
+            if (delta.LengthSquared() <= 0.0001f)
+            {
+                return 0f;
+            }
+
+            float safeScale = Mathf.Max(0.1f, scale);
+            float safeTravel = Mathf.Max(0.05f, travelDuration);
+
+            var root = new Node2D { Name = "HornetVfxShamanSlashWave" };
+            container.AddChildSafely(root);
+            if (!IsValid(root) || root.GetParent() == null)
+            {
+                if (IsValid(root))
+                {
+                    root.QueueFree();
+                }
+
+                return 0f;
+            }
+
+            root.GlobalPosition = origin;
+            root.Rotation = delta.Angle();
+            root.Scale = Vector2.One * safeScale;
+
+            var sprite = new AnimatedSprite2D
+            {
+                Name = "Sprite",
+                Centered = true,
+                SpriteFrames = loaded.Frames,
+                FlipH = true,
+            };
+            root.AddChild(sprite);
+            sprite.Play(new StringName(AnimationName));
+
+            Tween tween = root.CreateTween().SetParallel(true);
+            tween.TweenProperty(root, "global_position", targetCenter, safeTravel)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(root, "scale", Vector2.One * (safeScale * 1.12f), safeTravel)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(sprite, "modulate:a", 0f, 0.12f)
+                .SetDelay(safeTravel)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.In);
+
+            ScheduleSafetyFree(root, safeTravel + 0.35f);
+            return safeTravel;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayShamanSlashWave 失败（已忽略）: {ex.Message}");
+            return 0f;
+        }
+    }
+
+    /// <summary>
+    /// 萨满纹章蓄力斩原地发射的超大墨蓝水平圆盘剑气波：9 帧 charge_shaman_disc_vfx（30 FPS，FlipH=true 朝右），
+    /// 从大黄蜂前方沿目标方向疾飞 0.26s 贯穿敌人后淡出并自动销毁；返回飞行耗时（秒）。
+    /// </summary>
+    public static float PlayShamanChargeDisc(Vector2 origin, Vector2 targetCenter)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return 0f;
+        }
+
+        try
+        {
+            LoadedFrames? loaded = GetOrBuildFrames(ShamanChargeDiscFrames, ShamanChargeDiscFps, loop: false);
+            if (loaded == null)
+            {
+                return 0f;
+            }
+
+            Vector2 delta = targetCenter - origin;
+            if (delta.LengthSquared() <= 0.0001f)
+            {
+                return 0f;
+            }
+
+            const float discScale = 1.50f;
+            const float travelDuration = 0.26f;
+
+            var root = new Node2D
+            {
+                Name = "HornetVfxShamanChargeDisc",
+                ZIndex = 20,
+            };
+            container.AddChildSafely(root);
+            if (!IsValid(root) || root.GetParent() == null)
+            {
+                if (IsValid(root))
+                {
+                    root.QueueFree();
+                }
+
+                return 0f;
+            }
+
+            root.GlobalPosition = origin;
+            root.Rotation = delta.Angle();
+            root.Scale = Vector2.One * discScale;
+
+            var sprite = new AnimatedSprite2D
+            {
+                Name = "Sprite",
+                Centered = true,
+                SpriteFrames = loaded.Frames,
+                FlipH = true,
+            };
+            root.AddChild(sprite);
+            sprite.Play(new StringName(AnimationName));
+
+            Tween tween = root.CreateTween().SetParallel(true);
+            tween.TweenProperty(root, "global_position", targetCenter, travelDuration)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(root, "scale", Vector2.One * (discScale * 1.10f), travelDuration)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(sprite, "modulate:a", 0f, 0.12f)
+                .SetDelay(travelDuration)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.In);
+
+            ScheduleSafetyFree(root, travelDuration + 0.35f);
+            return travelDuration;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayShamanChargeDisc 失败（已忽略）: {ex.Message}");
+            return 0f;
+        }
+    }
+
+    /// <summary>猎手蓄力斩到位瞬间在角色身前爆发的 10 帧能量环（20 FPS，播完自动销毁）。</summary>
+    public static AnimatedSprite2D? PlayChargeHunterBurst(Vector2 position, float scale = 1.15f)
+    {
+        return PlayAtPosition(position, ChargeHunterBurstFrames, fps: ChargeHunterBurstFps, scale: scale);
     }
 
     private static void PreloadSequence(string dir, string prefix, float fps, bool loop)

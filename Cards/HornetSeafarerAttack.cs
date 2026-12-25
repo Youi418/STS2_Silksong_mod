@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Godot;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -9,14 +10,17 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
+using SilksongMod.Assets;
 
 namespace SilksongMod.Cards;
 
 /// <summary>
 /// 远航者纹章专属 `[远航者]攻击`：1 费，攻击，带【织针】，基础 5(8) 伤（产 1 丝）。
 /// 按玩家独立追踪本场战斗累计打出次数（<c>WeaverSpindle</c> 战斗开始/结束清零）：
-/// - 奇数次（第 1、3、5… 次）：造成 5(8) 点普通伤害，并对目标施加 1 层【易伤】；
-/// - 偶数次（第 2、4、6… 次）：伤害无视格挡（<see cref="ValueProp.Unblockable"/>）且额外造成 8(12) 点伤害（合计 13(20)）；
+/// - 奇数次（第 1、3、5… 次）：6 帧鱼叉钩刺（24 FPS）+ 6 帧海蓝锯齿刺光（24 FPS）+ crest_seafarer_slash.ogg，
+///   造成 5(8) 点普通伤害，并对目标施加 1 层【易伤】；
+/// - 偶数次（第 2、4、6… 次）：同一本体动作 + 4 帧大幅海蓝撕裂波 crest_seafarer_tear_vfx（26 FPS）+
+///   crest_seafarer_rend.ogg，伤害无视格挡（<see cref="ValueProp.Unblockable"/>）且额外造成 8(12) 点伤害（合计 13(20)）；
 /// 卡面数值使用 <see cref="CalculatedDamageVar"/>，预览与实际结算均按当前奇偶次数动态计算。
 /// </summary>
 public sealed class HornetSeafarerAttack : HornetCrestAttackCard
@@ -24,6 +28,9 @@ public sealed class HornetSeafarerAttack : HornetCrestAttackCard
     private const string CalculationBaseVar = "CalculationBase";
     private const string ExtraDamageVar = "ExtraDamage";
     private const string CalculatedDamageVarName = "CalculatedDamage";
+    private const string EvenSlashVfxName = "crest_seafarer_tear_vfx";
+    private const float EvenSlashVfxScale = 1.50f;
+    private static readonly Color SeafarerVfxTint = new(1.25f, 1.25f, 1.25f, 1f);
 
     private static readonly Dictionary<ulong, int> AttackCountsByPlayer = new();
 
@@ -31,6 +38,20 @@ public sealed class HornetSeafarerAttack : HornetCrestAttackCard
         : base("silksong_mod_card_hornet_seafarer_attack")
     {
     }
+
+    protected override string SlashAnimName => "crest_seafarer_slash";
+
+    protected override string? SlashVfxName => "crest_seafarer_slash_vfx";
+
+    protected override float SlashBodyFps => 22f;
+
+    protected override float SlashVfxFps => 13f;
+
+    protected override float SlashVfxScale => 1.35f;
+
+    protected override Color? SlashVfxTint => SeafarerVfxTint;
+
+    protected override string SlashSfxPath => SilksongAssetPaths.CrestSeafarerSlashSfx;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -71,17 +92,23 @@ public sealed class HornetSeafarerAttack : HornetCrestAttackCard
 
         if (isEvenAttack)
         {
-            await ExecuteHunterAttackAsync(
+            // 偶数次：破甲重斩，海蓝撕裂波 + crest_seafarer_rend.ogg，无视格挡并追加额外伤害。
+            await ExecuteCrestSlashAsync(
                 this,
                 choiceContext,
                 cardPlay,
                 baseDamage,
                 extraBonusDamage: extraDamage,
-                unblockable: true);
+                unblockable: true,
+                slashVfxOverride: EvenSlashVfxName,
+                slashVfxScaleOverride: EvenSlashVfxScale,
+                slashVfxTintOverride: SeafarerVfxTint,
+                sfxPathOverride: SilksongAssetPaths.CrestSeafarerRendSfx);
         }
         else
         {
-            await ExecuteHunterAttackAsync(this, choiceContext, cardPlay, baseDamage);
+            // 奇数次：鱼叉钩刺 + 海蓝锯齿刺光。
+            await ExecuteCrestSlashAsync(this, choiceContext, cardPlay, baseDamage);
 
             Creature? target = cardPlay.Target;
             if (base.Owner != null

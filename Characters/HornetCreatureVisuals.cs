@@ -189,9 +189,124 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
     {
         switch (card)
         {
-            case SilksongMod.Cards.HornetCrestAttackCard:
+            // ---- Phase 2C 八大纹章 [纹章]攻击：按牌组持有的具体纹章仅预热对应 1 套挥砍序列帧与专属音效 ----
+            case SilksongMod.Cards.HornetHunterAttack:
+                PreloadCrestSlash(
+                    "crest_hunter_slash",
+                    "crest_hunter_slash_vfx",
+                    SilksongAssetPaths.CrestHunterSlashSfx);
+                break;
+            case SilksongMod.Cards.HornetReaperAttack:
+                PreloadCrestSlash(
+                    "crest_reaper_slash",
+                    "crest_reaper_slash_vfx",
+                    SilksongAssetPaths.CrestReaperSlashSfx);
+                break;
+            case SilksongMod.Cards.HornetWandererAttack:
+                PreloadCrestSlash(
+                    "crest_wanderer_slash",
+                    "crest_wanderer_slash_vfx",
+                    SilksongAssetPaths.CrestWandererSlash1Sfx,
+                    SilksongAssetPaths.CrestWandererSlash2Sfx);
+                break;
+            case SilksongMod.Cards.HornetBeastAttack:
+                PreloadCrestSlash(
+                    "crest_beast_slash",
+                    "crest_beast_slash_vfx",
+                    SilksongAssetPaths.CrestBeastSlashSfx);
+                SilksongMod.Vfx.HornetCombatVfx.PreloadCrestSlashVfx("crest_beast_rage_slash_vfx");
+                break;
+            case SilksongMod.Cards.HornetWitchAttack:
+                PreloadCrestSlash(
+                    "crest_witch_slash",
+                    "crest_witch_slash_vfx",
+                    SilksongAssetPaths.CrestWitchSlashSfx);
+                break;
+            case SilksongMod.Cards.HornetArchitectAttack:
+                PreloadCrestSlash(
+                    "crest_architect_slash",
+                    "crest_architect_slash_vfx",
+                    SilksongAssetPaths.CrestArchitectStab1Sfx,
+                    SilksongAssetPaths.CrestArchitectStab2Sfx,
+                    SilksongAssetPaths.CrestArchitectStab3Sfx);
+                break;
+            case SilksongMod.Cards.HornetShamanAttack:
+                PreloadCrestSlash(
+                    "crest_shaman_slash",
+                    null,
+                    SilksongAssetPaths.CrestShamanSlashSfx);
+                break;
+            case SilksongMod.Cards.HornetSeafarerAttack:
+                PreloadCrestSlash(
+                    "crest_seafarer_slash",
+                    "crest_seafarer_slash_vfx",
+                    SilksongAssetPaths.CrestSeafarerSlashSfx,
+                    SilksongAssetPaths.CrestSeafarerRendSfx);
+                SilksongMod.Vfx.HornetCombatVfx.PreloadCrestSlashVfx("crest_seafarer_tear_vfx");
+                break;
+            // ---- Phase 2D 八大纹章 [纹章]蓄力斩：按牌组持有的具体蓄力斩子类仅预热对应 1 套本体帧、特效帧与音效 ----
+            case SilksongMod.Cards.HornetHunterChargeSlash:
+                PreloadCrestSlash(
+                    "charge_hunter_slash",
+                    "crest_hunter_slash_vfx",
+                    SilksongAssetPaths.ChargeHunter1Sfx,
+                    SilksongAssetPaths.ChargeHunter2Sfx);
+                SilksongMod.Vfx.HornetCombatVfx.PreloadCrestSlashVfx("charge_hunter_burst_vfx", 1f / 20f);
+                break;
+            case SilksongMod.Cards.HornetReaperChargeSlash:
+                PreloadCrestSlash(
+                    "charge_reaper_slash",
+                    "charge_reaper_vfx",
+                    0.075f,
+                    SilksongAssetPaths.ChargeReaperSfx);
+                break;
+            case SilksongMod.Cards.HornetWandererChargeSlash:
+                PreloadCrestSlash(
+                    "charge_wanderer_slash",
+                    "charge_wanderer_vfx",
+                    0.055f,
+                    SilksongAssetPaths.ChargeWandererSfx);
+                break;
+            case SilksongMod.Cards.HornetBeastChargeSlash:
+                PreloadCrestSlash(
+                    "charge_beast_slash",
+                    "charge_beast_vfx",
+                    0.042f,
+                    SilksongAssetPaths.ChargeBeastSfx);
+                SilksongMod.Vfx.HornetCombatVfx.PreloadCrestSlashVfx("charge_beast_rage_vfx", 0.042f);
+                break;
+            case SilksongMod.Cards.HornetWitchChargeSlash:
+                PreloadCrestSlash(
+                    "charge_witch_slash",
+                    "charge_witch_vfx",
+                    0.065f,
+                    SilksongAssetPaths.ChargeWitchSfx);
+                GetOrLoadBodyFrames("charge_witch_loop");
+                break;
+            case SilksongMod.Cards.HornetArchitectChargeSlash:
+                PreloadCrestSlash(
+                    "charge_architect_slash",
+                    "charge_architect_vfx",
+                    0.060f,
+                    SilksongAssetPaths.ChargeArchitectSfx);
+                break;
+            case SilksongMod.Cards.HornetShamanChargeSlash:
+                PreloadCrestSlash(
+                    "charge_shaman_slash",
+                    "charge_shaman_disc_vfx",
+                    1f / 30f,
+                    SilksongAssetPaths.ChargeShamanSfx,
+                    SilksongAssetPaths.ChargeShamanImpactSfx);
+                break;
+            case SilksongMod.Cards.HornetSeafarerChargeSlash:
+                PreloadCrestSlash(
+                    "charge_seafarer_slash",
+                    "charge_seafarer_vfx",
+                    0.075f,
+                    SilksongAssetPaths.ChargeSeafarerSfx);
+                break;
+            // 旧版 9 帧 hunter_attack：飞针冲刺等非纹章攻击仍沿用。
             case SilksongMod.Cards.HornetSwiftNeedleDash:
-            case SilksongMod.Cards.HornetCrestChargeSlashCard:
                 GetOrLoadBodyFrames("hunter_attack");
                 GetOrLoadVfxFrames("hunter_attack_vfx");
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.HunterAttackSfx);
@@ -408,6 +523,27 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
         SilksongMod.Vfx.HornetCombatVfx.PreloadForCard(card);
     }
 
+    /// <summary>轻预热单个纹章挥砍动作本体帧、敌人刀光 VFX（默认每帧 0.075s）与对应挥砍音效。</summary>
+    private static void PreloadCrestSlash(string animName, string? vfxName, params string?[] sfxPaths)
+    {
+        PreloadCrestSlash(animName, vfxName, 0.075f, sfxPaths);
+    }
+
+    /// <summary>轻预热单个纹章动作本体帧、敌人特效序列帧（按指定每帧停留时长缓存）与对应音效。</summary>
+    private static void PreloadCrestSlash(string animName, string? vfxName, float vfxFrameDuration, params string?[] sfxPaths)
+    {
+        GetOrLoadBodyFrames(animName);
+        if (!string.IsNullOrWhiteSpace(vfxName))
+        {
+            SilksongMod.Vfx.HornetCombatVfx.PreloadCrestSlashVfx(vfxName, vfxFrameDuration);
+        }
+
+        foreach (string? sfxPath in sfxPaths)
+        {
+            HornetCombatAudio.PreloadSfx(sfxPath);
+        }
+    }
+
     /// <summary>常规投掷工具交替使用 ToolThrow Q / ToolThrowAlt Q，两套 8 帧本体动作一并预热。</summary>
     private static void PreloadToolThrowPair()
     {
@@ -606,7 +742,8 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
         string? sfxPath = null,
         float fps = 12f,
         bool loop = false,
-        float sfxGainOffsetDb = 0f)
+        float sfxGainOffsetDb = 0f,
+        float? vfxFps = null)
     {
         if (creature != null)
         {
@@ -616,7 +753,7 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
                 if (creatureNode?.Visuals is HornetCreatureVisuals visuals
                     && GodotObject.IsInstanceValid(visuals))
                 {
-                    visuals.PlayCombatAction(animName, vfxName, fps, loop);
+                    visuals.PlayCombatAction(animName, vfxName, fps, loop, vfxFps);
                 }
             }
             catch (Exception ex)
@@ -638,7 +775,12 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
     /// 找不到帧则静默保持 "Idle"。vfxName 同理扫描 .../vfx/characters/hornet/{vfxName}/ 并在 %WeaponVfx 同步播放，
     /// 播完隐藏，不存在则不显示。
     /// </summary>
-    public void PlayCombatAction(string animName, string? vfxName = null, float fps = 12f, bool loop = false)
+    public void PlayCombatAction(
+        string animName,
+        string? vfxName = null,
+        float fps = 12f,
+        bool loop = false,
+        float? vfxFps = null)
     {
         try
         {
@@ -651,7 +793,7 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
 
         try
         {
-            PlayVfxAction(vfxName, fps);
+            PlayVfxAction(vfxName, vfxFps ?? fps);
         }
         catch (Exception ex)
         {

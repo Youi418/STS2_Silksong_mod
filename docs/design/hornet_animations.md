@@ -60,6 +60,33 @@
 
 ---
 
-## 四、八大纹章专属攻击与六白卡 `_Zap` 目录速查
-- 八大纹章：`D:\silksong_dump\_hornet_full_library\01_crests\<Hunter|Reaper|Wanderer|Warrior|Toolmaster|Shaman|Seafarer|Witch>\body\Slash` + `vfx\SlashEffect`
+## 四、Phase 2C · 八大纹章专属 `[纹章]攻击`《丝之歌》真值映射表（全部已扫像素 & 开图验真身）
+
+> 全部原版序列帧均朝左，挂载在 `HornetCreatureVisuals` 的 `%SpriteRoot`（`facingRight=true` 时 `scale.x = -1`）下自动朝右；独立飞出剑气（萨满 `SlashEffect`）挂在 `CombatVfxContainer` 需 `FlipH = true` 朝右飞向目标。
+
+| # | 纹章 | 本体目录 & 原版 FPS（全非空） | 刀光 VFX 目录 & 原版 FPS（含空帧标注） | 原版音效（`D:\silksong_dump\AudioClip\`） | 演出特色 |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| 1 | **猎手** (`Hunter`) | `01_crests\Hunter\body\Slash` (**5f @ 20 FPS**, `708×251`) | `01_crests\Hunter\vfx\SlashEffect` (**4f @ 20 FPS**, `708×251`, `000..002` 可见, `003` 空) | `hornet_sword_1.wav` | 前冲迅猛挥针 + 白色宽弧新月刀光 |
+| 2 | **收割者** (`Reaper`) | `01_crests\Reaper\body\Slash` (**7f @ 20 FPS**, `708×409`) | `01_crests\Reaper\vfx\SlashEffect` (**6f @ 24 FPS**, `577×317`, `000..001` 前摇空, `002..004` 可见, `005` 空) | `hornet_reaper_slash_1.wav` | 前冲沉重弯身镰弧上挑斩 |
+| 3 | **漫游者** (`Wanderer`) | `01_crests\Wanderer\body\Slash` (**5f @ 25 FPS**, `708×251`) | `01_crests\Wanderer\vfx\SlashEffect` (**4f @ 25 FPS**, `708×251`, `000..002` 可见, `003` 空) | `hornet_wanderer_sword_1.wav` / `hornet_wanderer_sword_2.wav` | 前冲极速 2 连刺（连播 2 次 + 交替音效） |
+| 4 | **野兽** (`Warrior`) | `01_crests\Warrior\body\Slash` (**5f @ 20 FPS**, `595×409`) | `01_crests\Warrior\vfx\SlashEffect` (**5f @ 26 FPS**, `993×469`, `000` 前摇空, `001..003` 三爪光, `004` 空) | `hornet_beast_claw_1.wav` | 猛兽俯身前扑 + 凌厉三道白爪撕裂 |
+| 5 | **女巫** (`Witch`) | `01_crests\Witch\body\Slash` (**8f @ 25 FPS**, `708×409`) | `01_crests\Witch\vfx\SlashEffect` (**7f @ 25 FPS**, `595×279`, `000..002` 前摇空, `003..005` 青灰藤弧, `006` 空) | `hornet_witch_slash_1.wav` | 前冲甩藤大幅横扫 |
+| 6 | **建筑师** (`Toolmaster`) | `01_crests\Toolmaster\body\Slash` (**6f @ 20 FPS**, `734×360`) | `01_crests\Toolmaster\vfx\SlashEffect` (**7f @ 24 FPS**, `708×251`, `000..001` 前摇空, `002..005` 螺旋钻光, `006` 空) | `hornet_architect_stab_1.wav` / `_2.wav` / `_3.wav` | 前冲 3 段螺旋钻针连刺 |
+| 7 | **萨满** (`Shaman`) | `01_crests\Shaman\body\Dash_Attack_Slash` (**6f @ 18 FPS**, `471×318`) | 独立飞出剑气：`01_crests\Shaman\vfx\SlashEffect`（取非空 `002..009` **8f @ 30 FPS**, `320×433`, `FlipH = true` 朝右飞向目标） | `hornet_shaman_slash_alt_C_1.wav` | **原地挥剑发出墨蓝月牙剑气飞斩目标**（无需肉身前冲） |
+| 8 | **远航者** (`Seafarer`) | `01_crests\Seafarer\body\Slash` (**6f @ 24 FPS**, `877×529`) | 奇数次：`01_crests\Seafarer\vfx\SlashEffect` (**6f @ 24 FPS**, `877×529`, `000..002` 空, `003..005` 海蓝锯齿刺)<br>偶数次：`01_crests\Seafarer\vfx\Slash_Tear_Effect` (**4f @ 26 FPS**, `877×529`, 全 4 帧海蓝大撕裂波) | 奇：`hornet_seafarer_slash_1.wav`<br>偶：`hornet_seafarer_rend_slash_1.wav` | 奇数次鱼叉钩刺；偶数次破甲海蓝撕裂斩 |
+
+## 五、Phase 2D · 八大纹章专属 `[纹章]蓄力斩`《丝之歌》真值映射表（全部已查 `hornet_nail_arts.json` + 扫像素 + 开图验真身）
+
+| # | 纹章蓄力斩 | 原版本体源目录 & 真值 FPS（全非空） | 原版特效源目录（仅取非空可见帧） | 原版音效（`D:\silksong_dump\AudioClip\`） | 演出特色 |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| 1 | **猎手蓄力斩** | `Hunter\body\Slash_Charged` (**13f @ 25 FPS**, `760×349`) | 蓄力爆发：`Hunter\vfx\NA_Charged_Effect` (**10f @ 20 FPS**) + 2 次大弧交叉斩（复用 `crest_hunter_slash_vfx`, `scale=1.55×`） | `hornet_hunter_needleart_slash_1.wav`<br>`hornet_hunter_needleart_slash_2.wav` | 先冲到位，双连旋身大斩（两声交叉双斩） |
+| 2 | **收割者蓄力斩** | `Reaper\body\Slash_Charged` (**10f @ 15 FPS**, `760×349`) | `Reaper\vfx\Dash_Upper_Effect` (**4f @ 14 FPS**, `518×523`, 全非空巨型亮白弯月上挑大镰弧) | `hornet_reaper_needle_art.wav` | 沉重蓄力冲锋 + 巨型亮白大镰上挑斩 |
+| 3 | **漫游者蓄力斩** | `Wanderer\body\Slash_Charged` (**12f @ 18 FPS**, `672×333`) | `Wanderer\vfx\Slash_Charged_Effect` (**9f @ 16 FPS**, `000..008`, 剔除 `009` 空帧，漫天多道穿刺剑影) | `hornet_wanderer_needle_art.wav` | 狂风暴雨 5 连穿刺剑影连击 |
+| 4 | **野兽蓄力斩** | `Warrior\body\Slash_Charged` (**9f @ 15 FPS**, `579×491`) | 常态：`Warrior\vfx\Slash_Charged_Effect` (**12f @ 22 FPS**, 全非空)<br>狂暴（野兽缚丝）：`Warrior\vfx\Slash_Charged_Effect_Rage` (**12f @ 22 FPS**, 猩红巨爪) | `hornet_beast_needle_art.wav` | 猛兽腾空猛扑 + 巨幅多爪狂撕（缚丝态猩红巨爪） |
+| 5 | **女巫蓄力斩** | `Witch\body\Slash_Charged` (**8f @ 25 FPS**) → `Witch\body\Slash_Charged_Loop` (**6f @ 25 FPS**) | `Witch\vfx\Revenge_SlashEffect` (**6f @ 16 FPS**, `001..006`, 剔除 `000` 空帧，在敌阵中心连扫 2 圈) | `hornet_witch_needle_art.wav` | 冲入敌阵中心高速旋风连转 6 段全体藤斩 |
+| 6 | **建筑师蓄力斩** | `Toolmaster\body\Slash_Charged` (**11f @ 18 FPS**, `708×282`) | `Toolmaster\vfx\DashStabEffect_Charged` (**5f @ 16 FPS**, `000..004`, 剔除 `005` 空帧，超级螺旋钻头光) | `hornet_architect_charge_attack.wav` | 超长钻针蓄力穿透 5 连螺旋钻击 |
+| 7 | **萨满蓄力斩** | `Shaman\body\Slash_Charged` (**13f @ 25 FPS**, `511×361`) | 独立飞出巨型圆盘剑气：`Shaman\vfx\SlashEffect_Dash` (**9f @ 24 FPS**, `002..010`, 剔除 `000..001` 空帧, `FlipH=true`) | 发：`hornet_shaman_needle_art.wav`<br>中：`hornet_shaman_needle_art_impact.wav` | **原地蓄力挥出超大墨蓝圆盘水平冲击波飞斩目标** |
+| 8 | **远航者蓄力斩** | `Seafarer\body\Needle_Art_Antic` (**3f @ 12 FPS**) → `Seafarer\body\Needle_Art_Attack` (**10f @ 20 FPS**) | `Seafarer\vfx\Dash_Attack_Tear_Effect` (**4f @ 14 FPS**, `000..003`, 剔除 `004` 空帧，超大海蓝破甲撕裂波) | `hornet_seafarer_needleart_slash.wav` | 蓄势重刺 + 巨幅海蓝撕裂斩波（强制真实伤害） |
+
+## 六、六白卡 `_Zap` 目录速查
 - 白卡 `_Zap`：`02_silk_skills\Silk_Charge\body\*_Zap`、`03_tools_and_synergies\Finger_Blade\vfx\*_Zap`

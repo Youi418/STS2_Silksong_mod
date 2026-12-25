@@ -398,6 +398,76 @@ public static class SilksongAssetPaths
     /// <summary>猎手攻击音效：res://silksong_mod/audio/sfx/hunter_attack.ogg</summary>
     public const string HunterAttackSfx = ModRoot + "/audio/sfx/hunter_attack.ogg";
 
+    // ---- Phase 2C 八大纹章 [纹章]攻击专属挥砍音效（原版 wav 转 ogg 并校准至约 -13 LUFS）----
+
+    /// <summary>猎手纹章攻击挥砍音效：res://silksong_mod/audio/sfx/crest_hunter_slash.ogg</summary>
+    public const string CrestHunterSlashSfx = ModRoot + "/audio/sfx/crest_hunter_slash.ogg";
+
+    /// <summary>收割者纹章攻击挥砍音效：res://silksong_mod/audio/sfx/crest_reaper_slash.ogg</summary>
+    public const string CrestReaperSlashSfx = ModRoot + "/audio/sfx/crest_reaper_slash.ogg";
+
+    /// <summary>漫游者纹章第 1 刺音效：res://silksong_mod/audio/sfx/crest_wanderer_slash_1.ogg</summary>
+    public const string CrestWandererSlash1Sfx = ModRoot + "/audio/sfx/crest_wanderer_slash_1.ogg";
+
+    /// <summary>漫游者纹章第 2 刺音效：res://silksong_mod/audio/sfx/crest_wanderer_slash_2.ogg</summary>
+    public const string CrestWandererSlash2Sfx = ModRoot + "/audio/sfx/crest_wanderer_slash_2.ogg";
+
+    /// <summary>野兽纹章攻击挥砍音效：res://silksong_mod/audio/sfx/crest_beast_slash.ogg</summary>
+    public const string CrestBeastSlashSfx = ModRoot + "/audio/sfx/crest_beast_slash.ogg";
+
+    /// <summary>女巫纹章攻击挥砍音效：res://silksong_mod/audio/sfx/crest_witch_slash.ogg</summary>
+    public const string CrestWitchSlashSfx = ModRoot + "/audio/sfx/crest_witch_slash.ogg";
+
+    /// <summary>建筑师纹章第 1 刺音效：res://silksong_mod/audio/sfx/crest_architect_stab_1.ogg</summary>
+    public const string CrestArchitectStab1Sfx = ModRoot + "/audio/sfx/crest_architect_stab_1.ogg";
+
+    /// <summary>建筑师纹章第 2 刺音效：res://silksong_mod/audio/sfx/crest_architect_stab_2.ogg</summary>
+    public const string CrestArchitectStab2Sfx = ModRoot + "/audio/sfx/crest_architect_stab_2.ogg";
+
+    /// <summary>建筑师纹章第 3 刺音效：res://silksong_mod/audio/sfx/crest_architect_stab_3.ogg</summary>
+    public const string CrestArchitectStab3Sfx = ModRoot + "/audio/sfx/crest_architect_stab_3.ogg";
+
+    /// <summary>萨满纹章攻击挥砍音效：res://silksong_mod/audio/sfx/crest_shaman_slash.ogg</summary>
+    public const string CrestShamanSlashSfx = ModRoot + "/audio/sfx/crest_shaman_slash.ogg";
+
+    /// <summary>远航者纹章奇数次攻击音效：res://silksong_mod/audio/sfx/crest_seafarer_slash.ogg</summary>
+    public const string CrestSeafarerSlashSfx = ModRoot + "/audio/sfx/crest_seafarer_slash.ogg";
+
+    /// <summary>远航者纹章偶数次破甲重斩音效：res://silksong_mod/audio/sfx/crest_seafarer_rend.ogg</summary>
+    public const string CrestSeafarerRendSfx = ModRoot + "/audio/sfx/crest_seafarer_rend.ogg";
+
+    // ---- Phase 2D 八大纹章 [纹章]蓄力斩专属原版音效（原版 wav 转 ogg 并校准至约 -13 LUFS）----
+
+    /// <summary>猎手蓄力斩第 1 斩音效：res://silksong_mod/audio/sfx/charge_hunter_1.ogg</summary>
+    public const string ChargeHunter1Sfx = ModRoot + "/audio/sfx/charge_hunter_1.ogg";
+
+    /// <summary>猎手蓄力斩第 2 斩音效：res://silksong_mod/audio/sfx/charge_hunter_2.ogg</summary>
+    public const string ChargeHunter2Sfx = ModRoot + "/audio/sfx/charge_hunter_2.ogg";
+
+    /// <summary>收割者蓄力斩音效：res://silksong_mod/audio/sfx/charge_reaper.ogg</summary>
+    public const string ChargeReaperSfx = ModRoot + "/audio/sfx/charge_reaper.ogg";
+
+    /// <summary>漫游者蓄力斩音效：res://silksong_mod/audio/sfx/charge_wanderer.ogg</summary>
+    public const string ChargeWandererSfx = ModRoot + "/audio/sfx/charge_wanderer.ogg";
+
+    /// <summary>野兽蓄力斩音效：res://silksong_mod/audio/sfx/charge_beast.ogg</summary>
+    public const string ChargeBeastSfx = ModRoot + "/audio/sfx/charge_beast.ogg";
+
+    /// <summary>女巫蓄力斩音效：res://silksong_mod/audio/sfx/charge_witch.ogg</summary>
+    public const string ChargeWitchSfx = ModRoot + "/audio/sfx/charge_witch.ogg";
+
+    /// <summary>建筑师蓄力斩音效：res://silksong_mod/audio/sfx/charge_architect.ogg</summary>
+    public const string ChargeArchitectSfx = ModRoot + "/audio/sfx/charge_architect.ogg";
+
+    /// <summary>萨满蓄力斩挥剑音效：res://silksong_mod/audio/sfx/charge_shaman.ogg</summary>
+    public const string ChargeShamanSfx = ModRoot + "/audio/sfx/charge_shaman.ogg";
+
+    /// <summary>萨满蓄力斩圆盘命中音效：res://silksong_mod/audio/sfx/charge_shaman_impact.ogg</summary>
+    public const string ChargeShamanImpactSfx = ModRoot + "/audio/sfx/charge_shaman_impact.ogg";
+
+    /// <summary>远航者蓄力斩音效：res://silksong_mod/audio/sfx/charge_seafarer.ogg</summary>
+    public const string ChargeSeafarerSfx = ModRoot + "/audio/sfx/charge_seafarer.ogg";
+
     /// <summary>丝幕防御音效：res://silksong_mod/audio/sfx/hornet_defend.ogg</summary>
     public const string HornetDefendSfx = ModRoot + "/audio/sfx/hornet_defend.ogg";
 
