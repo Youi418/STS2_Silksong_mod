@@ -10,6 +10,7 @@ using SilksongMod.Events;
 using SilksongMod.Mechanics;
 using SilksongMod.Patches;
 using SilksongMod.Pools;
+using SilksongMod.Potions;
 using SilksongMod.Powers;
 using SilksongMod.Relics;
 using STS2RitsuLib;
@@ -219,6 +220,22 @@ public static class SilksongModInitializer
             // 首战可选遗物【畸芽】（Event 稀有度，整局第 1 场战斗后由织者纺锤追加 1 次可选奖励）
             .Relic<HornetRelicPool, HornetTwistedBudRelic>()
             .Relic<HornetRelicPool, HornetDebugFullSilkRelic>() // TODO(TEMP-TEST): 仅测试用临时遗物，验收后移除
+            // 大黄蜂专属遗物池（Phase 6A）：5 件常规/稀有/Boss 遗物 + 3 件战后收集叠加遗物
+            .Relic<HornetRelicPool, HornetDriftersCloakRelic>()
+            .Relic<HornetRelicPool, HornetPlasmiumGlandRelic>()
+            .Relic<HornetRelicPool, HornetMagmaBellRelic>()
+            .Relic<HornetRelicPool, HornetMagnetiteBroochRelic>()
+            .Relic<HornetRelicPool, HornetTreasureTrackerRelic>()
+            .Relic<HornetRelicPool, HornetMaskShardRelic>()
+            .Relic<HornetRelicPool, HornetSpoolFragmentRelic>()
+            .Relic<HornetRelicPool, HornetSilkHeartRelic>()
+            // 大黄蜂专属商店/Boss 遗物与事件纹章（Phase 6B）：忆境纪念盒 / 蜕形纹章
+            .Relic<HornetRelicPool, HornetMemoryLocketRelic>()
+            .Relic<HornetRelicPool, HornetVesticrestRelic>()
+            // 大黄蜂专属药水池（Phase 6A）：3 瓶专属药水
+            .Potion<HornetPotionPool, HornetRosaryStringPotion>()
+            .Potion<HornetPotionPool, HornetShardBundlePotion>()
+            .Potion<HornetPotionPool, HornetMossberryStewPotion>()
             // 小黄蜂专属状态 Power：空中 / 蓄力 / 身位 / 朝左 / 朝右 / 猎手专注
             .Power<AirbornePower>()
             .Power<ChargingPower>()
@@ -298,6 +315,11 @@ public static class SilksongModInitializer
             .ActEvent<Underdocks, HornetParasitePurifyEvent>()
             .ActEvent<Hive, HornetParasitePurifyEvent>()
             .ActEvent<Glory, HornetParasitePurifyEvent>()
+            // 事件 E3 · 阿特拉织巢·伊娃（Act 1 / Act 2 / Act 3 全层事件池）
+            .ActEvent<Overgrowth, HornetEvaAtlaEvent>()
+            .ActEvent<Underdocks, HornetEvaAtlaEvent>()
+            .ActEvent<Hive, HornetEvaAtlaEvent>()
+            .ActEvent<Glory, HornetEvaAtlaEvent>()
             // 事件 E4 · 建筑师教堂（第 2 章 Hive 专属事件）
             .ActEvent<Hive, HornetArchitectChapelEvent>()
             // 事件 E5 · 萨满教堂（第 2 章 Hive 专属事件）
@@ -366,6 +388,9 @@ public static class SilksongModInitializer
         hornetRulePatcher.RegisterPatch<HornetSeafarerTrueDamagePatch>();
         hornetRulePatcher.RegisterPatch<HornetWeightedBeltBlockGeneratedCardsPatch>();
         hornetRulePatcher.RegisterPatch<HornetWeightedBeltBlockEnemyDiscardPatch>();
+        hornetRulePatcher.RegisterPatch<HornetMagmaBellPreventLoseMaxHpPatch>();
+        hornetRulePatcher.RegisterPatch<HornetRelicInventoryAnimateRedirectPatch>();
+        hornetRulePatcher.RegisterPatch<HornetMerchantShopPatch>();
         hornetRulePatcher.PatchAll();
 
         var patcher = RitsuLibFramework.CreatePatcher(ModId, "CardVisualPatches");

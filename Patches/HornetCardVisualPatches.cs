@@ -8,8 +8,10 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using SilksongMod.Assets;
 using SilksongMod.Cards;
+using SilksongMod.Mechanics;
 using SilksongMod.Pools;
 using SilksongMod.Powers;
+using STS2RitsuLib.Combat.SecondaryResources;
 using STS2RitsuLib.Patching.Models;
 
 namespace SilksongMod.Patches;
@@ -91,6 +93,7 @@ internal static class HornetCardVisuals
 
         // 各步骤相互隔离，直接内联 try/catch 避免高频渲染热路径每次分配 3 个 Action 闭包。
         try { ApplySilkOverlay(cardNode, showSilk); } catch (ObjectDisposedException) { }
+        try { ApplySilkCostUiSafety(cardNode, model); } catch (ObjectDisposedException) { }
         try { ApplyFrame(cardNode, model); } catch (ObjectDisposedException) { }
         try { ApplyEnergyIcon(cardNode, isHornet); } catch (ObjectDisposedException) { }
         try { ApplyPollipPortrait(cardNode, model); } catch (ObjectDisposedException) { }
@@ -316,6 +319,79 @@ internal static class HornetCardVisuals
             energyIcon.Scale = Vector2.One;
             energyIcon.RemoveMeta(EnergyIconScaledMeta);
         }
+    }
+
+    /// <summary>
+    /// 卡面灵丝费用角标（NSecondaryResourceCardCostUi）安全兜底：
+    /// RitsuLib 未在 NCard.Reload / UpdatePortrait / OnReturnedFromPool 重置该 UI 节点，
+    /// 因此：
+    /// - 当模型为空（回收对象池）或卡牌不含灵丝费用时，强制 Visible=false，根除不耗丝牌残留旧数字；
+    /// - 当卡牌确实含灵丝费用时，调用 Refresh(model) 兜底刷新并确保可见且绘制在丝线特效层之上。
+    /// 直接子节点倒序零分配查找，避免高频渲染路径分配集合或递归。
+    /// </summary>
+    private static void ApplySilkCostUiSafety(NCard cardNode, CardModel? model)
+    {
+        NSecondaryResourceCardCostUi? costUi = FindSilkCostUi(cardNode);
+        if (costUi == null)
+        {
+            return;
+        }
+
+        if (model == null || !SilkResource.CardHasSilkCost(model))
+        {
+            if (costUi.Visible)
+            {
+                costUi.Visible = false;
+            }
+
+            return;
+        }
+
+        try
+        {
+            costUi.Refresh(model);
+        }
+        catch (Exception)
+        {
+            // 兜底刷新失败时保持节点可用的现有状态，不影响卡牌渲染。
+        }
+
+        if (!costUi.Visible)
+        {
+            costUi.Visible = true;
+        }
+
+        if (costUi.ZIndex < 1)
+        {
+            costUi.ZIndex = 1;
+        }
+    }
+
+    private static NSecondaryResourceCardCostUi? FindSilkCostUi(NCard cardNode)
+    {
+        Control? body = cardNode.GetNodeOrNull<Control>("CardContainer")
+                        ?? cardNode.GetNodeOrNull<Control>("%CardContainer");
+        NSecondaryResourceCardCostUi? found = FindDirectCostUiChild(body);
+        return found ?? FindDirectCostUiChild(cardNode);
+    }
+
+    private static NSecondaryResourceCardCostUi? FindDirectCostUiChild(Node? parent)
+    {
+        if (parent == null || !GodotObject.IsInstanceValid(parent))
+        {
+            return null;
+        }
+
+        for (int i = parent.GetChildCount() - 1; i >= 0; i--)
+        {
+            Node child = parent.GetChild(i);
+            if (child is NSecondaryResourceCardCostUi ui && GodotObject.IsInstanceValid(ui))
+            {
+                return ui;
+            }
+        }
+
+        return null;
     }
 
     private static void ApplySilkOverlay(NCard cardNode, bool showOverlay)

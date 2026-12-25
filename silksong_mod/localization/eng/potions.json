@@ -1,0 +1,9 @@
+{
+  "SILKSONG_MOD_POTION_HORNET_ROSARY_STRING_POTION.title": "Rosary String",
+  "SILKSONG_MOD_POTION_HORNET_ROSARY_STRING_POTION.description": "Can be used at any time. Gain [blue]{Gold}[/blue] Gold.",
+  "SILKSONG_MOD_POTION_HORNET_SHARD_BUNDLE_POTION.title": "Shard Bundle",
+  "SILKSONG_MOD_POTION_HORNET_SHARD_BUNDLE_POTION.description": "Choose [blue]1[/blue] Red Tool from any pile and fully refill its Ammo.",
+  "SILKSONG_MOD_POTION_HORNET_SHARD_BUNDLE_POTION.selectionScreenPrompt": "Choose 1 Red Tool to refill its Ammo.",
+  "SILKSONG_MOD_POTION_HORNET_MOSSBERRY_STEW_POTION.title": "Mossberry Stew",
+  "SILKSONG_MOD_POTION_HORNET_MOSSBERRY_STEW_POTION.description": "Gain [blue]{Silk}[/blue] Silk and heal [green]{Heal}[/green] HP."
+}

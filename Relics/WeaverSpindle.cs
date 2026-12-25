@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
@@ -74,6 +75,18 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
     /// </summary>
     [SavedProperty]
     public bool TwistedBudOffered { get; set; }
+
+    /// <summary>[SavedProperty] 本局累计通过解锁操作开启的纹章灰槽数量。</summary>
+    [SavedProperty]
+    public int TotalUnlockedGreySlots { get; set; }
+
+    /// <summary>
+    /// [SavedProperty] 伊娃事件选择「深层调谐」后置为 true：
+    /// <see cref="HornetCrestRules.SyncPlayerCrestState"/> 检测到此标记时对玩家持有的任意纹章
+    /// （含后续新获得的纹章）自动调用 <see cref="HornetCrestRelic.UnlockAllRemainingSlots"/>。
+    /// </summary>
+    [SavedProperty]
+    public bool AllCrestSlotsUnlockedByEva { get; set; }
 
     private HornetCrestRelic? _cachedActiveCrest;
     private string? _cachedActiveCrestId;
@@ -154,6 +167,33 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
 
             return typeof(HornetHunterCrest);
         }
+    }
+
+    // ===== 纹章灰槽解锁统计（忆境纪念盒 / 伊娃）=====
+
+    /// <summary>
+    /// 本局大黄蜂累计解锁的灰槽数量：取织者纺锤记录值与所有已持有纹章相对默认解锁数的额外解锁数之和的较大值。
+    /// </summary>
+    public static int GetTotalUnlockedGreySlots(Player? player)
+    {
+        if (player == null)
+        {
+            return 0;
+        }
+
+        WeaverSpindle? spindle = player.GetRelic<WeaverSpindle>();
+        int spindleCount = spindle?.TotalUnlockedGreySlots ?? 0;
+        int crestExtraCount = player.Relics
+            .OfType<HornetCrestRelic>()
+            .Sum(crest => crest.GetExtraUnlockedSlotCount());
+        return Math.Max(spindleCount, crestExtraCount);
+    }
+
+    /// <summary>指定玩家是否仍持有至少一枚含锁定灰槽的纹章。</summary>
+    public static bool HasAnyLockedCrestSlot(Player? player)
+    {
+        return player != null
+               && player.Relics.OfType<HornetCrestRelic>().Any(crest => crest.HasLockedSlots());
     }
 
     // ===== 全局战斗钩子 =====
@@ -425,6 +465,9 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
             return Math.Min(amount, HornetParasiteCurse.SilkMaxWhileInHand);
         }
 
+        // 【丝轴碎片】：位于寄生诅咒压制判断之后，持有且未融化时按已收集碎片数永久提高灵丝上限（每 2 个 +1，最高 +6）。
+        amount += HornetSpoolFragmentRelic.GetBonusMaxSilk(base.Owner);
+
         // 【丝轴延展器】：在非寄生诅咒压制时累加灵丝上限（突破 9，最高由硬上限保护）。
         HornetSpoolExtenderPower? spoolExtender = base.Owner.Creature?.GetPower<HornetSpoolExtenderPower>();
         if (spoolExtender != null && spoolExtender.Amount > 0)
@@ -520,8 +563,7 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
             return false;
         }
 
-        HornetCrestRelic? activeCrest = ResolveActiveCrestCached(base.Owner);
-        if (activeCrest == null || !activeCrest.IsModelWoven(HornetSlotColor.Blue, card.Id.Entry))
+        if (!HornetCrestRules.IsCardWovenInColor(base.Owner, card, HornetSlotColor.Blue))
         {
             return false;
         }
@@ -568,9 +610,9 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
         HornetCombatRules.ClearCombatTracking(base.Owner);
         HornetHunterFocusRules.ClearTurnState(base.Owner);
         HornetSeafarerAttack.ResetCombatCounter(base.Owner);
-        HornetCogflyManager.ClearAll();
-        HornetPlasmiumRules.ClearAll();
-        HornetSilkTiedRules.ClearAll();
+        HornetCogflyManager.ClearForPlayer(base.Owner);
+        HornetPlasmiumRules.ClearForPlayer(base.Owner);
+        HornetSilkTiedRules.ClearForPlayer(base.Owner);
         SilksongMod.Vfx.HornetCombatVfx.ClearAllPersistentMarkers();
         HornetCrestRules.SyncPlayerCrestState(base.Owner);
         SilksongMod.Characters.HornetCreatureVisuals.PreloadForPlayerDeck(base.Owner);
@@ -585,16 +627,19 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
         HornetCombatRules.ClearCombatTracking(base.Owner);
         HornetHunterFocusRules.ClearTurnState(base.Owner);
         HornetSeafarerAttack.ResetCombatCounter(base.Owner);
+        HornetCogflyManager.ClearForPlayer(base.Owner);
         HornetCogflyManager.ReleaseCachedAssets();
-        HornetPlasmiumRules.ClearAll();
-        HornetSilkTiedRules.ClearAll();
+        HornetPlasmiumRules.ClearForPlayer(base.Owner);
+        HornetSilkTiedRules.ClearForPlayer(base.Owner);
         SilksongMod.Vfx.HornetCombatVfx.ReleaseCachedResources();
         SilksongMod.Characters.HornetCreatureVisuals.ReleaseCachedAssets();
         SilksongMod.Audio.HornetCombatAudio.ReleaseCachedStreams();
         SilksongMod.Patches.HornetCardVisuals.RefreshPollipTintsForPlayer(base.Owner);
         HornetCrestRules.SyncPlayerCrestState(base.Owner);
         TryGrantBossCrestReward(room);
+        TryGrantBossMemoryLocketReward(room);
         TryGrantFirstCombatTwistedBudReward(room);
+        TryGrantPostCombatCollectionRewards(room);
         return Task.CompletedTask;
     }
 
@@ -656,6 +701,149 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
         }
 
         room.AddExtraReward(base.Owner, new RelicReward(chosen, base.Owner));
+    }
+
+    /// <summary>
+    /// 第 1 / 2 层 Boss 战后固定掉落【忆境纪念盒】：
+    /// 当玩家仍持有含锁定灰槽的纹章且本次 Boss 战正常给予奖励时，
+    /// 通过 <see cref="CombatRoom.AddExtraReward"/> 固定追加 1 个指定遗物 <see cref="RelicReward"/>。
+    /// </summary>
+    private void TryGrantBossMemoryLocketReward(CombatRoom? room)
+    {
+        if (room == null
+            || base.Owner == null
+            || room.RoomType != RoomType.Boss
+            || room.Encounter == null
+            || !room.Encounter.ShouldGiveRewards
+            || !HasAnyLockedCrestSlot(base.Owner))
+        {
+            return;
+        }
+
+        RelicModel locket = ModelDb.Relic<HornetMemoryLocketRelic>().ToMutable();
+        room.AddExtraReward(base.Owner, new RelicReward(locket, base.Owner));
+    }
+
+    /// <summary>
+    /// 战后收集体系掉落调度（确定性 RNG：<c>Owner.PlayerRng.Rewards</c>）：
+    /// - 【面具碎片】：普通/事件战 0.50、精英/Boss 2.00（必掉 2）；持有未融化【寻宝仪】额外 +0.35 概率；
+    /// - 【丝轴碎片】：普通/事件战 0.35、精英/Boss 1.00（必掉 1）；持有【寻宝仪】额外 +0.35 概率；
+    /// - 【丝之心】（仅精英/Boss 且未满 3 层）：精英战 0.10（持有【寻宝仪】0.25）、Boss 战 1.00；
+    /// 概率通过 floor 必掉部分 + 余数概率一次 <c>NextFloat()</c> 判定转换为掉落个数，
+    /// 受各收集遗物剩余收集缺口截断；每掉 1 个追加 1 个 <see cref="RelicReward"/>（逐次获知时自动吸收入同一单格计数）。
+    /// 若持有【寻宝仪】且其加成确实产生了额外掉落，调用其 <c>Flash()</c>。
+    /// </summary>
+    private void TryGrantPostCombatCollectionRewards(CombatRoom? room)
+    {
+        if (room == null
+            || base.Owner == null
+            || room.Encounter == null
+            || !room.Encounter.ShouldGiveRewards)
+        {
+            return;
+        }
+
+        RoomType roomType = room.RoomType;
+        bool isElite = roomType == RoomType.Elite;
+        bool isBoss = roomType == RoomType.Boss;
+        bool isNormalOrEvent = roomType is RoomType.Monster or RoomType.Event;
+        if (!isElite && !isBoss && !isNormalOrEvent)
+        {
+            return;
+        }
+
+        HornetTreasureTrackerRelic? tracker = base.Owner.GetRelic<HornetTreasureTrackerRelic>();
+        bool hasTracker = tracker != null && !tracker.IsMelted;
+        Rng rng = base.Owner.PlayerRng.Rewards;
+        bool trackerYieldedExtra = false;
+
+        // 1) 面具碎片（上限 20，未满时掉落，受剩余缺口截断）
+        int maskCount = HornetMaskShardRelic.GetCollectedCount(base.Owner);
+        if (maskCount < HornetMaskShardRelic.MaxCollected)
+        {
+            float baseChance = isElite || isBoss ? 2.00f : 0.50f;
+            float chance = baseChance + (hasTracker ? 0.35f : 0f);
+            int rolled = RollCollectionDropCount(rng, chance);
+            int drops = Math.Min(rolled, HornetMaskShardRelic.MaxCollected - maskCount);
+            if (hasTracker && drops > (int)Math.Floor(baseChance))
+            {
+                trackerYieldedExtra = true;
+            }
+
+            for (int i = 0; i < drops; i++)
+            {
+                room.AddExtraReward(
+                    base.Owner,
+                    new RelicReward(ModelDb.Relic<HornetMaskShardRelic>().ToMutable(), base.Owner));
+            }
+        }
+
+        // 2) 丝轴碎片（上限 12，未满时掉落，受剩余缺口截断）
+        int spoolCount = HornetSpoolFragmentRelic.GetCollectedCount(base.Owner);
+        if (spoolCount < HornetSpoolFragmentRelic.MaxCollected)
+        {
+            float baseChance = isElite || isBoss ? 1.00f : 0.35f;
+            float chance = baseChance + (hasTracker ? 0.35f : 0f);
+            int rolled = RollCollectionDropCount(rng, chance);
+            int drops = Math.Min(rolled, HornetSpoolFragmentRelic.MaxCollected - spoolCount);
+            if (hasTracker && drops > (int)Math.Floor(baseChance))
+            {
+                trackerYieldedExtra = true;
+            }
+
+            for (int i = 0; i < drops; i++)
+            {
+                room.AddExtraReward(
+                    base.Owner,
+                    new RelicReward(ModelDb.Relic<HornetSpoolFragmentRelic>().ToMutable(), base.Owner));
+            }
+        }
+
+        // 3) 丝之心（上限 3 层，仅精英/Boss 战）
+        int heartCount = HornetSilkHeartRelic.GetCollectedCount(base.Owner);
+        if (heartCount < HornetSilkHeartRelic.MaxStacks && (isElite || isBoss))
+        {
+            float baseChance = isBoss ? 1.00f : 0.10f;
+            float chance = isBoss ? 1.00f : (hasTracker ? 0.25f : 0.10f);
+            int rolled = RollCollectionDropCount(rng, chance);
+            int drops = Math.Min(rolled, HornetSilkHeartRelic.MaxStacks - heartCount);
+            if (drops > 0)
+            {
+                if (hasTracker && chance > baseChance)
+                {
+                    trackerYieldedExtra = true;
+                }
+
+                for (int i = 0; i < drops; i++)
+                {
+                    room.AddExtraReward(
+                        base.Owner,
+                        new RelicReward(ModelDb.Relic<HornetSilkHeartRelic>().ToMutable(), base.Owner));
+                }
+            }
+        }
+
+        if (hasTracker && trackerYieldedExtra)
+        {
+            tracker!.Flash();
+        }
+    }
+
+    /// <summary>
+    /// 将小数概率转换为必掉整数 + 余数一次判定：<c>guaranteed = floor(chance)</c>，
+    /// 余数 <c>rem &gt; 0</c> 时以 <c>rng.NextFloat() &lt; rem</c> 追加 1 个。
+    /// </summary>
+    private static int RollCollectionDropCount(Rng rng, float chance)
+    {
+        float safeChance = Math.Max(0f, chance);
+        int guaranteed = (int)Math.Floor(safeChance);
+        float remainder = safeChance - guaranteed;
+        if (remainder > 0f && rng.NextFloat() < remainder)
+        {
+            guaranteed++;
+        }
+
+        return guaranteed;
     }
 
     // ===== 纹章切换与非战斗右键菜单 =====
@@ -749,6 +937,17 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
         if (HornetParasitePurifyEvent.IsEligibleHornet(base.Owner))
         {
             return ModelDb.Event<HornetParasitePurifyEvent>();
+        }
+
+        // 3.5) 事件 E3 · 阿特拉织巢·伊娃：累计解锁灰槽 >= 3 且本局尚未访问时，
+        //      排在寄生手术之后、建筑师/萨满教堂之前定向。
+        if (HornetEvaAtlaEvent.IsEligibleHornet(base.Owner))
+        {
+            HornetEvaAtlaEvent evaEvent = ModelDb.Event<HornetEvaAtlaEvent>();
+            if (!runState.VisitedEventIds.Contains(evaEvent.Id))
+            {
+                return evaEvent;
+            }
         }
 
         // 4) 事件 E4 · 建筑师教堂：第 2 层、尚未访问且当前大黄蜂未持有建筑师纹章时优先定向

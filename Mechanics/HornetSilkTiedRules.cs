@@ -18,8 +18,8 @@ namespace SilksongMod.Mechanics;
 ///   抽牌堆或弃牌堆（即不在手牌 / 打出区 / 消耗堆），且手牌未满时，自动通过
 ///   <see cref="CardPileCmd.Add(CardModel, PileType, CardPilePosition, AbstractModel?, bool)"/> 直接拽进手牌
 ///   （不是“抽牌”，不会触发再抽牌钩子）；全程以 <c>_isPulling</c> 递归守卫防止重入无限触发；
-/// - <see cref="ClearAll"/>：战斗开始 / 结束时清空全部实例映射（在 <see cref="Relics.WeaverSpindle"/> 的
-///   <c>BeforeCombatStart</c> / <c>AfterCombatEnd</c> 调用，防止跨战斗残留或静态强引用泄漏）。
+/// - <see cref="ClearForPlayer"/>：按玩家隔离清空其系丝实例映射与递归守卫（在 <see cref="Relics.WeaverSpindle"/> 的
+///   <c>BeforeCombatStart</c> / <c>AfterCombatEnd</c> 调用，防止双大黄蜂互相误清与跨战斗残留）；
 /// </summary>
 public static class HornetSilkTiedRules
 {
@@ -195,6 +195,33 @@ public static class HornetSilkTiedRules
         finally
         {
             PullingPlayerIds.Remove(owner.NetId);
+        }
+    }
+
+    /// <summary>
+    /// 按玩家隔离清理：仅移除 <c>card.Owner == player</c> 的系丝键与拽牌递归守卫，
+    /// 双大黄蜂联机时绝不清除其他队友的系丝映射。
+    /// </summary>
+    public static void ClearForPlayer(Player? player)
+    {
+        if (player == null)
+        {
+            return;
+        }
+
+        PullingPlayerIds.Remove(player.NetId);
+        List<CardModel> keysToRemove = [];
+        foreach (KeyValuePair<CardModel, List<CardModel>> pair in PartnersByCard)
+        {
+            if (pair.Key != null && ReferenceEquals(pair.Key.Owner, player))
+            {
+                keysToRemove.Add(pair.Key);
+            }
+        }
+
+        foreach (CardModel key in keysToRemove)
+        {
+            PartnersByCard.Remove(key);
         }
     }
 

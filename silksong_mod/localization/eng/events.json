@@ -82,5 +82,19 @@
   "SILKSONG_MOD_EVENT_HORNET_SHAMAN_CHAPEL_EVENT.pages.TAKE_CREST.description": "You obtained the [gold]Shaman's Crest[/gold].",
   "SILKSONG_MOD_EVENT_HORNET_SHAMAN_CHAPEL_EVENT.pages.PASS_BY.description": "You turned and left.",
   "SILKSONG_MOD_EVENT_HORNET_SHAMAN_CHAPEL_EVENT.pages.COLLECT_BEADS.description": "You obtained 60 Gold.",
-  "SILKSONG_MOD_EVENT_HORNET_SHAMAN_CHAPEL_EVENT.pages.PASS_BY_GUEST.description": "You turned and left."
+  "SILKSONG_MOD_EVENT_HORNET_SHAMAN_CHAPEL_EVENT.pages.PASS_BY_GUEST.description": "You turned and left.",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.title": "Weavenest Atla: Eva",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.description": "Deep within the Weavenest, a pale cocoon glows faintly. From within, Eva calls softly through the silk, offering to reshape your Crests.",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.options.TAKE_VESTICREST.title": "Accept Vesticrest",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.options.TAKE_VESTICREST.description": "Obtain the [gold]Vesticrest[/gold].",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.options.DEEP_TUNE.title": "Deep Tune",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.options.DEEP_TUNE.description": "Lose [red]{HpLoss}[/red] Max HP and unlock all remaining locked slots on all Crests.",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.options.COLLECT_BEADS.title": "Collect Scattered Beads",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.options.COLLECT_BEADS.description": "Gain 60 Gold.",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.options.LEAVE_QUIETLY.title": "Leave Quietly",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.options.LEAVE_QUIETLY.description": "Leave.",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.AFTER_VESTICREST.description": "The faint glow within the cocoon fades. A new Vesticrest has merged with your silk.",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.AFTER_TUNE.description": "Piercing threads pass through your shell, then fall still. Every sealed vein on your Crests opens at once.",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.COLLECT_BEADS.description": "You obtained 60 Gold.",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.LEAVE_QUIETLY.description": "You turned and left."
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Godot;
 using MegaCrit.Sts2.Core.Combat;
@@ -144,7 +145,82 @@ public static class SilkResource
                 ui.GrowVertical = Control.GrowDirection.Both;
                 return ui;
             },
-            ctx => ctx.Node.Refresh(ctx));
+            ctx =>
+            {
+                try
+                {
+                    if (!CardOrPlanHasSilkCost(ctx.Card, ctx.Plan))
+                    {
+                        if (ctx.Node.Visible)
+                        {
+                            ctx.Node.Visible = false;
+                        }
+
+                        return;
+                    }
+
+                    ctx.Node.Refresh(ctx);
+                }
+                catch (ObjectDisposedException)
+                {
+                    // 卡牌节点正在销毁/回池时忽略。
+                }
+            });
+    }
+
+    /// <summary>
+    /// 判断卡牌是否真正附带灵丝费用（不创建新的费用集合）；供卡面角标与 NCard 渲染补丁共用。
+    /// </summary>
+    public static bool CardHasSilkCost(CardModel? card)
+    {
+        if (card == null)
+        {
+            return false;
+        }
+
+        try
+        {
+            if (SecondaryResourceCardExtensions.TryGetSecondaryCosts(card, out SecondaryResourceCostSet? costs)
+                && costs != null)
+            {
+                foreach (string resourceId in costs.ResourceIds)
+                {
+                    if (string.Equals(resourceId, Id, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // 卡牌节点正在销毁时忽略。
+        }
+
+        return false;
+    }
+
+    private static bool CardOrPlanHasSilkCost(CardModel? card, SecondaryResourcePaymentPlan? plan)
+    {
+        if (CardHasSilkCost(card))
+        {
+            return true;
+        }
+
+        if (plan == null)
+        {
+            return false;
+        }
+
+        foreach (SecondaryResourcePaymentLine line in plan.Lines)
+        {
+            if (string.Equals(line.ResourceId, Id, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>读取玩家当前灵丝数量（无战斗状态时返回 0）。</summary>

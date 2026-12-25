@@ -82,5 +82,19 @@
   "SILKSONG_MOD_EVENT_HORNET_SHAMAN_CHAPEL_EVENT.pages.TAKE_CREST.description": "你获得了【萨满纹章】。",
   "SILKSONG_MOD_EVENT_HORNET_SHAMAN_CHAPEL_EVENT.pages.PASS_BY.description": "你转身离开了。",
   "SILKSONG_MOD_EVENT_HORNET_SHAMAN_CHAPEL_EVENT.pages.COLLECT_BEADS.description": "你获得了 60 金币。",
-  "SILKSONG_MOD_EVENT_HORNET_SHAMAN_CHAPEL_EVENT.pages.PASS_BY_GUEST.description": "你转身离开了。"
+  "SILKSONG_MOD_EVENT_HORNET_SHAMAN_CHAPEL_EVENT.pages.PASS_BY_GUEST.description": "你转身离开了。",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.title": "阿特拉织巢·伊娃",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.description": "织巢深处的苍白茧舱泛着微光。舱内的伊娃隔着丝壁轻声唤你，愿以织者古法为你重塑纹章。",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.options.TAKE_VESTICREST.title": "接受蜕形纹章",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.options.TAKE_VESTICREST.description": "获得 [gold]蜕形纹章[/gold]。",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.options.DEEP_TUNE.title": "深层调谐",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.options.DEEP_TUNE.description": "失去 [red]{HpLoss}[/red] 点最大生命，解锁所有纹章剩余全部灰槽。",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.options.COLLECT_BEADS.title": "收集散落念珠",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.options.COLLECT_BEADS.description": "获得 60 金币。",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.options.LEAVE_QUIETLY.title": "静默离开",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.INITIAL.options.LEAVE_QUIETLY.description": "离开。",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.AFTER_VESTICREST.description": "茧舱内的微光随之熄灭。一枚崭新的蜕形纹章已与你的灵丝融为一体。",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.AFTER_TUNE.description": "刺骨的丝线穿透甲壳，又迅速归于沉寂。所有纹章上封锁的脉络尽数洞开。",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.COLLECT_BEADS.description": "你获得了 60 金币。",
+  "SILKSONG_MOD_EVENT_HORNET_EVA_ATLA_EVENT.pages.LEAVE_QUIETLY.description": "你转身离开了。"
 }

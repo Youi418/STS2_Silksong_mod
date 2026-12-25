@@ -1,0 +1,9 @@
+{
+  "SILKSONG_MOD_POTION_HORNET_ROSARY_STRING_POTION.title": "念珠串",
+  "SILKSONG_MOD_POTION_HORNET_ROSARY_STRING_POTION.description": "可在任意时刻使用。获得 [blue]{Gold}[/blue] 金币。",
+  "SILKSONG_MOD_POTION_HORNET_SHARD_BUNDLE_POTION.title": "碎片包",
+  "SILKSONG_MOD_POTION_HORNET_SHARD_BUNDLE_POTION.description": "从所有牌堆中选择 [blue]1[/blue] 张红色工具，将其弹药装满。",
+  "SILKSONG_MOD_POTION_HORNET_SHARD_BUNDLE_POTION.selectionScreenPrompt": "选择 1 张红色工具装满弹药。",
+  "SILKSONG_MOD_POTION_HORNET_MOSSBERRY_STEW_POTION.title": "苔莓浓汤",
+  "SILKSONG_MOD_POTION_HORNET_MOSSBERRY_STEW_POTION.description": "获得 [blue]{Silk}[/blue] 点灵丝，并回复 [green]{Heal}[/green] 点生命。"
+}

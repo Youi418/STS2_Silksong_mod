@@ -191,18 +191,33 @@ public static class HornetCrestRules
     }
 
     /// <summary>
-    /// 判断卡牌是否已【织入】当前激活纹章的指定颜色槽位（按 ModelId 同名共享）。
+    /// 判断指定 ModelId 是否已【织入】当前激活纹章的指定颜色槽位，或（蓝/黄槽）织入蜕形纹章通用槽。
     /// 牌库中同名牌与战斗内临时副本拥有相同 ModelId，自动继承同一【织入】效果。
     /// </summary>
-    public static bool IsCardWovenInColor(Player? player, CardModel? card, HornetSlotColor color)
+    public static bool IsModelWovenInColor(Player? player, HornetSlotColor color, string? cardIdEntry)
     {
-        if (player == null || card == null)
+        if (player == null || string.IsNullOrEmpty(cardIdEntry))
         {
             return false;
         }
 
         HornetCrestRelic? crest = GetActiveCrest(player);
-        return crest != null && crest.IsModelWoven(color, card.Id.Entry);
+        if (crest != null && crest.IsModelWoven(color, cardIdEntry))
+        {
+            return true;
+        }
+
+        return (color is HornetSlotColor.Blue or HornetSlotColor.Yellow)
+               && player.GetRelic<HornetVesticrestRelic>() is { IsMelted: false } vesticrest
+               && vesticrest.IsModelWoven(color, cardIdEntry);
+    }
+
+    /// <summary>
+    /// 判断卡牌是否已【织入】当前激活纹章或蜕形纹章通用槽的指定颜色槽位（按 ModelId 同名共享）。
+    /// </summary>
+    public static bool IsCardWovenInColor(Player? player, CardModel? card, HornetSlotColor color)
+    {
+        return player != null && card != null && IsModelWovenInColor(player, color, card.Id.Entry);
     }
 
     /// <summary>
@@ -353,6 +368,8 @@ public static class HornetCrestRules
         WeaverSpindle? spindle = player.GetRelic<WeaverSpindle>();
         spindle?.InvalidateActiveCrestCache();
         Type activeType = spindle != null ? spindle.ActiveCrestType : typeof(HornetHunterCrest);
+        bool unlockAllByEva = spindle?.AllCrestSlotsUnlockedByEva == true;
+        int autoUnlocked = 0;
         foreach (RelicModel relic in player.Relics)
         {
             if (relic is not HornetCrestRelic crest)
@@ -361,7 +378,20 @@ public static class HornetCrestRules
             }
 
             crest.Status = crest.GetType() == activeType ? RelicStatus.Normal : RelicStatus.Disabled;
+            if (unlockAllByEva)
+            {
+                autoUnlocked += crest.UnlockAllRemainingSlots();
+            }
+
             crest.PruneMissingDeckCards(player);
+            crest.RefreshSlotDynamicVars();
         }
+
+        if (spindle != null && autoUnlocked > 0)
+        {
+            spindle.TotalUnlockedGreySlots += autoUnlocked;
+        }
+
+        player.GetRelic<HornetVesticrestRelic>()?.PruneMissingDeckCards(player);
     }
 }

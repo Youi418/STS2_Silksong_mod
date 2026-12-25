@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Godot;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
@@ -30,6 +32,8 @@ public static class HornetCrestMenu
     private const string LocTable = "relics";
     private const string KeyPrefix = "SILKSONG_MOD_UI_HORNET_CREST_MENU.";
 
+    private static bool _isDispatching;
+
     public static void ShowCombatBlockedToast()
     {
         try
@@ -41,6 +45,20 @@ public static class HornetCrestMenu
         catch (Exception ex)
         {
             Log.Warn($"[SilksongMod] 显示大黄蜂纹章菜单战斗禁用提示失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    public static void ShowNoLockedSlotToast()
+    {
+        try
+        {
+            RitsuToastService.ShowWarning(
+                Loc("no_locked_slot_toast_body"),
+                Loc("no_locked_slot_toast_title"));
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] 显示暂无可解锁灰槽提示失败（已忽略）: {ex.Message}");
         }
     }
 
@@ -145,15 +163,23 @@ public static class HornetCrestMenu
                 : $"{Loc("switch_to_prefix")}{crestTitle}";
             AddButton(root, buttonText, () =>
             {
-                if (!isActive && spindle != null)
+                if (_isDispatching)
                 {
-                    spindle.TrySwitchActiveCrest(player, crest);
-                }
-                else
-                {
-                    HornetCrestRules.SyncPlayerCrestState(player);
+                    return;
                 }
 
+                if (!isActive && spindle != null)
+                {
+                    DispatchAndRefresh(
+                        root,
+                        dialog,
+                        player,
+                        HornetCrestSyncOp.SwitchCrest,
+                        crestId: crest.Id.Entry);
+                    return;
+                }
+
+                HornetCrestRules.SyncPlayerCrestState(player);
                 PopulateMenu(root, dialog, player);
             });
         }
@@ -195,8 +221,14 @@ public static class HornetCrestMenu
                     int slotIndex = slot;
                     AddButton(root, $"    {Loc("unequip")}（{cardTitle}）", () =>
                     {
-                        activeCrest.TryUnequipSlot(player, color, slotIndex);
-                        PopulateMenu(root, dialog, player);
+                        DispatchAndRefresh(
+                            root,
+                            dialog,
+                            player,
+                            HornetCrestSyncOp.UnequipCrestSlot,
+                            crestId: activeCrest.Id.Entry,
+                            slotColor: color,
+                            slotIndex: slotIndex);
                     });
                     continue;
                 }
@@ -220,17 +252,24 @@ public static class HornetCrestMenu
                         string countSuffix = count > 1 ? $" ×{count}" : string.Empty;
                         AddButton(root, $"    {Loc("equip_prefix")}{title}{countSuffix}", () =>
                         {
-                            CardModel? deckCard = FindDeckCard(player, targetCardId);
-                            if (deckCard != null)
-                            {
-                                activeCrest.TryEquipCard(player, targetColor, deckCard);
-                            }
-
-                            PopulateMenu(root, dialog, player);
+                            DispatchAndRefresh(
+                                root,
+                                dialog,
+                                player,
+                                HornetCrestSyncOp.EquipCrestSlot,
+                                crestId: activeCrest.Id.Entry,
+                                slotColor: targetColor,
+                                cardId: targetCardId);
                         });
                     }
                 }
             }
+        }
+
+        HornetVesticrestRelic? vesticrest = player.GetRelic<HornetVesticrestRelic>();
+        if (vesticrest is { IsMelted: false })
+        {
+            PopulateVesticrestSection(root, dialog, player, activeCrest, vesticrest);
         }
 
         AddCloseButton(root, dialog);
@@ -245,6 +284,347 @@ public static class HornetCrestMenu
     private static void AddCloseButton(VBoxContainer root, RitsuModalDialog dialog)
     {
         AddButton(root, Loc("close"), () => dialog.Close());
+    }
+
+    /// <summary>统一派发纹章同步动作，完成后若菜单节点仍有效则刷新 UI（带静态防重入锁）。</summary>
+    private static void DispatchAndRefresh(
+        VBoxContainer root,
+        RitsuModalDialog dialog,
+        Player player,
+        HornetCrestSyncOp op,
+        string crestId = "",
+        HornetSlotColor slotColor = HornetSlotColor.White,
+        string cardId = "",
+        int slotIndex = -1)
+    {
+        TaskHelper.RunSafely(DispatchAndRefreshAsync(root, dialog, player, op, crestId, slotColor, cardId, slotIndex));
+    }
+
+    private static async Task DispatchAndRefreshAsync(
+        VBoxContainer root,
+        RitsuModalDialog dialog,
+        Player player,
+        HornetCrestSyncOp op,
+        string crestId,
+        HornetSlotColor slotColor,
+        string cardId,
+        int slotIndex)
+    {
+        if (_isDispatching)
+        {
+            return;
+        }
+
+        _isDispatching = true;
+        try
+        {
+            await HornetCrestSyncAction.DispatchAsync(player, op, crestId, slotColor, cardId, slotIndex);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] 纹章同步动作执行失败（{op}）: {ex}");
+        }
+        finally
+        {
+            _isDispatching = false;
+            if (GodotObject.IsInstanceValid(root) && root.IsInsideTree())
+            {
+                PopulateMenu(root, dialog, player);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 右键【忆境纪念盒】打开的选槽解锁模态弹窗（非阻塞）：
+    /// - 点击任意解锁按钮：经 <see cref="HornetCrestSyncOp.UnlockGreySlot"/> 全端同步解锁并消耗 1 个，随后关闭；
+    /// - 点击关闭 / 按 Esc / 点击遮罩：直接关闭，不做任何兜底解锁、绝不消耗纪念盒。
+    /// </summary>
+    public static void OpenMemoryLocketUnlockMenu(Player? player)
+    {
+        if (player == null || !HornetCrestRules.IsHornetPlayer(player))
+        {
+            return;
+        }
+
+        if (CombatManager.Instance.IsInProgress)
+        {
+            ShowCombatBlockedToast();
+            return;
+        }
+
+        List<(HornetCrestRelic Crest, HornetSlotColor Color)> lockedOptions = BuildLockedSlotOptions(player);
+        if (lockedOptions.Count == 0)
+        {
+            ShowNoLockedSlotToast();
+            return;
+        }
+
+        Node? parent = (Node?)NRun.Instance?.GlobalUi ?? (Node?)NRun.Instance ?? (Node?)NGame.Instance;
+        Viewport? viewport = parent?.GetViewport();
+        if (parent == null
+            || viewport == null
+            || !GodotObject.IsInstanceValid(parent)
+            || !parent.IsInsideTree()
+            || RitsuModalHost.HasActiveModal(viewport))
+        {
+            return;
+        }
+
+        try
+        {
+            HornetCrestRules.SyncPlayerCrestState(player);
+            var modalOptions = new RitsuModalOptions
+            {
+                Title = Loc("unlock_dialog_title"),
+                MinimumContentSize = new Vector2(560f, 0f),
+                DismissOnEscape = true,
+                DismissOnBackdropClick = true,
+            };
+
+            RitsuModalHost.OpenCustom(parent, modalOptions, (VBoxContainer content, RitsuModalDialog dialog) =>
+            {
+                try
+                {
+                    ScrollContainer scroll = new()
+                    {
+                        CustomMinimumSize = new Vector2(540f, 260f),
+                        SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+                    };
+                    content.AddChild(scroll);
+
+                    VBoxContainer root = new()
+                    {
+                        SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                    };
+                    scroll.AddChild(root);
+
+                    AddText(root, Loc("unlock_dialog_hint"), dim: true);
+                    bool unlocking = false;
+                    foreach ((HornetCrestRelic crest, HornetSlotColor color) in lockedOptions)
+                    {
+                        HornetCrestRelic targetCrest = crest;
+                        HornetSlotColor targetColor = color;
+                        string buttonText = FormatUnlockButton(targetCrest, targetColor);
+                        AddButton(root, buttonText, () =>
+                        {
+                            if (unlocking)
+                            {
+                                return;
+                            }
+
+                            unlocking = true;
+                            TaskHelper.RunSafely(
+                                DispatchMemoryLocketUnlockAsync(player, targetCrest, targetColor, dialog));
+                        });
+                    }
+
+                    AddButton(root, Loc("close"), () => dialog.Close());
+
+                    List<Control> focusOrder = root.GetChildren().OfType<Button>().Cast<Control>().ToList();
+                    if (focusOrder.Count > 0)
+                    {
+                        dialog.WireFocusOrder(focusOrder);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn($"[SilksongMod] 构建忆境纪念盒选槽弹窗失败（已关闭且不消耗）: {ex}");
+                    try
+                    {
+                        dialog.Close();
+                    }
+                    catch (Exception)
+                    {
+                        // 忽略关闭异常。
+                    }
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] 打开忆境纪念盒选槽弹窗失败（不消耗纪念盒）: {ex}");
+        }
+    }
+
+    private static async Task DispatchMemoryLocketUnlockAsync(
+        Player player,
+        HornetCrestRelic crest,
+        HornetSlotColor color,
+        RitsuModalDialog dialog)
+    {
+        try
+        {
+            await HornetCrestSyncAction.DispatchAsync(
+                player,
+                HornetCrestSyncOp.UnlockGreySlot,
+                crest.Id.Entry,
+                color);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] 忆境纪念盒解锁同步失败（未消耗）: {ex}");
+        }
+        finally
+        {
+            try
+            {
+                dialog.Close();
+            }
+            catch (Exception)
+            {
+                // 忽略关闭异常。
+            }
+        }
+    }
+
+    private static List<(HornetCrestRelic Crest, HornetSlotColor Color)> BuildLockedSlotOptions(Player player)
+    {
+        List<(HornetCrestRelic Crest, HornetSlotColor Color)> options = [];
+        foreach (HornetCrestRelic crest in player.Relics.OfType<HornetCrestRelic>())
+        {
+            foreach (HornetSlotColor color in HornetCrestRules.SlotColors)
+            {
+                if (crest.GetLockedCount(color) > 0)
+                {
+                    options.Add((crest, color));
+                }
+            }
+        }
+
+        return options;
+    }
+
+    /// <summary>
+    /// 使用命名占位变量构造解锁按钮文本，避免 LocString/SmartFormat 对位置占位符 `{0}` 的错误解析。
+    /// </summary>
+    private static string FormatUnlockButton(HornetCrestRelic crest, HornetSlotColor color)
+    {
+        string crestTitle = crest.Title.GetFormattedText();
+        string colorName = ColorShortName(color);
+        int unlocked = crest.GetUnlockedCount(color);
+        int total = crest.GetTotalSlots(color);
+        try
+        {
+            LocString loc = new(LocTable, KeyPrefix + "unlock_button_format");
+            loc.Add("Crest", crestTitle);
+            loc.Add("Color", colorName);
+            loc.Add("Unlocked", unlocked);
+            loc.Add("Total", total);
+            string text = loc.GetFormattedText();
+            if (!string.IsNullOrEmpty(text))
+            {
+                return text;
+            }
+        }
+        catch (Exception)
+        {
+            // 回退到纯字符串拼接。
+        }
+
+        return $"{crestTitle} — {colorName} ({unlocked}/{total})";
+    }
+
+    /// <summary>蜕形纹章通用蓝/黄槽区块：显示已装备卡牌与卸下按钮，或列出可织入候选（去重并标注张数）。</summary>
+    private static void PopulateVesticrestSection(
+        VBoxContainer root,
+        RitsuModalDialog dialog,
+        Player player,
+        HornetCrestRelic? activeCrest,
+        HornetVesticrestRelic vesticrest)
+    {
+        AddHeader(root, Loc("section_vesticrest"));
+        AddText(root, Loc("vesticrest_hint"), dim: true);
+
+        foreach (HornetSlotColor color in new[] { HornetSlotColor.Blue, HornetSlotColor.Yellow })
+        {
+            string slotTitle = color == HornetSlotColor.Blue
+                ? Loc("universal_blue_title")
+                : Loc("universal_yellow_title");
+            AddLabel(root, slotTitle);
+
+            string? equippedId = vesticrest.GetEquippedCardId(color);
+            if (!string.IsNullOrEmpty(equippedId))
+            {
+                string equippedTitle = ResolveCardTitle(player, equippedId);
+                AddText(root, $"    {Loc("slot_equipped_prefix")}{equippedTitle}");
+                HornetSlotColor targetColor = color;
+                AddButton(root, $"    {Loc("unequip")}（{equippedTitle}）", () =>
+                {
+                    DispatchAndRefresh(
+                        root,
+                        dialog,
+                        player,
+                        HornetCrestSyncOp.UnequipUniversalSlot,
+                        slotColor: targetColor);
+                });
+                continue;
+            }
+
+            AddText(root, $"    {Loc("slot_empty")}", dim: true);
+            List<(string CardId, string Title, int Count)> candidates =
+                GetUniversalCandidates(player, activeCrest, vesticrest, color);
+            if (candidates.Count == 0)
+            {
+                AddText(root, $"    {Loc("no_equippable")}", dim: true);
+                continue;
+            }
+
+            foreach ((string cardId, string title, int count) in candidates)
+            {
+                string targetCardId = cardId;
+                HornetSlotColor targetColor = color;
+                string countSuffix = count > 1 ? $" ×{count}" : string.Empty;
+                AddButton(root, $"    {Loc("equip_prefix")}{title}{countSuffix}", () =>
+                {
+                    DispatchAndRefresh(
+                        root,
+                        dialog,
+                        player,
+                        HornetCrestSyncOp.EquipUniversalSlot,
+                        slotColor: targetColor,
+                        cardId: targetCardId);
+                });
+            }
+        }
+    }
+
+    /// <summary>按 ModelId 去重收集牌组中对应颜色、尚未织入当前纹章且尚未织入通用槽的候选卡。</summary>
+    private static List<(string CardId, string Title, int Count)> GetUniversalCandidates(
+        Player player,
+        HornetCrestRelic? activeCrest,
+        HornetVesticrestRelic vesticrest,
+        HornetSlotColor color)
+    {
+        List<(string CardId, string Title, int Count)> result = [];
+        Dictionary<string, int> indexById = new(StringComparer.Ordinal);
+        foreach (CardModel card in player.Deck.Cards)
+        {
+            if (card == null || !HornetCrestRules.IsCardColor(card, color))
+            {
+                continue;
+            }
+
+            string cardId = card.Id.Entry;
+            if ((activeCrest != null && activeCrest.IsCardEquipped(cardId))
+                || vesticrest.IsModelWoven(HornetSlotColor.Blue, cardId)
+                || vesticrest.IsModelWoven(HornetSlotColor.Yellow, cardId))
+            {
+                continue;
+            }
+
+            if (indexById.TryGetValue(cardId, out int existingIndex))
+            {
+                var entry = result[existingIndex];
+                result[existingIndex] = (entry.CardId, entry.Title, entry.Count + 1);
+            }
+            else
+            {
+                indexById[cardId] = result.Count;
+                result.Add((cardId, card.Title, 1));
+            }
+        }
+
+        return result;
     }
 
     /// <summary>按 ModelId 去重收集牌组中对应颜色且尚未织入的候选卡，并统计持有张数（确定性牌组顺序）。</summary>
@@ -283,19 +663,6 @@ public static class HornetCrestMenu
         return result;
     }
 
-    private static CardModel? FindDeckCard(Player player, string cardIdEntry)
-    {
-        foreach (CardModel card in player.Deck.Cards)
-        {
-            if (card != null && string.Equals(card.Id.Entry, cardIdEntry, StringComparison.Ordinal))
-            {
-                return card;
-            }
-        }
-
-        return null;
-    }
-
     private static string ResolveCardTitle(Player player, string cardIdEntry)
     {
         foreach (CardModel card in player.Deck.Cards)
@@ -317,6 +684,18 @@ public static class HornetCrestMenu
             HornetSlotColor.Red => Loc("color_red"),
             HornetSlotColor.Blue => Loc("color_blue"),
             HornetSlotColor.Yellow => Loc("color_yellow"),
+            _ => color.ToString(),
+        };
+    }
+
+    private static string ColorShortName(HornetSlotColor color)
+    {
+        return color switch
+        {
+            HornetSlotColor.White => Loc("color_short_white"),
+            HornetSlotColor.Red => Loc("color_short_red"),
+            HornetSlotColor.Blue => Loc("color_short_blue"),
+            HornetSlotColor.Yellow => Loc("color_short_yellow"),
             _ => color.ToString(),
         };
     }

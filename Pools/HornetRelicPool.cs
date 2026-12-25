@@ -1,15 +1,17 @@
+using System;
 using System.Collections.Generic;
-using System.Linq;
 using Godot;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.RelicPools;
 
 namespace SilksongMod.Pools;
 
 /// <summary>
-/// 新「大黄蜂（Hornet）」专属遗物池占位：暂未制作正式遗物，先复用原版铁甲战士遗物池内容与视觉资源；
-/// 独立于小黄蜂遗物池（LittleHornetRelicPool）。
+/// 新「大黄蜂（Hornet）」专属遗物池（独立于小黄蜂遗物池与铁甲战士原版遗物池）：
+/// 不再复用铁甲战士遗物池占位；原有遗物与本单新增专属遗物通过 RitsuLib
+/// <c>CreateContentPack.Relic&lt;HornetRelicPool, ...&gt;()</c> 注册（由 <c>ModHelper.ConcatModelsFromMods</c> 并入池中）。
+/// 池内 <see cref="MegaCrit.Sts2.Core.Entities.Relics.RelicRarity.Event"/> / <c>Starter</c> 稀有度遗物
+/// 不参与常规/商店/Boss 随机抽取，仅 <c>Common</c>/<c>Uncommon</c>/<c>Rare</c>/<c>Shop</c>/<c>Boss</c> 进入对应随机池。
 /// </summary>
 public sealed class HornetRelicPool : RelicPoolModel
 {
@@ -19,6 +21,6 @@ public sealed class HornetRelicPool : RelicPoolModel
 
     protected override IEnumerable<RelicModel> GenerateAllRelics()
     {
-        return ModelDb.RelicPool<IroncladRelicPool>().AllRelics.ToList();
+        return Array.Empty<RelicModel>();
     }
 }

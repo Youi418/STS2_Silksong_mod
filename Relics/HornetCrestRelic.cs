@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Relics;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using SilksongMod.Mechanics;
@@ -22,6 +24,23 @@ public abstract class HornetCrestRelic : ModRelicTemplate, IHornetProtectedRelic
 {
     private const char EntrySeparator = ';';
     private const char KeySeparator = '=';
+
+    public const string WhiteUnlockedVar = "WhiteUnlocked";
+    public const string RedUnlockedVar = "RedUnlocked";
+    public const string BlueUnlockedVar = "BlueUnlocked";
+    public const string YellowUnlockedVar = "YellowUnlocked";
+
+    /// <summary>
+    /// 四色已解锁槽位动态变量：供遗物悬停描述实时显示当前已解锁数量；
+    /// 初值取各颜色默认解锁数，运行时由 <see cref="RefreshSlotDynamicVars"/> 同步实际存档/解锁状态。
+    /// </summary>
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new IntVar(WhiteUnlockedVar, DefaultUnlockedWhite),
+        new IntVar(RedUnlockedVar, DefaultUnlockedRed),
+        new IntVar(BlueUnlockedVar, DefaultUnlockedBlue),
+        new IntVar(YellowUnlockedVar, DefaultUnlockedYellow),
+    ];
 
     // ===== 槽位配置（子类重写）=====
 
@@ -89,6 +108,77 @@ public abstract class HornetCrestRelic : ModRelicTemplate, IHornetProtectedRelic
     public int GetUnlockedCount(HornetSlotColor color)
     {
         return ReadUnlockedCounts()[(int)color];
+    }
+
+    /// <summary>指定颜色仍锁定的灰槽数量。</summary>
+    public int GetLockedCount(HornetSlotColor color) =>
+        Math.Max(0, GetTotalSlots(color) - GetUnlockedCount(color));
+
+    /// <summary>四色仍锁定的灰槽总数。</summary>
+    public int GetTotalLockedSlotCount() =>
+        HornetCrestRules.SlotColors.Sum(GetLockedCount);
+
+    /// <summary>是否仍有任意锁定灰槽。</summary>
+    public bool HasLockedSlots() => GetTotalLockedSlotCount() > 0;
+
+    /// <summary>相对默认解锁数，本纹章累计额外解锁的灰槽数量（用于统计忆境纪念盒/伊娃等解锁数）。</summary>
+    public int GetExtraUnlockedSlotCount() =>
+        HornetCrestRules.SlotColors.Sum(color => Math.Max(0, GetUnlockedCount(color) - GetDefaultUnlockedCount(color)));
+
+    /// <summary>
+    /// 解锁本纹章四色剩余全部灰槽（总解锁数不超过 <see cref="HornetCrestRules.MaxSlotsPerCrest"/>），
+    /// 返回本次实际新解锁的灰槽数。
+    /// </summary>
+    public int UnlockAllRemainingSlots()
+    {
+        int[] counts = ReadUnlockedCounts();
+        int remainingBudget = Math.Max(0, HornetCrestRules.MaxSlotsPerCrest - counts.Sum());
+        int newlyUnlocked = 0;
+        foreach (HornetSlotColor color in HornetCrestRules.SlotColors)
+        {
+            int colorIndex = (int)color;
+            int locked = Math.Max(0, GetTotalSlots(color) - counts[colorIndex]);
+            int unlockNow = Math.Min(locked, remainingBudget);
+            if (unlockNow <= 0)
+            {
+                continue;
+            }
+
+            counts[colorIndex] += unlockNow;
+            newlyUnlocked += unlockNow;
+            remainingBudget -= unlockNow;
+        }
+
+        if (newlyUnlocked > 0)
+        {
+            WriteUnlockedCounts(counts);
+        }
+
+        return newlyUnlocked;
+    }
+
+    /// <summary>
+    /// 将四色动态变量同步为当前已解锁数量（仅可变实例；Canonical 原型禁止修改）。
+    /// 在解锁、写入槽位、获得纹章与状态同步后调用，确保鼠标悬停描述实时反映最新槽位。
+    /// </summary>
+    public void RefreshSlotDynamicVars()
+    {
+        if (!base.IsMutable)
+        {
+            return;
+        }
+
+        DynamicVarSet vars = DynamicVars;
+        vars[WhiteUnlockedVar].BaseValue = GetUnlockedCount(HornetSlotColor.White);
+        vars[RedUnlockedVar].BaseValue = GetUnlockedCount(HornetSlotColor.Red);
+        vars[BlueUnlockedVar].BaseValue = GetUnlockedCount(HornetSlotColor.Blue);
+        vars[YellowUnlockedVar].BaseValue = GetUnlockedCount(HornetSlotColor.Yellow);
+    }
+
+    public override Task AfterObtained()
+    {
+        RefreshSlotDynamicVars();
+        return Task.CompletedTask;
     }
 
     /// <summary>读取指定槽位已织入卡牌的 ModelId；空槽或锁定槽返回 null。</summary>
@@ -387,6 +477,7 @@ public abstract class HornetCrestRelic : ModRelicTemplate, IHornetProtectedRelic
         }
 
         CrestUnlockedSlots = string.Join(',', clamped);
+        RefreshSlotDynamicVars();
     }
 
     private Dictionary<(HornetSlotColor Color, int Index), string> ReadEquippedSlots(int[] unlockedCounts)

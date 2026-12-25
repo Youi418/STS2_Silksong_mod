@@ -135,9 +135,14 @@
 - **Phase 5B · 黄色工具池 11/11 全部收官 + 负重环带热修与 11 卡面沉稳金黄精修（已完成并提交里程碑）**：
   - Phase 5A/5B 卡面精修：全部 11 张黄色工具卡面统一重绘为沉稳金黄径向渐变 + 明显暗角（`#B89C24 → #7D6612(52%) → #2E2405`，无外晕），修正【登极握爪】（`T_longneedle_old1.png`）与【蛛丝弦】（`T_attunement_charm.png`）源图；
   - 剩余 5 张能力型黄工具：`棘刺手环`（增伤 25(50)% + 受敌方攻击伤害 ×2 不叠乘且保留单段 20 伤上限）、`负重环带`（`BeforeSideTurnEnd` 记留牌、`AfterPlayerTurnStart` 给予 3(4)×留牌数格挡与 1×留牌数灵丝 + Harmony 精准拦截敌方塞牌 `AddGeneratedCardsToCombat` 与敌方回合强制弃牌 `CardCmd.DiscardAndDraw`，并修复全部拦截返回失败占位防止 `AddGeneratedCardToCombat` 索引越界）、`壳囊`（红工具 `MaxAmmo` 动态 +1 并全牌堆 `ReloadAmmo(1)`）、`碎壳挂坠`（`AfterDeath` + `AfterBlockBroken` 存活破盾回能，击杀同击防重复）、`窃贼印记`（`AfterCombatEnd` 追加 50 金币 `GoldReward` + 掉血 `PlayerCmd.LoseGold` 8(5) 金）；5 张卡面 + 5 张 Power 图标已导入打包。
+- **Phase 6 · 专属遗物池（11 件）、专属药水池（3 瓶）、事件 E3（阿特拉织巢·伊娃）与联机同步全套大修（全部实机验收通过并提交里程碑！）**：
+  - **专属药水池（3 瓶）**：彻底清空铁甲战士占位池，落地 `念珠串`（`PotionUsage.AnyTime` 任意时刻得 80 金）、`碎片包`（全牌堆选红工具满弹）、`苔莓浓汤`（+6 丝 +10 血）；
+  - **专属遗物池（11 件）**：彻底清空铁甲战士占位池，落地 `飘泊者披风`、`生质液腺`（`RelicRarity.Ancient` 同层）、`熔岩钟`（免战斗外伤害 + Harmony Prefix 拦 `CreatureCmd.LoseMaxHp` 免扣最大生命）、`磁石胸针`、`寻宝仪`、`面具碎片` / `丝轴碎片` / `丝之心`（单格叠加吸收 + `NRelicInventory.AnimateRelic` 重定向防按钮锁死）、`忆境纪念盒`（商店右下常驻 100 金不限次购买 + Boss 固定掉 1 个 + 可储存单格叠加 + 非战斗右键选槽解锁取消零浪费）、`蜕形纹章`（永久 1 通用蓝槽 + 1 通用黄槽，切纹章不卸下，全链路织入与菜单 UI 接入）；
+  - **事件 E3 · 阿特拉织巢·伊娃**：全层触发（累计解锁任意纹章灰槽 ≥ 3 个后保底定向），二选一（接受蜕形纹章 / 献出 15% 最大生命解锁所有纹章剩余全部灰槽，受熔岩钟保护），2 张 `1920×1080` 专属背景图导入、原件归档仓外；
+  - **联机与 UI 大修**：新增 `NetHornetCrestSyncAction` / `HornetCrestSyncAction` 经 `ActionQueueSynchronizer` 全端同步切纹章 / 主纹章织入 / 蜕形通用槽 / 忆境纪念盒解锁灰槽；双大黄蜂战斗起止改为 `ClearForPlayer` 按玩家隔离；修复 `NSecondaryResourceCardCostUi` 回池/检视残留「6 丝」与耗丝牌偶发不显示丝费的双面 Bug；8 大纹章遗物悬停动态实时显示已解锁槽数。
 - **后续路线概览**（对照 `docs/design/hornet.md`）：
-  - **Phase 6**：专属遗物池（11 件）、专属药水池（4 瓶）与事件 E3（阿特拉织巢·伊娃与蜕形纹章）；
-  - **Phase 2C（可随时穿插）**：8 大纹章专属 `[纹章]攻击` 本体挥砍动画替换（替换临时 9 帧突刺）。
+  - **Phase 2C（当前下一单）**：8 大纹章专属 `[纹章]攻击` 本体挥砍动画 + 专属刀光 VFX + 专属音效替换（替换临时 9 帧突刺）；
+  - **上线前收尾**：移除测试遗物 `HornetDebugFullSilkRelic`、决定小黄蜂去留、最终全流程终验与打包发布。
 
 ---
 

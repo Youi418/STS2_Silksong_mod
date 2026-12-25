@@ -1,15 +1,15 @@
+using System;
 using System.Collections.Generic;
-using System.Linq;
 using Godot;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.PotionPools;
 
 namespace SilksongMod.Pools;
 
 /// <summary>
-/// 新「大黄蜂（Hornet）」专属药水池占位：暂未制作正式药水，先复用原版铁甲战士药水池内容与视觉资源；
-/// 独立于小黄蜂药水池（LittleHornetPotionPool）。
+/// 新「大黄蜂（Hornet）」专属药水池（独立于小黄蜂药水池与铁甲战士原版药水池）：
+/// 不再复用铁甲战士药水池占位；4 瓶正式专属药水通过 RitsuLib
+/// <c>CreateContentPack.Potion&lt;HornetPotionPool, ...&gt;()</c> 注册（由 <c>ModHelper.ConcatModelsFromMods</c> 并入池中）。
 /// </summary>
 public sealed class HornetPotionPool : PotionPoolModel
 {
@@ -19,6 +19,6 @@ public sealed class HornetPotionPool : PotionPoolModel
 
     protected override IEnumerable<PotionModel> GenerateAllPotions()
     {
-        return ModelDb.PotionPool<IroncladPotionPool>().AllPotions.ToList();
+        return Array.Empty<PotionModel>();
     }
 }

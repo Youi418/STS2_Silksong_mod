@@ -17,6 +17,7 @@ using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Mechanics;
 using SilksongMod.Powers;
+using SilksongMod.Relics;
 using STS2RitsuLib.Patching.Models;
 
 namespace SilksongMod.Patches;
@@ -792,6 +793,116 @@ public sealed class HornetWeightedBeltBlockEnemyDiscardPatch : IPatchMethod
         }
 
         __1 = allowed;
+        return true;
+    }
+}
+
+/// <summary>
+/// 【熔岩钟 · 免疫扣除最大生命值】：
+/// 反编译核实 <c>CreatureCmd.LoseMaxHp(PlayerChoiceContext, Creature, decimal, CardModel?)</c> 不经过任何 Hook，
+/// 因此在 Harmony Prefix 层精准拦截：当 <c>amount &gt; 0</c> 且目标玩家持有未融化的
+/// <see cref="HornetMagmaBellRelic"/>（<c>IsMelted == false</c>）时，调用 <c>magmaBell.Flash()</c>
+/// 并直接以 <c>Task.CompletedTask</c> 返回（跳过最大生命值扣除及其连带的超上限伤害）。
+/// 不满足条件时完全放行原方法。
+/// </summary>
+public sealed class HornetMagmaBellPreventLoseMaxHpPatch : IPatchMethod
+{
+    public static string PatchId => "hornet_magma_bell_prevent_lose_max_hp";
+
+    public static bool IsCritical => false;
+
+    public static string Description =>
+        "Block CreatureCmd.LoseMaxHp for players holding an un-melted HornetMagmaBellRelic";
+
+    public static ModPatchTarget[] GetTargets()
+    {
+        return
+        [
+            new ModPatchTarget(
+                typeof(CreatureCmd),
+                nameof(CreatureCmd.LoseMaxHp),
+                [typeof(PlayerChoiceContext), typeof(Creature), typeof(decimal), typeof(CardModel)])
+        ];
+    }
+
+    public static bool Prefix(
+        PlayerChoiceContext __0,
+        Creature? __1,
+        decimal __2,
+        CardModel? __3,
+        ref Task __result)
+    {
+        if (__2 <= 0m || __1?.Player?.GetRelic<HornetMagmaBellRelic>() is not { IsMelted: false } magmaBell)
+        {
+            return true;
+        }
+
+        magmaBell.Flash();
+        __result = Task.CompletedTask;
+        return false;
+    }
+}
+
+/// <summary>
+/// 【战后收集遗物 · 领奖飞入动画重定向】：
+/// <see cref="RelicCmd.Obtain"/> 触发 <c>AfterObtained()</c> 将同名收集遗物吸收并移除后，
+/// <c>NRewardButton.GetReward()</c> 仍以已移除的 <c>relicReward.ClaimedRelic</c> 调用
+/// <c>NRelicInventory.AnimateRelic</c>；原方法在 <c>_relicNodes.First(...)</c> 抛出
+/// <c>InvalidOperationException</c> 被吞掉，导致后续 <c>EmitSignal(RewardClaimed)</c> 不执行、按钮永久卡死。
+/// 本 Prefix 在遗物已移除时将动画重定向到玩家身上同类型且存活的实例；找不到则安全跳过动画。
+/// </summary>
+public sealed class HornetRelicInventoryAnimateRedirectPatch : IPatchMethod
+{
+    public static string PatchId => "hornet_relic_inventory_animate_redirect";
+
+    public static bool IsCritical => false;
+
+    public static string Description =>
+        "Redirect NRelicInventory.AnimateRelic from an absorbed/removed relic to the existing same-type relic";
+
+    public static ModPatchTarget[] GetTargets()
+    {
+        return
+        [
+            new ModPatchTarget(
+                typeof(NRelicInventory),
+                nameof(NRelicInventory.AnimateRelic),
+                [typeof(RelicModel), typeof(Godot.Vector2?), typeof(Godot.Vector2?)])
+        ];
+    }
+
+    public static bool Prefix(ref RelicModel relic)
+    {
+        if (relic == null)
+        {
+            return false;
+        }
+
+        if (relic.HasBeenRemovedFromState)
+        {
+            RelicModel? existing = null;
+            Player? owner = relic.IsMutable ? relic.Owner : null;
+            if (owner != null)
+            {
+                foreach (RelicModel candidate in owner.Relics)
+                {
+                    if (!candidate.HasBeenRemovedFromState && candidate.GetType() == relic.GetType())
+                    {
+                        existing = candidate;
+                        break;
+                    }
+                }
+            }
+
+            if (existing != null)
+            {
+                relic = existing;
+                return true;
+            }
+
+            return false;
+        }
+
         return true;
     }
 }

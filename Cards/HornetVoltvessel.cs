@@ -110,9 +110,10 @@ public sealed class HornetVoltvessel : HornetRedToolCard
 
         // 【伏特丝】预留联动：蓝槽织入且灵丝 >= 1 时自动消耗 1 点灵丝，伤害提升为 30。
         bool boosted = false;
-        var activeCrest = HornetCrestRules.GetActiveCrest(owner);
-        bool filamentWoven = activeCrest != null
-            && activeCrest.IsModelWoven(HornetSlotColor.Blue, VoltFilamentModelId);
+        bool filamentWoven = HornetCrestRules.IsModelWovenInColor(
+            owner,
+            HornetSlotColor.Blue,
+            VoltFilamentModelId);
         if (filamentWoven && SilkResource.GetSilk(owner) >= SilkCostForBoost)
         {
             boosted = await SilkResource.SpendSilk(owner, SilkCostForBoost, this);

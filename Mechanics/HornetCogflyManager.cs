@@ -27,7 +27,7 @@ namespace SilksongMod.Mechanics;
 ///   charge 蓄力 0.15s → dash 高速冲撞 + tool_cogfly_dash.ogg → burst 爆裂火花并造成 5(8) 点
 ///   <see cref="ValueProp.Unpowered"/> 伤害 → 飞回切回 fly 盘旋；
 /// - 每次命中后触发静态事件 <see cref="OnCogflyDamagedEnemy"/>，供 Phase 4【花芯囊】零耦合挂接施加花毒；
-/// - 战后由 <see cref="ClearAll"/> / <see cref="ReleaseCachedAssets"/> 销毁全部实体并释放帧缓存。
+/// - 战后由 <see cref="ClearForPlayer"/> 按玩家销毁实体，全部玩家清空后由 <see cref="ReleaseCachedAssets"/> 释放帧缓存。
 /// </summary>
 public static class HornetCogflyManager
 {
@@ -328,10 +328,17 @@ public static class HornetCogflyManager
         Active.Clear();
     }
 
-    /// <summary>战后 / 退出时彻底销毁实体并释放盘旋帧缓存（配合 CacheMode.Reuse 防 RID 泄漏）。</summary>
+    /// <summary>
+    /// 战后 / 退出时释放盘旋帧缓存（配合 CacheMode.Reuse 防 RID 泄漏）；
+    /// 仅在没有任何玩家仍持有驻场齿轮蜂（<c>Active.Count == 0</c>）时释放，绝不误清其他玩家的活动列表。
+    /// </summary>
     public static void ReleaseCachedAssets()
     {
-        ClearAll();
+        if (Active.Count > 0)
+        {
+            return;
+        }
+
         _sharedFrames = null;
         CachedTextures.Clear();
     }

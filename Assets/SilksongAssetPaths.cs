@@ -117,6 +117,12 @@ public static class SilksongAssetPaths
     /// <summary>萨满教堂取走萨满纹章后结果页插图：res://silksong_mod/images/events/hornet_shaman_chapel_taken.png</summary>
     public static string HornetShamanChapelTakenEventImage => EventImage("hornet_shaman_chapel_taken.png");
 
+    /// <summary>事件 E3 · 阿特拉织巢·伊娃初始插图：res://silksong_mod/images/events/hornet_eva_atla.png</summary>
+    public static string HornetEvaAtlaEventImage => EventImage("hornet_eva_atla.png");
+
+    /// <summary>事件 E3 · 阿特拉织巢·伊娃结果页插图：res://silksong_mod/images/events/hornet_eva_atla_after.png</summary>
+    public static string HornetEvaAtlaAfterEventImage => EventImage("hornet_eva_atla_after.png");
+
     /// <summary>联机宝箱猜拳手势（gesture: point / rock / paper / scissors）。</summary>
     public static string MultiplayerHand(string gesture, string characterId = CharacterId) =>
         $"{ModImageRoot}/ui/hands/multiplayer_hand_{characterId}_{gesture}.png";
@@ -277,6 +283,19 @@ public static class SilksongAssetPaths
     /// <summary>遗物轮廓图（推荐 256×256，与主图同尺寸）：res://silksong_mod/images/relics/&lt;小写遗物ID&gt;_outline.png</summary>
     public static string RelicOutlineTexture(string relicIdLower) =>
         $"{ModImageRoot}/relics/{relicIdLower}_outline.png";
+
+    // ---- 药水图片（镜像原版 images/potions/ 目录）----
+
+    /// <summary>药水主图（推荐 256×256 透明底）：res://silksong_mod/images/potions/{药水资源名}.png</summary>
+    public static string PotionTexture(string potionAssetStem) =>
+        $"{ModImageRoot}/potions/{potionAssetStem}.png";
+
+    /// <summary>药水轮廓图（256×256 纯白剪影）：res://silksong_mod/images/potions/{药水资源名}_outline.png</summary>
+    public static string PotionOutlineTexture(string potionAssetStem) =>
+        $"{ModImageRoot}/potions/{potionAssetStem}_outline.png";
+
+    /// <summary>药水缺图时的原版占位图（missing_potion.png）。</summary>
+    public const string VanillaPotionIconPlaceholder = "res://images/potions/missing_potion.png";
 
     /// <summary>原版燃烧之血图集图标（遗物主图占位兜底）。</summary>
     public const string VanillaRelicIconPlaceholder =

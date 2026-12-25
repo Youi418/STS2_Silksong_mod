@@ -14,7 +14,7 @@ namespace SilksongMod.Mechanics;
 /// - 所有生质护甲获取均经 <see cref="GainArmorAsync"/> 施加 <see cref="HornetPlasmiumArmorPower"/>；
 /// - 在静态战斗追踪中按玩家累计「本场战斗累计获得的生质护甲总量」，一旦 ≥ <see cref="OverloadThreshold"/>（15），
 ///   立即为持有者赋予 <see cref="HornetPlasmiumOverloadPower"/>（已有则不再重复赋予）；
-/// - 追踪在 WeaverSpindle.BeforeCombatStart / AfterCombatEnd 统一清零。
+/// - 追踪在 WeaverSpindle.BeforeCombatStart / AfterCombatEnd 通过 <see cref="ClearForPlayer"/> 按玩家隔离清理。
 /// </summary>
 public static class HornetPlasmiumRules
 {
@@ -30,6 +30,15 @@ public static class HornetPlasmiumRules
 
     /// <summary>清理指定玩家的本场战斗累计追踪。</summary>
     public static void ResetCombat(Player? player)
+    {
+        if (player != null)
+        {
+            GainedThisCombat.Remove(player);
+        }
+    }
+
+    /// <summary>清理指定玩家的本场战斗累计追踪（双大黄蜂联机时绝不清除其他玩家数据）。</summary>
+    public static void ClearForPlayer(Player? player)
     {
         if (player != null)
         {
