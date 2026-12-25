@@ -226,46 +226,6 @@ public static class SilksongAssetPaths
 
     // ---- 状态栏能力图标（缺图时回退原版能力图标占位）----
 
-    /// <summary>空中状态 Power 图标（可选，256×256 PNG）：res://silksong_mod/images/ui/combat/powers/airborne_power.png</summary>
-    public static string AirbornePowerIcon() =>
-        $"{ModImageRoot}/ui/combat/powers/airborne_power.png";
-
-    /// <summary>空中状态 Power 缺图时的原版占位图标（soar_power，256×256）。</summary>
-    public const string VanillaAirbornePowerIconPlaceholder =
-        "res://images/powers/soar_power.png";
-
-    /// <summary>蓄力状态 Power 图标（可选，256×256 PNG）：res://silksong_mod/images/ui/combat/powers/charging_power.png</summary>
-    public static string ChargingPowerIcon() =>
-        $"{ModImageRoot}/ui/combat/powers/charging_power.png";
-
-    /// <summary>蓄力状态 Power 缺图时的原版占位图标（burst_power，256×256）。</summary>
-    public const string VanillaChargingPowerIconPlaceholder =
-        "res://images/powers/burst_power.png";
-
-    /// <summary>大黄蜂身位 Power 图标（可选，256×256 PNG）：res://silksong_mod/images/ui/combat/powers/hornet_position_power.png</summary>
-    public static string HornetPositionPowerIcon() =>
-        $"{ModImageRoot}/ui/combat/powers/hornet_position_power.png";
-
-    /// <summary>大黄蜂身位 Power 缺图时的原版占位图标（guarded_power，256×256；与空中/朝向图标区分）。</summary>
-    public const string VanillaHornetPositionPowerIconPlaceholder =
-        "res://images/powers/guarded_power.png";
-
-    /// <summary>朝左朝向 Power 图标（可选，256×256 PNG）：res://silksong_mod/images/ui/combat/powers/facing_left_power.png</summary>
-    public static string FacingLeftPowerIcon() =>
-        $"{ModImageRoot}/ui/combat/powers/facing_left_power.png";
-
-    /// <summary>朝左朝向 Power 缺图时的原版占位图标（back_attack_right_power 箭头向左，256×256）。</summary>
-    public const string VanillaFacingLeftPowerIconPlaceholder =
-        "res://images/powers/back_attack_right_power.png";
-
-    /// <summary>朝右朝向 Power 图标（可选，256×256 PNG）：res://silksong_mod/images/ui/combat/powers/facing_right_power.png</summary>
-    public static string FacingRightPowerIcon() =>
-        $"{ModImageRoot}/ui/combat/powers/facing_right_power.png";
-
-    /// <summary>朝右朝向 Power 缺图时的原版占位图标（back_attack_left_power 箭头向右，256×256）。</summary>
-    public const string VanillaFacingRightPowerIconPlaceholder =
-        "res://images/powers/back_attack_left_power.png";
-
     /// <summary>猎手专注 Power 图标（可选，256×256 PNG）：res://silksong_mod/images/ui/combat/powers/hunter_focus_power.png</summary>
     public static string HunterFocusPowerIcon() =>
         $"{ModImageRoot}/ui/combat/powers/hunter_focus_power.png";

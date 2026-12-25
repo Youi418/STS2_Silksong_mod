@@ -13,7 +13,7 @@ using STS2RitsuLib.Scaffolding.Content;
 namespace SilksongMod.Relics;
 
 /// <summary>
-/// 大黄蜂（Hornet）纹章本体遗物基类（严格独立于小黄蜂 <c>LittleHornetCrestRelic</c>）：
+/// 大黄蜂（Hornet）纹章本体遗物基类：
 /// - 不可被事件、交易或机制丢弃/替换/融化（<see cref="IHornetProtectedRelic"/>）；
 /// - 统一承载白/红/蓝/黄四色【织入】插槽数据模型（按 ModelId 持久化，槽位总上限 7）；
 /// - 切换纹章时不主动清空旧纹章的槽位记录（分纹章独立记忆），切回时自动恢复，

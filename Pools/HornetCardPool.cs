@@ -12,7 +12,7 @@ namespace SilksongMod.Pools;
 
 /// <summary>
 /// 新「大黄蜂（Hornet）」专属卡池：包含白板起步牌、产/耗丝占位牌与防崩奖励占位牌，
-/// 与小黄蜂（LittleHornetCardPool）及原版角色卡池严格隔离；共享同一套卡框/丝线/能量图标资源。
+/// 与其他角色卡池严格隔离；共享同一套卡框/丝线/能量图标资源。
 /// </summary>
 public sealed class HornetCardPool : CardPoolModel, IModTextEnergyIconPool, IModCardPoolFrameMaterial
 {

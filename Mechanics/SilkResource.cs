@@ -10,7 +10,6 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using SilksongMod.Assets;
 using SilksongMod.Characters;
-using SilksongMod.Pools;
 using SilksongMod.Powers;
 using SilksongMod.Relics;
 using STS2RitsuLib;
@@ -45,9 +44,6 @@ public static class SilkResource
 
     /// <summary>原版手牌上限（CardPile.MaxCardsInHand）。</summary>
     public const int VanillaMaxHandSize = 10;
-
-    /// <summary>大黄蜂手牌上限（突破原版 10 张限制）。</summary>
-    public const int LittleHornetMaxHandSize = 14;
 
     /// <summary>卡面耗丝角标槽位：与储君星辉费用图标（StarIcon）相同的卡片左上角槽位。</summary>
     private static readonly Rect2 CardCostSlot = new(-186f, -189f, 58f, 58f);
@@ -99,8 +95,7 @@ public static class SilkResource
             ClampToMaxAmount = true,
         });
 
-        // 即使当前灵丝为 0，也始终在共享该资源的两名角色的战斗界面显示灵丝计数器
-        registry.AlwaysShowInCombatUiForCharacter<LittleHornet>(LocalId);
+        // 即使当前灵丝为 0，也始终在大黄蜂的战斗界面显示灵丝计数器
         registry.AlwaysShowInCombatUiForCharacter<Hornet>(LocalId);
 
         RegisterCardCostUi(registry);
@@ -335,106 +330,5 @@ public static class SilkResource
         }
 
         return new HoverTip(title, rules, icon);
-    }
-
-    /// <summary>
-    /// 卡池锁定判定：大黄蜂只能获得 LittleHornetCardPool 内的卡牌，仅诅咒牌（Curse）与状态牌（Status）例外。
-    /// </summary>
-    public static bool IsCardAllowedForLittleHornet(CardModel? card)
-    {
-        if (card == null)
-        {
-            return false;
-        }
-
-        if (card.Type is CardType.Curse or CardType.Status)
-        {
-            return true;
-        }
-
-        return card.Pool is LittleHornetCardPool;
-    }
-
-    /// <summary>
-    /// 牌组唯一性判定：除诅咒牌、状态牌外，大黄蜂牌组中不允许出现第二张同名牌。
-    /// 仅检查玩家当前牌组（Deck）中的同名卡牌。
-    /// </summary>
-    public static bool IsCardDuplicateInDeck(Player? player, CardModel? card)
-    {
-        if (player == null || card == null)
-        {
-            return false;
-        }
-
-        if (card.Type is CardType.Curse or CardType.Status)
-        {
-            return false;
-        }
-
-        CardPile deck = player.Deck;
-        foreach (CardModel existing in deck.Cards)
-        {
-            if (existing != null && !ReferenceEquals(existing, card) && existing.Id == card.Id)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// 牌组唯一性判定（战斗内副本）：除诅咒牌、状态牌外，战斗牌堆中已存在同名卡牌时视为重复副本。
-    /// 用于拦截战斗内克隆/复制/药水生成等同名副本的入堆。
-    /// </summary>
-    public static bool IsCardDuplicateInCombat(Player? player, CardModel? card)
-    {
-        if (player == null || card == null)
-        {
-            return false;
-        }
-
-        if (card.Type is CardType.Curse or CardType.Status)
-        {
-            return false;
-        }
-
-        PlayerCombatState? pcs = player.PlayerCombatState;
-        if (pcs == null)
-        {
-            return false;
-        }
-
-        foreach (CardModel existing in pcs.AllCards)
-        {
-            if (existing != null
-                && !existing.HasBeenRemovedFromState
-                && !ReferenceEquals(existing, card)
-                && existing.Id == card.Id)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// 生成池统一过滤：大黄蜂的奖励、商店、事件发牌、药水生成、随机变形候选都必须满足
-    /// 「属于 HornetCardPool（或诅咒/状态） + 非 Token 衍生牌 + 牌组中尚无同名牌」。
-    /// </summary>
-    public static bool IsCardGeneratableForLittleHornet(Player? player, CardModel? card)
-    {
-        if (card == null || !IsCardAllowedForLittleHornet(card))
-        {
-            return false;
-        }
-
-        if (card.Rarity == CardRarity.Token)
-        {
-            return false;
-        }
-
-        return player == null || !IsCardDuplicateInDeck(player, card);
     }
 }

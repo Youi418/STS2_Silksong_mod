@@ -57,7 +57,7 @@ internal static class HornetCardVisuals
             return false;
         }
 
-        if (card.Pool is LittleHornetCardPool or HornetCardPool)
+        if (card.Pool is HornetCardPool)
         {
             return true;
         }
