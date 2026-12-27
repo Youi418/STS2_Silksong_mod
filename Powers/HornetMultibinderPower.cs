@@ -1,22 +1,17 @@
-using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
-using MegaCrit.Sts2.Core.Models;
 using SilksongMod.Assets;
-using SilksongMod.Cards;
-using SilksongMod.Mechanics;
 using STS2RitsuLib.Scaffolding.Content;
 
 namespace SilksongMod.Powers;
 
 /// <summary>
 /// 大黄蜂蓝色工具【多重缚丝器】状态（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Single"/>）：
-/// - 通过 <see cref="ModifyCardPlayCount"/> 为持有者打出的任意【缚丝】（<see cref="HornetCrestBindCard"/>）
-///   追加 1 次完整执行（<c>playCount + 1</c>）；
-/// - 反编译核实 <c>CardModel.OnPlayWrapper</c> 的重放循环会完整执行每轮 <c>OnPlay</c> 与
-///   <c>Hook.AfterCardPlayed</c>，而 <c>SpendResources</c>（含 RitsuLib 扣丝）仅在进入循环前调用一次，
-///   因此重放不二次扣丝，且第 2 次触发照常执行格挡 / 回血配额判定、纹章特效与
-///   <see cref="HornetBindRules.NotifyBindExecutedAsync"/> 的全部缚丝联动（护佑钟 / 锯齿环 / 注丝套针 / 爪镜等）。
+/// - 仅作为“本次缚丝执行次数 +1”的状态标识，由 <see cref="Mechanics.HornetBindRules.GetTotalBindExecutionCount"/>
+///   统一读取（至多 +1，多张不叠加）；
+/// - <b>严禁</b>通过 <c>ModifyCardPlayCount</c> 重放卡牌：重放会让护佑钟 / 注丝套针等出牌级效果与回血配额被重复结算，
+///   并把远航者 3 次放大成 6 次、叠加两张变成 5 次；
+/// - 追加的 1 段执行与基础执行处于同一循环内，作用于格挡/回血（或转盾）、纹章特效与执行级联动（爪镜/锯齿环），
+///   不增加出牌级（护佑钟/注丝套针）触发次数，也不额外消耗每战回血配额。
 /// </summary>
 public sealed class HornetMultibinderPower : ModPowerTemplate
 {
@@ -31,20 +26,4 @@ public sealed class HornetMultibinderPower : ModPowerTemplate
         SilksongAssetPaths.ExistsOrPlaceholder(
             SilksongAssetPaths.HornetMultibinderPowerIcon(),
             SilksongAssetPaths.VanillaHornetMultibinderPowerIconPlaceholder));
-
-    public override int ModifyCardPlayCount(CardModel card, Creature? target, int playCount)
-    {
-        Creature? owner = base.Owner;
-        if (owner == null || owner.IsDead || card is not HornetCrestBindCard || !card.IsMutable)
-        {
-            return playCount;
-        }
-
-        if (owner.Player == null || card.Owner != owner.Player)
-        {
-            return playCount;
-        }
-
-        return playCount + 1;
-    }
 }

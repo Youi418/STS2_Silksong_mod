@@ -10,6 +10,8 @@ using SilksongMod.Characters;
 using SilksongMod.Powers;
 using SilksongMod.Vfx;
 
+using SilksongMod.Mechanics;
+using MegaCrit.Sts2.Core.HoverTips;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -21,6 +23,11 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetFlintslate : HornetRedToolCard
 {
+    protected override IEnumerable<IHoverTip> ExtraRedToolHoverTips =>
+        HornetHoverTips.Combine(
+            HoverTipFactory.FromKeyword(SilkKeywords.NeedleKeyword),
+            HornetHoverTips.ChargeSlash());
+
     private const string AssetEntry = "silksong_mod_card_hornet_flintslate";
     private const string FlintStrikeAnimName = "flint_strike";
 

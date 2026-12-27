@@ -14,6 +14,8 @@ using SilksongMod.Audio;
 using SilksongMod.Characters;
 using SilksongMod.Vfx;
 
+using MegaCrit.Sts2.Core.HoverTips;
+using SilksongMod.Mechanics;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -26,6 +28,10 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetPimpilo : HornetRedToolCard
 {
+    protected override IEnumerable<IHoverTip> ExtraRedToolHoverTips =>
+        HornetHoverTips.Combine(
+            HoverTipFactory.FromPower<VulnerablePower>());
+
     private const string AssetEntry = "silksong_mod_card_hornet_pimpilo";
     private const decimal BaseDamage = 12m;
     private const decimal VulnerableStacks = 2m;

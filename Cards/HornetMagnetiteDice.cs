@@ -13,34 +13,34 @@ using SilksongMod.Powers;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 黄色工具「磁石骰」（Magnetite Dice）：稀有，0 费，技能，自身。
-/// 使用确定性 RNG <c>owner.RunState.Rng.CombatCardSelection.NextInt(min, 7)</c>
-/// （反编译核实 <c>Rng.NextInt(minInclusive, maxExclusive)</c> 为上闭下开；未升级 min=1 → 1..6，
-/// 升级后 min=3 → 3..6）掷骰：
-/// - 1～2：获得 6 点格挡并抽 1 张牌；
-/// - 3～4：获得 1 点能量并抽 2 张牌；
-/// - 5～6：获得 2 点能量、抽 3 张牌，并施加 1 层 <see cref="HornetMagnetiteDeflectPower"/>
-///   （本回合下次受到敌方攻击伤害时将待承受生命伤害偏转为 1 点）。
+/// 黄色工具「磁石骰」（Magnetite Dice）：稀有，1(0) 费，技能，自身，无消耗。
+/// 使用确定性 RNG <c>owner.RunState.Rng.CombatCardSelection.NextInt(1, 7)</c> 掷骰（1～6）：
+/// - 1～3：获得 6 点格挡；
+/// - 4～5：抽 2 张牌；
+/// - 6：获得 2 点能量、抽 3 张牌，并施加 1 层 <see cref="HornetMagnetiteDeflectPower"/>
+///   （直到下回合开始前，下次受到敌方攻击伤害时，将待承受生命伤害偏转为 1 点）。
+/// 升级仅将费用由 1 费降至 0 费（不添加保留）。
 /// </summary>
 public sealed class HornetMagnetiteDice : HornetYellowToolCard
 {
     private const string AssetEntry = "silksong_mod_card_hornet_magnetite_dice";
     private const decimal BlockAmount = 6m;
-    private const int UnupgradedMinRoll = 1;
-    private const int UpgradedMinRoll = 3;
+    private const int MinRollInclusive = 1;
     private const int MaxRollExclusive = 7;
 
     public HornetMagnetiteDice()
-        : base(0, CardType.Skill, CardRarity.Rare, TargetType.Self, AssetEntry)
+        : base(1, CardType.Skill, CardRarity.Rare, TargetType.Self, AssetEntry)
     {
     }
 
     public override bool GainsBlock => true;
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HoverTipFactory.FromPower<HornetMagnetiteDeflectPower>(),
+            HoverTipFactory.Static(StaticHoverTip.Block));
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -55,25 +55,22 @@ public sealed class HornetMagnetiteDice : HornetYellowToolCard
             return;
         }
 
-        int minRoll = base.IsUpgraded ? UpgradedMinRoll : UnupgradedMinRoll;
-        int roll = owner.RunState.Rng.CombatCardSelection.NextInt(minRoll, MaxRollExclusive);
+        int roll = owner.RunState.Rng.CombatCardSelection.NextInt(MinRollInclusive, MaxRollExclusive);
 
-        if (roll <= 2)
+        if (roll <= 3)
         {
             await CreatureCmd.GainBlock(owner.Creature, BlockAmount, ValueProp.Move, cardPlay);
-            await CardPileCmd.Draw(choiceContext, 1, owner);
             return;
         }
 
-        if (roll <= 4)
+        if (roll <= 5)
         {
-            await PlayerCmd.GainEnergy(1, owner);
-            await CardPileCmd.Draw(choiceContext, 2, owner);
+            await CardPileCmd.Draw(choiceContext, 2m, owner);
             return;
         }
 
-        await PlayerCmd.GainEnergy(2, owner);
-        await CardPileCmd.Draw(choiceContext, 3, owner);
+        await PlayerCmd.GainEnergy(2m, owner);
+        await CardPileCmd.Draw(choiceContext, 3m, owner);
         await PowerCmd.Apply<HornetMagnetiteDeflectPower>(
             choiceContext,
             owner.Creature,
@@ -84,6 +81,6 @@ public sealed class HornetMagnetiteDice : HornetYellowToolCard
 
     protected override void OnUpgrade()
     {
-        // 升级后掷骰下限由出牌时的 IsUpgraded 判定（1..6 → 3..6）。
+        base.EnergyCost.UpgradeBy(-1);
     }
 }

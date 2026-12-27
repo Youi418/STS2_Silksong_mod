@@ -14,6 +14,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
 using SilksongMod.Characters;
 using SilksongMod.Mechanics;
+using SilksongMod.Relics;
 using SilksongMod.Vfx;
 using STS2RitsuLib.Scaffolding.Content;
 
@@ -46,8 +47,8 @@ public abstract class HornetCrestAttackCard : ModCardTemplate
 
     private readonly string _assetEntry;
 
-    protected HornetCrestAttackCard(string assetEntry)
-        : base(1, CardType.Attack, CardRarity.Basic, TargetType.AnyEnemy, true)
+    protected HornetCrestAttackCard(string assetEntry, TargetType targetType = TargetType.AnyEnemy)
+        : base(1, CardType.Attack, CardRarity.Basic, targetType, true)
     {
         _assetEntry = assetEntry;
     }
@@ -109,14 +110,15 @@ public abstract class HornetCrestAttackCard : ModCardTemplate
             yield return new DamageVar(BaseDamage, ValueProp.Move);
             if (HitCount > 1)
             {
-                yield return new RepeatVar(HitCount);
+                yield return new WandererBonusHitVar(HitCount);
             }
         }
     }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await PerformCrestAttackAsync(choiceContext, cardPlay, base.DynamicVars.Damage.BaseValue, HitCount);
+        int effectiveHitCount = Math.Max(1, HitCount + HornetWandererCrest.GetBonusHitCount(base.Owner));
+        await PerformCrestAttackAsync(choiceContext, cardPlay, base.DynamicVars.Damage.BaseValue, effectiveHitCount);
     }
 
     /// <summary>执行当前纹章的攻击演出与伤害结算（默认走基类前冲到位后挥砍流程；特色纹章可覆写）。</summary>
@@ -411,8 +413,31 @@ public abstract class HornetCrestAttackCard : ModCardTemplate
         decimal extraBonusDamage = 0m,
         bool unblockable = false,
         bool forcedTrueDamage = false,
-        string? slashVfxName = null)
+        string? slashVfxName = null,
+        bool allEnemies = false)
     {
+        if (allEnemies)
+        {
+            ICombatState? combatState = card.CombatState;
+            if (combatState == null)
+            {
+                return;
+            }
+
+            var aoeAttack = DamageCmd.Attack(damage + extraBonusDamage)
+                .FromCard(card, cardPlay)
+                .WithHitCount(Math.Max(1, hitCount))
+                .WithNoAttackerAnim()
+                .TargetingAllOpponents(combatState);
+            if (string.IsNullOrEmpty(slashVfxName) || !HornetCreatureVisuals.HasVfxFrames(slashVfxName))
+            {
+                aoeAttack = aoeAttack.WithHitFx("vfx/vfx_attack_slash");
+            }
+
+            await aoeAttack.Execute(choiceContext);
+            return;
+        }
+
         ArgumentNullException.ThrowIfNull(cardPlay.Target, "cardPlay.Target");
 
         decimal totalDamage = damage + extraBonusDamage;
@@ -452,5 +477,22 @@ public abstract class HornetCrestAttackCard : ModCardTemplate
         }
 
         await attack.Execute(choiceContext);
+    }
+}
+
+/// <summary>
+/// 卡面动态段数变量：基础段数 + 当前激活漫游者纹章【疾风连斩】提供的额外段数；
+/// 仅用于卡面预览，实际结算在出牌时重新读取同一静态入口。
+/// </summary>
+internal sealed class WandererBonusHitVar : RepeatVar
+{
+    public WandererBonusHitVar(int baseHits)
+        : base(baseHits)
+    {
+    }
+
+    public override void UpdateCardPreview(CardModel card, CardPreviewMode previewMode, Creature? target, bool runGlobalHooks)
+    {
+        PreviewValue = BaseValue + HornetWandererCrest.GetBonusHitCount(card.IsMutable ? card.Owner : null);
     }
 }

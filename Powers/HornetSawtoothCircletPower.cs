@@ -23,9 +23,9 @@ namespace SilksongMod.Powers;
 /// 大黄蜂蓝色工具【锯齿环】状态（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Counter"/>）：
 /// - 层数 = 每次触发对随机存活敌人造成的伤害 4(6)；
 /// - 每当你打出技能牌，或发动任意【缚丝】时触发；
-/// - 因【缚丝】本身是技能牌，打出的缚丝牌在 <see cref="AfterCardPlayed"/> 中排除
-///   （由统一【缚丝】后置总线 <see cref="IHornetBindExecutedListener"/> 触发），
-///   确保每次技能出牌 / 非技能途径缚丝各精准触发 1 次，不会重复结算两次；
+/// - 因【缚丝】本身是技能牌，打出的 `[纹章]缚丝` 与 `储备缚丝` 在 <see cref="AfterCardPlayed"/> 中均排除
+///   （由统一【缚丝】执行级总线 <see cref="IHornetBindExecutedListener"/> 按总执行次数触发），
+///   确保每次技能出牌 / 每段缚丝执行各精准触发 1 次，不会重复结算或让储备缚丝多打 1 次；
 /// - 以确定性 <c>RunState.Rng.CombatTargets</c> 选择随机存活敌人，造成
 ///   <see cref="ValueProp.Unpowered"/> 伤害并在目标处播放原版 <c>sawtooth_slash</c>（8 帧 @24 FPS）
 ///   + <c>tool_cogwork_saw.ogg</c>。
@@ -53,6 +53,7 @@ public sealed class HornetSawtoothCircletPower : ModPowerTemplate, IHornetBindEx
             || cardPlay?.Card == null
             || cardPlay.Card.Type != CardType.Skill
             || cardPlay.Card is HornetCrestBindCard
+            || cardPlay.Card is HornetReserveBind
             || cardPlay.Player == null
             || cardPlay.Player != base.Owner.Player)
         {
@@ -62,7 +63,7 @@ public sealed class HornetSawtoothCircletPower : ModPowerTemplate, IHornetBindEx
         await TriggerRandomEnemyHitAsync(choiceContext);
     }
 
-    /// <summary>任意途径【缚丝】执行完毕后触发一次。</summary>
+    /// <summary>单段【缚丝】执行完毕后触发一次（执行级，远航者 3 次 / 多重缚丝器 +1 次）。</summary>
     public async Task OnHornetBindExecutedAsync(
         PlayerChoiceContext choiceContext,
         Player owner,

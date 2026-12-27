@@ -1,5 +1,19 @@
 {
   "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.title": "灵丝",
-  "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.description": "当前灵丝：{Amount} / {MaxAmount}（上限 9 点）。\n【织针攻击】每实际命中并结算 1 段伤害（包括被格挡），获得 1 点[gold]灵丝[/gold]；灵丝不足时无法打出耗丝牌。每场战斗结束时灵丝清零，且没有回合开始保底回丝。",
-  "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.rules": "灵丝上限固定为 9 点。\n【织针攻击】每实际命中并结算 1 段伤害（包括被格挡），获得 1 点[gold]灵丝[/gold]；灵丝不足时无法打出耗丝牌。每场战斗结束时灵丝清零，且没有回合开始保底回丝。"
+  "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.description": "当前[gold]灵丝[/gold]：{Amount} / {MaxAmount}。\n打出带有[gold]【织针】[/gold]词条的攻击牌获得 1 点[gold]灵丝[/gold]；[gold]灵丝[/gold]不足时无法打出耗丝牌。每场战斗结束时清零。",
+  "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.rules": "大黄蜂专属资源，基础上限 9 点（可被【丝轴碎片】与【丝轴延展器】提升）。\n打出带有[gold]【织针】[/gold]词条的攻击牌获得 1 点[gold]灵丝[/gold]；[gold]灵丝[/gold]不足时无法打出耗丝牌。每场战斗结束时清零。",
+  "SILKSONG_MOD_TIP_AMMO.title": "弹药",
+  "SILKSONG_MOD_TIP_AMMO.description": "红色工具的专属使用次数，每次打出消耗 1 发；[gold]弹药[/gold]归零时无法打出。战后自动回满；织入【红槽】可获初始[gold]弹药[/gold] +1 并在洗牌时自动装填（[gold]跳蚤秘酿[/gold]除外）。红色工具伤害不受[gold]【力量】[/gold]影响。",
+  "SILKSONG_MOD_TIP_BIND.title": "缚丝",
+  "SILKSONG_MOD_TIP_BIND.description": "消耗[gold]灵丝[/gold]触发当前纹章的专属回血、[gold]格挡[/gold]与特殊增益。每场战斗回复生命有次数限制（普通/事件战 1 次、精英战 2 次、首领战 4 次），超额回复转化为等量[gold]格挡[/gold]。",
+  "SILKSONG_MOD_TIP_CHARGE_SLASH.title": "蓄力斩",
+  "SILKSONG_MOD_TIP_CHARGE_SLASH.description": "大黄蜂各纹章的专属重击牌（初始 3 费、[gold]保留[/gold]），每[gold]保留[/gold] 1 回合费用 -1（最低 0 费），打出后重置为 3 费；不带[gold]【织针】[/gold]标签。",
+  "SILKSONG_MOD_TIP_SILK_TIED.title": "系丝",
+  "SILKSONG_MOD_TIP_SILK_TIED.description": "被[gold]【系丝】[/gold]绑定的两张牌在本场战斗中互相牵引：每当你抽到其中一张，自动将另一张从任意牌堆拽进手牌（已在手牌中则不触发）。",
+  "SILKSONG_MOD_TIP_COGFLY.title": "齿轮蜂",
+  "SILKSONG_MOD_TIP_COGFLY.description": "机械随从（占用随从槽，上限 4 只）：每回合结束自动攻击随机敌人并消耗 1 点耐久，耐久归零时销毁。",
+  "SILKSONG_MOD_TIP_SILK_HEART.title": "丝之心",
+  "SILKSONG_MOD_TIP_SILK_HEART.description": "大黄蜂的常驻机制：每回合开始时，若当前[gold]灵丝[/gold]低于[gold]丝之心[/gold]层数，自动补满至对应数值。",
+  "SILKSONG_MOD_TIP_WISPFIRE.title": "灵火",
+  "SILKSONG_MOD_TIP_WISPFIRE.description": "每消耗 3 点[gold]灵丝[/gold]发射 1 枚追踪火球，对随机敌人造成 6 点伤害（不受[gold]力量[/gold]影响）。"
 }

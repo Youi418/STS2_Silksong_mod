@@ -8,6 +8,7 @@ using SilksongMod.Audio;
 using SilksongMod.Characters;
 using SilksongMod.Mechanics;
 
+using MegaCrit.Sts2.Core.HoverTips;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -20,6 +21,10 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetCogworkFlier : HornetRedToolCard
 {
+    protected override IEnumerable<IHoverTip> ExtraRedToolHoverTips =>
+        HornetHoverTips.Combine(
+            HornetHoverTips.Cogfly());
+
     private const string AssetEntry = "silksong_mod_card_hornet_cogwork_flier";
     private const string DamageVarName = "Damage";
     private const decimal BaseCogflyDamage = 5m;

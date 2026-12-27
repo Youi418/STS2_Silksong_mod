@@ -10,18 +10,25 @@ using SilksongMod.Characters;
 using SilksongMod.Mechanics;
 using SilksongMod.Vfx;
 
+using MegaCrit.Sts2.Core.HoverTips;
+using SilksongMod.Powers;
 namespace SilksongMod.Cards;
 
 /// <summary>
 /// 红色工具「生质液瓶」：罕见，1 费 / 弹药 1（升级不加弹药），技能 / 自身；
 /// 获得 9(13) 点【生质护甲】（<see cref="HornetPlasmiumRules.GainArmorAsync"/>），
-/// 单场战斗累计获得 ≥ 15 点后立即激活【生质过载】（每回合开始自动获得 5 点【生质护甲】）。
+/// 当前持有的【生质护甲】达到 15 点后立即激活【生质过载】（每回合开始自动获得 5 点【生质护甲】）。
 /// 原版表现：带本体持针的 Syringe_Antic（5 帧）→ Syringe_Hit（3 帧）→ Syringe_End（1 帧）共 9 帧 @13 FPS ≈ 0.69s；
 /// 0.38s 扎入瞬间播 tool_plasmium_inject.ogg（lifeblood_burst）+ 身上 Additive syringe_flash（15 FPS）+ 淡蓝色闪光并结算；
 /// 生质过载每回合自动回盾播放 tool_plasmium_regen.ogg。
 /// </summary>
 public sealed class HornetPlasmiumPhial : HornetRedToolCard
 {
+    protected override IEnumerable<IHoverTip> ExtraRedToolHoverTips =>
+        HornetHoverTips.Combine(
+            HoverTipFactory.FromPower<HornetPlasmiumArmorPower>(),
+            HoverTipFactory.FromPower<HornetPlasmiumOverloadPower>());
+
     private const string AssetEntry = "silksong_mod_card_hornet_plasmium_phial";
     private const string SyringeInjectAnimName = "syringe_inject";
     private const string ArmorVarName = "Armor";

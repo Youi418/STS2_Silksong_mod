@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
@@ -22,10 +23,13 @@ namespace SilksongMod.Powers;
 
 /// <summary>
 /// 大黄蜂【燃烧符文】状态（<see cref="PowerType.Debuff"/>、<see cref="PowerStackType.Counter"/>）：
-/// - <see cref="PowerModel.Amount"/> = 当前符文枚数；内部累计引爆总伤每刻入 1 枚按符文之怒固定 8 点累加；
+/// - <see cref="PowerModel.Amount"/> = 当前符文枚数；内部累计引爆总伤每刻入 1 枚按符文之怒固定 7 点累加，
+///   并累计每枚对应的 1 层虚弱；
 /// - 引爆时机 1：玩家下回合开始时引爆（<see cref="BeforeSideTurnStart"/>），随后施加的【虚弱】作用于敌人接下来的行动；
 /// - 引爆时机 2：目标受到灵丝技能伤害时立即引爆（排除「符文之怒」自身）；
-/// - 引爆时先取出枚数与总伤并移除自身（含防重入守卫），再一次性造成总伤（<see cref="ValueProp.Unpowered"/>）并施加等量层数【虚弱】。
+/// - 引爆时先取出枚数与总伤并移除自身（含防重入守卫），总伤按统一灵丝技能增伤倍率（萨满 +40% / 伏特丝 +25%，
+///   加法叠加最高 ×1.65，四舍五入取整）加成后一次性造成（<see cref="ValueProp.Unpowered"/>，<c>cardSource: null</c>）
+///   并施加等量层数【虚弱】；防重入锁 + cardSource 为空双保险杜绝连锁引爆。
 /// </summary>
 public sealed class HornetBurningRunePower : ModPowerTemplate
 {
@@ -40,6 +44,9 @@ public sealed class HornetBurningRunePower : ModPowerTemplate
     {
         /// <summary>当前累计引爆总伤。</summary>
         public decimal QueuedDamage;
+
+        /// <summary>当前累计引爆施加的虚弱总层数（每枚固定 1 层）。</summary>
+        public int QueuedWeak;
 
         /// <summary>防重入守卫：引爆过程中禁止再次引爆。</summary>
         public bool Detonating;
@@ -65,13 +72,30 @@ public sealed class HornetBurningRunePower : ModPowerTemplate
     /// <summary>当前累计引爆总伤（规范实例无内部数据时返回 0）。</summary>
     public decimal QueuedDamage => base.IsMutable ? GetInternalData<Data>().QueuedDamage : 0m;
 
-    /// <summary>动态描述：当前符文枚数（{Amount}）与累计引爆总伤（{RuneDamage}）。</summary>
+    /// <summary>当前累计引爆施加的虚弱总层数（规范实例返回 0）。</summary>
+    public int QueuedWeak => base.IsMutable ? GetInternalData<Data>().QueuedWeak : 0;
+
+    /// <summary>动态描述：战斗内显示符文枚数、累计引爆总伤与虚弱层数；规范模板预览返回通用规则文案。</summary>
     public override LocString Description
     {
         get
         {
+            if (!base.IsMutable)
+            {
+                return new LocString("powers", base.Id.Entry + ".preview");
+            }
+
             LocString description = new("powers", base.Id.Entry + ".description");
-            description.Add("RuneDamage", (int)QueuedDamage);
+            decimal displayedDamage = QueuedDamage;
+            if (base.IsMutable)
+            {
+                displayedDamage = Math.Round(
+                    displayedDamage * HornetVoltFilamentPower.GetSilkSkillDamageMultiplier(base.Applier?.Player),
+                    MidpointRounding.AwayFromZero);
+            }
+
+            description.Add("RuneDamage", (int)displayedDamage);
+            description.Add("Weak", QueuedWeak);
             return description;
         }
     }
@@ -87,11 +111,12 @@ public sealed class HornetBurningRunePower : ModPowerTemplate
         GetInternalData<Data>().QueuedDamage += amount;
     }
 
-    /// <summary>刻入 1 枚燃烧符文：施加/叠加 1 层本 Power 并累加该枚对应的引爆伤害；返回是否成功施加。</summary>
+    /// <summary>刻入 1 枚燃烧符文：施加/叠加 1 层本 Power 并累加该枚对应的引爆伤害与虚弱层数；返回是否成功施加。</summary>
     public static async Task<bool> ApplyRuneAsync(
         PlayerChoiceContext choiceContext,
         Creature target,
         decimal runeDamage,
+        int weakPerRune,
         Creature? applier,
         CardModel? cardSource)
     {
@@ -112,6 +137,7 @@ public sealed class HornetBurningRunePower : ModPowerTemplate
         }
 
         power.AddQueuedDamage(runeDamage);
+        power.GetInternalData<Data>().QueuedWeak += System.Math.Max(0, weakPerRune);
         return true;
     }
 
@@ -171,6 +197,7 @@ public sealed class HornetBurningRunePower : ModPowerTemplate
         Creature owner = base.Owner;
         int count = Amount;
         decimal totalDamage = data.QueuedDamage;
+        int totalWeak = data.QueuedWeak;
         Creature? applier = base.Applier;
         bool voltActive = HornetVoltFilamentPower.IsActiveFor(applier);
 
@@ -251,22 +278,15 @@ public sealed class HornetBurningRunePower : ModPowerTemplate
 
             if (!owner.IsDead && totalDamage > 0m)
             {
-                await CreatureCmd.Damage(choiceContext, owner, totalDamage, ValueProp.Unpowered, applier, null, null);
+                // 引爆伤害吃统一灵丝技能增伤（萨满 +40% / 伏特丝 +25%，加法叠加最高 ×1.65，四舍五入）。
+                decimal multiplier = HornetVoltFilamentPower.GetSilkSkillDamageMultiplier(applier?.Player);
+                decimal boostedDamage = Math.Round(totalDamage * multiplier, MidpointRounding.AwayFromZero);
+                await CreatureCmd.Damage(choiceContext, owner, boostedDamage, ValueProp.Unpowered, applier, null, null);
             }
 
-            if (voltActive && applier != null && !owner.IsDead)
+            if (!owner.IsDead && totalWeak > 0 && owner.CanReceivePowers)
             {
-                await HornetVoltFilamentPower.ApplyBonusDamageAsync(
-                    choiceContext,
-                    applier,
-                    new List<Creature> { owner },
-                    2,
-                    playSfx: false);
-            }
-
-            if (!owner.IsDead && count > 0 && owner.CanReceivePowers)
-            {
-                await PowerCmd.Apply<WeakPower>(choiceContext, owner, count, applier, null);
+                await PowerCmd.Apply<WeakPower>(choiceContext, owner, totalWeak, applier, null);
             }
         }
         finally

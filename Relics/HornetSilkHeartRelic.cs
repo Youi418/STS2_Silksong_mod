@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using SilksongMod.Assets;
 using SilksongMod.Mechanics;
+using SilksongMod.Powers;
 using STS2RitsuLib.Scaffolding.Content;
 
 namespace SilksongMod.Relics;
@@ -20,8 +21,8 @@ namespace SilksongMod.Relics;
 /// - 单格叠加吸收机制（<see cref="IsStackable"/> = true、<see cref="ShowCounter"/> = true、
 ///   <see cref="DisplayAmount"/> = <see cref="CollectedCount"/>）；最多叠 <see cref="MaxStacks"/>（3）层；
 /// - 每回合开始（<see cref="BeforeSideTurnStart"/>，<c>side == CombatSide.Player</c> 且持有者参与、战斗进行中）：
-///   检查当前灵丝是否低于层数，若低于则 <see cref="SilkResource.GainSilk"/> 补足至等于层数并 <c>Flash()</c>
-///   （首回合同样生效）。
+///   检查当前灵丝是否低于「已收集丝之心层数 + 织光仪层数」，若低于则 <see cref="SilkResource.GainSilk"/>
+///   统一补足至目标值并 <c>Flash()</c>（首回合同样生效；与织光仪统一结算一次，避免重复补丝）。
 /// </summary>
 public sealed class HornetSilkHeartRelic : ModRelicTemplate
 {
@@ -110,7 +111,8 @@ public sealed class HornetSilkHeartRelic : ModRelicTemplate
             return;
         }
 
-        int target = Math.Min(MaxStacks, CollectedCount);
+        // 统一结算目标值：丝之心层数 + 织光仪层数（0 个丝之心时由织光仪 Power 自身负责补丝）。
+        int target = Math.Min(MaxStacks, CollectedCount) + HornetWeavelightPower.GetBonusTargetFor(owner);
         if (target <= 0)
         {
             return;

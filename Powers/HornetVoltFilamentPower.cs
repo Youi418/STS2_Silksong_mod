@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
@@ -23,7 +24,8 @@ namespace SilksongMod.Powers;
 /// - 所有白色【灵丝技能】伤害 +25%；与萨满纹章 +40% 在统一加法倍率入口合并为 ×1.65
 ///   （由 <see cref="HornetShamanCrest"/> 负责加法合计，本 Power 在萨满纹章激活时不再重复乘算）；
 /// - 【灵丝技能】触发追加固定次数 5 点伤害（<see cref="ValueProp.Unpowered"/>）：
-///   丝之矛 2、灵丝风暴 2、十字绣 1、丝刃冲刺 1、符文之怒 2、苍白之爪 1；
+///   丝之矛 1（每个目标）、灵丝风暴 3（单体）、十字绣 1（弹反反击时）、丝刃冲刺 1（单体）、
+///   符文之怒 1（至少刻中 1 枚时随机 1 名中符文敌人；全空放不触发）、苍白之爪 1（普通伤害）；
 /// - 追加伤害触发时播放紫电火花爆发，并按技能播放对应原版紫电雷纹音效；
 /// - 激活【电枢球】蓝槽联动（由 ModelId <c>SILKSONG_MOD_CARD_HORNET_VOLT_FILAMENT</c> 判定）。
 /// </summary>
@@ -31,6 +33,9 @@ public sealed class HornetVoltFilamentPower : ModPowerTemplate
 {
     /// <summary>伏特丝灵丝技能增伤加法倍率（+25%）。</summary>
     public const decimal DamageBonusMultiplier = 0.25m;
+
+    /// <summary>萨满纹章激活时灵丝技能增伤加法倍率（+40%）。</summary>
+    public const decimal ShamanCrestBonusMultiplier = 0.40m;
 
     /// <summary>每次追加雷击的固定伤害。</summary>
     public const decimal BonusDamagePerTrigger = 5m;
@@ -53,6 +58,31 @@ public sealed class HornetVoltFilamentPower : ModPowerTemplate
         return creature != null
                && !creature.IsDead
                && creature.GetPower<HornetVoltFilamentPower>() != null;
+    }
+
+    /// <summary>
+    /// 统一灵丝技能增伤倍率：基础 1.0 + 激活的萨满纹章 0.40 + 生效中的伏特丝 0.25（加法叠加，最高 1.65）。
+    /// 供苍白之爪、十字绣反击、燃烧符文引爆等非标准伤害入口共用。
+    /// </summary>
+    public static decimal GetSilkSkillDamageMultiplier(Player? player)
+    {
+        if (player == null)
+        {
+            return 1m;
+        }
+
+        decimal multiplier = 1m;
+        if (HornetCrestRules.GetActiveCrest(player) is HornetShamanCrest)
+        {
+            multiplier += ShamanCrestBonusMultiplier;
+        }
+
+        if (IsActiveFor(player.Creature))
+        {
+            multiplier += DamageBonusMultiplier;
+        }
+
+        return multiplier;
     }
 
     /// <summary>

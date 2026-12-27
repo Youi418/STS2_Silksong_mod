@@ -40,9 +40,10 @@ public sealed class HornetMemoryNeedolin : ModCardTemplate
     public override bool GainsBlock => true;
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HoverTipFactory.Static(StaticHoverTip.Block));
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

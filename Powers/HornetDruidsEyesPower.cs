@@ -15,8 +15,8 @@ using STS2RitsuLib.Scaffolding.Content;
 namespace SilksongMod.Powers;
 
 /// <summary>
-/// 大黄蜂蓝色工具【双瞳】状态（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Counter"/>）：
-/// - <see cref="PowerModel.Amount"/> = 每次失去生命获得的灵丝（2(3)，多张叠加累加）；
+/// 大黄蜂蓝色工具【德鲁伊双瞳】状态（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Counter"/>）：
+/// - <see cref="PowerModel.Amount"/> = 每次失去生命获得的灵丝（1(2)，多张叠加累加）；
 /// - 内部 Data 记录每次失去生命抽牌张数（每张双瞳 +1，叠加累加）；
 /// - 每当持有者实际失去生命（<see cref="AfterDamageReceived"/> 中
 ///   <see cref="DamageResult.UnblockedDamage"/> &gt; 0；被格挡或生质护甲全挡住不触发，
@@ -55,6 +55,11 @@ public sealed class HornetDruidsEyesPower : ModPowerTemplate
     {
         get
         {
+            if (!base.IsMutable)
+            {
+                return new LocString("powers", base.Id.Entry + ".preview");
+            }
+
             LocString description = new("powers", base.Id.Entry + ".description");
             description.Add("Draw", DrawCount);
             return description;
@@ -88,7 +93,7 @@ public sealed class HornetDruidsEyesPower : ModPowerTemplate
         power.GetInternalData<Data>().DrawCount += System.Math.Max(0, drawCount);
     }
 
-    /// <summary>实际失去生命时获得灵丝并抽牌（多段每段分别触发）。</summary>
+    /// <summary>实际失去生命（含【生质护甲】被扣除）时获得灵丝并抽牌（多段每段分别触发）；被格挡/虚化/缓冲全挡不触发。</summary>
     public override async Task AfterDamageReceived(
         PlayerChoiceContext choiceContext,
         Creature target,
@@ -102,7 +107,7 @@ public sealed class HornetDruidsEyesPower : ModPowerTemplate
             || owner.IsDead
             || !ReferenceEquals(target, owner)
             || result == null
-            || result.UnblockedDamage <= 0
+            || !HornetPlasmiumRules.DidLoseHpOrPlasmiumArmor(target, result)
             || Amount <= 0)
         {
             return;

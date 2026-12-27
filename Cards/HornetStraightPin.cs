@@ -13,6 +13,8 @@ using SilksongMod.Audio;
 using SilksongMod.Characters;
 using SilksongMod.Vfx;
 
+using MegaCrit.Sts2.Core.HoverTips;
+using SilksongMod.Mechanics;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -24,6 +26,10 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetStraightPin : HornetRedToolCard
 {
+    protected override IEnumerable<IHoverTip> ExtraRedToolHoverTips =>
+        HornetHoverTips.Combine(
+            HoverTipFactory.FromPower<VulnerablePower>());
+
     private const string AssetEntry = "silksong_mod_card_hornet_straight_pin";
     private const decimal VulnerableAmount = 1m;
 

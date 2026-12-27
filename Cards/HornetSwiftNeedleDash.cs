@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
@@ -7,6 +8,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Mechanics;
+using SilksongMod.Relics;
 using STS2RitsuLib.Combat.SecondaryResources;
 using STS2RitsuLib.Scaffolding.Content;
 
@@ -14,7 +16,7 @@ namespace SilksongMod.Cards;
 
 /// <summary>
 /// 通用基底牌「飞针冲刺」：普通，0 费 + 1 灵丝，攻击，带【织针】；
-/// 造成 3(5) 点伤害并抽 1 张牌；演出复用基础攻击的 9 帧猎手突刺动作与前冲归位。
+/// 造成 3 点伤害并抽 1(2) 张牌（升级不再增加伤害，改为抽牌 +1）；演出复用基础攻击的 9 帧猎手突刺动作与前冲归位。
 /// </summary>
 public sealed class HornetSwiftNeedleDash : ModCardTemplate
 {
@@ -42,16 +44,19 @@ public sealed class HornetSwiftNeedleDash : ModCardTemplate
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(3m, ValueProp.Move),
-        new CardsVar(1)
+        new CardsVar(1),
+        new WandererBonusHitVar(1)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        int hits = Math.Max(1, 1 + HornetWandererCrest.GetBonusHitCount(base.Owner));
         await HornetCrestAttackCard.ExecuteHunterAttackAsync(
             this,
             choiceContext,
             cardPlay,
-            base.DynamicVars.Damage.BaseValue);
+            base.DynamicVars.Damage.BaseValue,
+            hitCount: hits);
 
         if (base.Owner == null)
         {
@@ -63,6 +68,6 @@ public sealed class HornetSwiftNeedleDash : ModCardTemplate
 
     protected override void OnUpgrade()
     {
-        base.DynamicVars.Damage.UpgradeValueBy(2m);
+        base.DynamicVars.Cards.UpgradeValueBy(1m);
     }
 }

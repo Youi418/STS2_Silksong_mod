@@ -13,28 +13,34 @@ namespace SilksongMod.Cards;
 
 /// <summary>
 /// 蓝色工具「记忆晶石」（Memory Crystal）：罕见，1 费，技能，自身。
-/// 获得 8(11) 点格挡；施加 <see cref="HornetMemoryCrystalPower"/>（累计延迟总伤 12(16)，多张叠加）：
-/// 下回合开始时对全体存活敌人造成累计伤害并移除该 Power。
+/// 获得 8(11) 点格挡，并向自身施加 1 枚 <see cref="HornetMemoryCrystalPower"/> 记忆晶石：
+/// 记录直到我方下回合开始前敌方对你发起攻击的原始面板总伤害（Blocked + Unblocked，被格挡的伤害同样计入），
+/// 下回合开始时对全体存活敌人造成记录总伤 50%(80%) 的伤害（四舍五入，保底 10 点）。
 /// </summary>
 public sealed class HornetMemoryCrystal : HornetBlueToolCard
 {
     private const string AssetEntry = "silksong_mod_card_hornet_memory_crystal";
-    private const string PowerVarName = "HornetMemoryCrystalPower";
+    private const string RatioVarName = "Ratio";
+    private const decimal BaseRatioPercent = 50m;
+    private const decimal UpgradeRatioPercentDelta = 30m;
 
     public HornetMemoryCrystal()
         : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self, AssetEntry)
     {
     }
 
+    public override bool GainsBlock => true;
+
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HoverTipFactory.Static(StaticHoverTip.Block));
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new BlockVar(8m, ValueProp.Move),
-        new PowerVar<HornetMemoryCrystalPower>(12m)
+        new DynamicVar(RatioVarName, BaseRatioPercent)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -50,17 +56,17 @@ public sealed class HornetMemoryCrystal : HornetBlueToolCard
             ValueProp.Move,
             cardPlay);
 
-        await PowerCmd.Apply<HornetMemoryCrystalPower>(
+        decimal ratio = base.DynamicVars[RatioVarName].BaseValue / 100m;
+        await HornetMemoryCrystalPower.ApplyCrystalAsync(
             choiceContext,
             base.Owner.Creature,
-            base.DynamicVars[PowerVarName].BaseValue,
-            base.Owner.Creature,
+            ratio,
             this);
     }
 
     protected override void OnUpgrade()
     {
         base.DynamicVars.Block.UpgradeValueBy(3m);
-        base.DynamicVars[PowerVarName].UpgradeValueBy(4m);
+        base.DynamicVars[RatioVarName].UpgradeValueBy(UpgradeRatioPercentDelta);
     }
 }

@@ -29,6 +29,11 @@ public sealed class HornetFleaCaravanMinigame : ModCardTemplate
 
     public override CardMultiplayerConstraint MultiplayerConstraint => CardMultiplayerConstraint.MultiplayerOnly;
 
+    public override IEnumerable<CardKeyword> CanonicalKeywords =>
+    [
+        CardKeyword.Exhaust
+    ];
+
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(AssetEntry);
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>

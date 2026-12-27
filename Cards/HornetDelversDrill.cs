@@ -17,6 +17,8 @@ using SilksongMod.Audio;
 using SilksongMod.Characters;
 using SilksongMod.Vfx;
 
+using MegaCrit.Sts2.Core.HoverTips;
+using SilksongMod.Mechanics;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -30,6 +32,10 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetDelversDrill : HornetRedToolCard
 {
+    protected override IEnumerable<IHoverTip> ExtraRedToolHoverTips =>
+        HornetHoverTips.Combine(
+            HoverTipFactory.Static(StaticHoverTip.Block));
+
     private const string AssetEntry = "silksong_mod_card_hornet_delvers_drill";
     private const string ScrewAttackAnimName = "screw_attack";
     private const decimal BaseDamage = 3m;

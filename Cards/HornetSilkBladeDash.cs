@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -20,9 +21,9 @@ using SilksongMod.Vfx;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 白卡「丝刃冲刺」（Sharp Dart）：1 费 / 4 灵丝，攻击，
-/// 对全体敌人造成 12(16) 点伤害并抽 1(2) 张牌；
-/// 每击碎 1 名敌人的格挡或击杀敌人（同一敌人同时破盾+击杀计 1 名），返还 1 点能量与 3 点灵丝。
+/// 白卡「丝刃冲刺」（Sharp Dart）：稀有 2 费 / 4 灵丝，攻击，
+/// 对单个敌人造成 10(15) 点伤害，结算后对自身施加 2 层【虚化】（<see cref="HornetPhasedPower"/>）；
+/// 移除旧版全体伤害、抽牌、破盾/击杀返费返丝逻辑；伏特丝保持对目标追加 1 次 5 点伤害。
 /// 源码级三段式场景演出（全程 try...finally 必归位，本体全程可见）：
 /// - 段 1：原地可见前摇 sharp_dart_antic（6 帧 / 24 fps，0 与 4 均为 0000）；
 /// - 段 2：音效 + 起冲点 25 fps sharp_dart/burst 速度线 + 本体切 sharp_dart_charge（4 帧 / 24 fps）
@@ -34,7 +35,7 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
     private const string AnticAnimName = "sharp_dart_antic";
     private const string ChargeAnimName = "sharp_dart_charge";
     private const string RecoverAnimName = "sharp_dart_recover";
-    private const int SilkRefundPerTrigger = 3;
+    private const string PhasedVarName = "Phased";
     private const float AnticFps = 24f;
     private const float ChargeFps = 24f;
     private const float RecoverFps = 24f;
@@ -54,21 +55,35 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
     private static readonly float[] SlashScales = [1.15f, 1.35f, 1.5f, 1.25f];
 
     public HornetSilkBladeDash()
-        : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies, "silksong_mod_card_hornet_silk_blade_dash")
+        : base(2, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy, "silksong_mod_card_hornet_silk_blade_dash")
     {
+    }
+
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips
+    {
+        get
+        {
+            foreach (IHoverTip tip in base.AdditionalHoverTips)
+            {
+                yield return tip;
+            }
+
+            yield return HoverTipFactory.FromPower<HornetPhasedPower>();
+        }
     }
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(12m, ValueProp.Move),
-        new CardsVar(1)
+        new DamageVar(10m, ValueProp.Move),
+        new DynamicVar(PhasedVarName, 2m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ICombatState? combatState = base.CombatState;
         var owner = base.Owner;
-        if (owner == null || combatState == null)
+        Creature? target = cardPlay.Target;
+        if (owner == null || combatState == null || target == null)
         {
             return;
         }
@@ -116,7 +131,7 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
                 fps: ChargeFps,
                 loop: true);
 
-            Vector2? dashEndGlobal = ResolveDashEndGlobal(combatState, playerCenter);
+            Vector2? dashEndGlobal = ResolveDashEndGlobal(target, playerCenter);
             if (visuals != null
                 && GodotObject.IsInstanceValid(visuals)
                 && dashEndGlobal.HasValue)
@@ -157,10 +172,10 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
             var attack = DamageCmd.Attack(base.DynamicVars.Damage.BaseValue)
                 .FromCard(this, cardPlay)
                 .WithNoAttackerAnim()
-                .TargetingAllOpponents(combatState)
+                .Targeting(target)
                 .BeforeDamage(() =>
                 {
-                    PlayHitSlashes(combatState, ref slashCounter, hasSlash1Frames, hasSlash2Frames);
+                    PlayHitSlashes(target, ref slashCounter, hasSlash1Frames, hasSlash2Frames);
                     return Task.CompletedTask;
                 });
 
@@ -170,6 +185,17 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
             }
 
             AttackCommand command = await attack.Execute(choiceContext);
+
+            // 结算后对自身施加 2 层【虚化】（Phased）。
+            if (owner.Creature != null && !owner.Creature.IsDead)
+            {
+                await PowerCmd.Apply<HornetPhasedPower>(
+                    choiceContext,
+                    owner.Creature,
+                    base.DynamicVars[PhasedVarName].BaseValue,
+                    owner.Creature,
+                    this);
+            }
 
             // 等冲刺抵达终点后，仅闪过 1 帧极短急停过渡（24 fps ≈ 0.04s，不循环、不定格白影），随即自然切回清晰站姿。
             await Cmd.CustomScaledWait(0.08f, 0.11f);
@@ -181,40 +207,7 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
                 loop: false);
             await Cmd.CustomScaledWait(0.04f, 0.05f);
 
-            // 按目标 Creature 去重统计「击碎格挡或击杀」的敌方目标数（同时破盾+击杀仅计 1 名敌人）。
-            HashSet<Creature> triggeredTargets = [];
-            if (command?.Results != null)
-            {
-                foreach (List<DamageResult> group in command.Results)
-                {
-                    if (group == null)
-                    {
-                        continue;
-                    }
-
-                    foreach (DamageResult result in group)
-                    {
-                        Creature? receiver = result?.Receiver;
-                        if (receiver == null || receiver.Side != CombatSide.Enemy)
-                        {
-                            continue;
-                        }
-
-                        if (result!.WasBlockBroken || result.WasTargetKilled)
-                        {
-                            triggeredTargets.Add(receiver);
-                        }
-                    }
-                }
-            }
-
-            int triggerCount = triggeredTargets.Count;
-            if (triggerCount > 0)
-            {
-                await PlayerCmd.GainEnergy(triggerCount, owner);
-                await SilkResource.GainSilk(owner, triggerCount * SilkRefundPerTrigger, this);
-            }
-
+            // 伏特丝保持对单体目标追加 1 次 5 点伤害。
             if (voltActive && owner.Creature != null)
             {
                 List<Creature> hitTargets = HornetVoltFilamentPower.CollectSurvivingEnemyTargets(command);
@@ -225,8 +218,6 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
                     1,
                     playSfx: false);
             }
-
-            await CardPileCmd.Draw(choiceContext, base.DynamicVars.Cards.BaseValue, owner);
         }
         finally
         {
@@ -250,112 +241,68 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
     }
 
     /// <summary>
-    /// 计算水平冲刺终点：最右侧存活敌人中心 X + 180px，Y 与大黄蜂原中心持平；无存活敌人时以前方 180px 兜底。
+    /// 计算水平冲刺终点：目标单体敌人中心 X + 180px，Y 与大黄蜂原中心持平。
     /// </summary>
-    private static Vector2? ResolveDashEndGlobal(ICombatState combatState, Vector2? playerCenter)
+    private static Vector2? ResolveDashEndGlobal(Creature? target, Vector2? playerCenter)
     {
-        bool hasEnemy = false;
-        float maxEnemyX = 0f;
-        IReadOnlyList<Creature> enemies = combatState.HittableEnemies;
-        if (enemies != null)
-        {
-            foreach (Creature enemy in enemies)
-            {
-                if (enemy == null || enemy.IsDead)
-                {
-                    continue;
-                }
-
-                Vector2? center = HornetCombatVfx.GetCreatureCenter(enemy);
-                if (!center.HasValue)
-                {
-                    continue;
-                }
-
-                if (!hasEnemy)
-                {
-                    maxEnemyX = center.Value.X;
-                    hasEnemy = true;
-                }
-                else
-                {
-                    maxEnemyX = Mathf.Max(maxEnemyX, center.Value.X);
-                }
-            }
-        }
-
-        float? y = playerCenter?.Y;
-        if (!y.HasValue)
-        {
-            y = HornetCombatVfx.GetEnemySideCenter(combatState)?.Y;
-        }
-
-        if (!y.HasValue)
+        if (target == null || target.IsDead)
         {
             return null;
         }
 
-        float endX = hasEnemy
-            ? maxEnemyX + DashEndExtension
-            : (playerCenter?.X ?? 0f) + DashEndExtension;
-        return new Vector2(endX, y.Value);
+        Vector2? targetCenter = HornetCombatVfx.GetCreatureCenter(target);
+        if (!targetCenter.HasValue)
+        {
+            return null;
+        }
+
+        float y = playerCenter?.Y ?? targetCenter.Value.Y;
+        return new Vector2(targetCenter.Value.X + DashEndExtension, y);
     }
 
     /// <summary>
-    /// 在每个当前存活敌人中心播放确定性 slash1 / slash2 命中斩击（25 fps，含确定性角度与缩放）。
+    /// 在目标敌人中心播放确定性 slash1 / slash2 命中斩击（25 fps，含确定性角度与缩放）。
     /// </summary>
     private static void PlayHitSlashes(
-        ICombatState combatState,
+        Creature? target,
         ref int slashCounter,
         bool hasSlash1Frames,
         bool hasSlash2Frames)
     {
-        if (!hasSlash1Frames && !hasSlash2Frames)
+        if (target == null
+            || target.IsDead
+            || (!hasSlash1Frames && !hasSlash2Frames))
         {
             return;
         }
 
-        IReadOnlyList<Creature> enemies = combatState.HittableEnemies;
-        if (enemies == null)
+        Vector2? center = HornetCombatVfx.GetCreatureCenter(target);
+        if (!center.HasValue)
         {
             return;
         }
 
-        foreach (Creature enemy in enemies)
+        int index = slashCounter++;
+        bool useSlash1 = index % 2 == 0;
+        if ((useSlash1 && !hasSlash1Frames) || (!useSlash1 && !hasSlash2Frames))
         {
-            if (enemy == null || enemy.IsDead)
-            {
-                continue;
-            }
-
-            Vector2? center = HornetCombatVfx.GetCreatureCenter(enemy);
-            if (!center.HasValue)
-            {
-                continue;
-            }
-
-            int index = slashCounter++;
-            bool useSlash1 = index % 2 == 0;
-            if ((useSlash1 && !hasSlash1Frames) || (!useSlash1 && !hasSlash2Frames))
-            {
-                useSlash1 = !useSlash1;
-            }
-
-            if ((useSlash1 && !hasSlash1Frames) || (!useSlash1 && !hasSlash2Frames))
-            {
-                continue;
-            }
-
-            float angleDegrees = SlashAnglesDegrees[index % SlashAnglesDegrees.Length];
-            float slashScale = SlashScales[index % SlashScales.Length];
-            HornetCombatVfx.PlayAtPosition(
-                center.Value,
-                useSlash1 ? Slash1Frame : Slash2Frame,
-                fps: SlashFps,
-                scale: slashScale,
-                rotationRadians: Mathf.DegToRad(angleDegrees),
-                loops: 1);
+            useSlash1 = !useSlash1;
         }
+
+        if ((useSlash1 && !hasSlash1Frames) || (!useSlash1 && !hasSlash2Frames))
+        {
+            return;
+        }
+
+        float angleDegrees = SlashAnglesDegrees[index % SlashAnglesDegrees.Length];
+        float slashScale = SlashScales[index % SlashScales.Length];
+        HornetCombatVfx.PlayAtPosition(
+            center.Value,
+            useSlash1 ? Slash1Frame : Slash2Frame,
+            fps: SlashFps,
+            scale: slashScale,
+            rotationRadians: Mathf.DegToRad(angleDegrees),
+            loops: 1);
     }
 
     private static string BurstFrame(int index) =>
@@ -372,7 +319,6 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
 
     protected override void OnUpgrade()
     {
-        base.DynamicVars.Damage.UpgradeValueBy(4m);
-        base.DynamicVars.Cards.UpgradeValueBy(1m);
+        base.DynamicVars.Damage.UpgradeValueBy(5m);
     }
 }

@@ -14,6 +14,7 @@ using SilksongMod.Characters;
 using SilksongMod.Mechanics;
 using SilksongMod.Vfx;
 
+using SilksongMod.Powers;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -57,10 +58,11 @@ public sealed class HornetVoltvessel : HornetRedToolCard
 
     protected override int UpgradeAmmoDelta => 0;
 
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+    protected override IEnumerable<IHoverTip> ExtraRedToolHoverTips =>
+        HornetHoverTips.Combine(
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HoverTipFactory.FromKeyword(SilkKeywords.ForcedTrueDamageKeyword),
+            HoverTipFactory.FromPower<HornetVoltFilamentPower>());
 
     protected override IEnumerable<DynamicVar> RedToolVars =>
     [

@@ -11,10 +11,12 @@ using SilksongMod.Characters;
 using SilksongMod.Powers;
 using SilksongMod.Vfx;
 
+using MegaCrit.Sts2.Core.HoverTips;
+using SilksongMod.Mechanics;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 红色工具「跳蚤秘酿」：罕见，1 费 / 弹药 2(3)，技能 / 自身；
+/// 红色工具「跳蚤秘酿」：稀有，1 费 / 弹药 2(3)，技能 / 自身；
 /// 本回合获得 2 点能量并抽 2(3) 张牌；施加 3(4) 层 <see cref="HornetFleaBrewPower"/>：
 /// 本回合每打出 1 张攻击牌，额外获得 3(4) 点格挡（回合末移除）。
 /// 原版表现：本体动作 flea_brew（Charge_Up 10 帧 @18 FPS = 0.56s）+ 同步 Additive 叠播 charge_up_burst（10 帧 @18 FPS）
@@ -22,6 +24,11 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetFleaBrew : HornetRedToolCard
 {
+    protected override IEnumerable<IHoverTip> ExtraRedToolHoverTips =>
+        HornetHoverTips.Combine(
+            HoverTipFactory.Static(StaticHoverTip.Block),
+            HoverTipFactory.FromPower<HornetFleaBrewPower>());
+
     private const string AssetEntry = "silksong_mod_card_hornet_flea_brew";
     private const string FleaBrewAnimName = "flea_brew";
     private const float FleaBrewFps = HornetCreatureVisuals.FleaBrewFps;
@@ -38,11 +45,14 @@ public sealed class HornetFleaBrew : HornetRedToolCard
     private const decimal BasePowerAmount = 3m;
 
     public HornetFleaBrew()
-        : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self, AssetEntry)
+        : base(1, CardType.Skill, CardRarity.Rare, TargetType.Self, AssetEntry)
     {
     }
 
     protected override int BaseAmmo => 2;
+
+    /// <summary>不享受红槽洗牌自动装填（织入红槽仍正常给予初始弹药 +1）。</summary>
+    public override bool AllowRedSlotShuffleReload => false;
 
     protected override IEnumerable<DynamicVar> RedToolVars =>
     [

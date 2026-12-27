@@ -62,6 +62,11 @@ public sealed class HornetSaltSatchelPower : ModPowerTemplate
     {
         get
         {
+            if (!base.IsMutable)
+            {
+                return new LocString("powers", base.Id.Entry + ".preview");
+            }
+
             LocString description = new("powers", base.Id.Entry + ".description");
             description.Add("BonusPercent", BonusPercent);
             return description;

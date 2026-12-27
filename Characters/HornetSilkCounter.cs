@@ -37,6 +37,30 @@ public partial class HornetSilkCounter : Control
     /// </summary>
     public static readonly Vector2 CounterOffset = new(8f, -180f);
 
+    /// <summary>查找本地灵丝计数器并返回其屏幕/世界坐标中心（纯表现层粒子汇聚目标；未找到返回 null）。</summary>
+    public static Vector2? TryGetCounterGlobalCenter()
+    {
+        try
+        {
+            if (Engine.GetMainLoop() is not SceneTree tree || tree.Root == null)
+            {
+                return null;
+            }
+
+            HornetSilkCounter? counter = tree.Root.FindChild(HornetSilkCounter.NodeName, recursive: true, owned: false) as HornetSilkCounter;
+            if (counter == null || !GodotObject.IsInstanceValid(counter) || !counter.IsInsideTree())
+            {
+                return null;
+            }
+
+            return counter.GlobalPosition + counter.Size * 0.5f;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     private static readonly Vector2 IconSize = new(92f, 92f);
 
     /// <summary>有灵丝时图标 modulate：保持原图纯白，不染色。</summary>

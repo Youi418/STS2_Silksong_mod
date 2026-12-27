@@ -2,26 +2,29 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Mechanics;
-using SilksongMod.Powers;
 
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 蓝色工具「撬赃钩」（Snitch Pick）：罕见，1 费，能力，自身。
-/// 获得 1 层 <see cref="HornetSnitchPickPower"/>：你的【织针】攻击与【蓄力斩】命中敌人时，
-/// 从目标身上敲出 5(10) 金币；每个敌人整场战斗最多触发 1 次（多张叠加累加单次金币）。
+/// 蓝色工具「撬赃钩」（Snitch Pick）：稀有，2 费，攻击，单体，<b>无【织针】标签</b>。
+/// 对单个敌人造成 11(15) 点伤害 2 次；若击杀非爪牙敌人，获得 25(35) 金币与 4(6) 点灵丝（仅触发 1 次）。
+/// 仍继承 <see cref="HornetBlueToolCard"/>，织入蓝槽后获得【保留】。
 /// </summary>
 public sealed class HornetSnitchPick : HornetBlueToolCard
 {
     private const string AssetEntry = "silksong_mod_card_hornet_snitch_pick";
-    private const string PowerVarName = "HornetSnitchPickPower";
+    private const int HitCount = 2;
 
     public HornetSnitchPick()
-        : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self, AssetEntry)
+        : base(2, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy, AssetEntry)
     {
     }
 
@@ -32,26 +35,52 @@ public sealed class HornetSnitchPick : HornetBlueToolCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new PowerVar<HornetSnitchPickPower>(5m)
+        new DamageVar(11m, ValueProp.Move),
+        new RepeatVar(HitCount),
+        new IntVar("Gold", 25m),
+        new IntVar("Silk", 4m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (base.Owner?.Creature == null)
+        var owner = base.Owner;
+        Creature? target = cardPlay.Target;
+        if (owner?.Creature == null || target == null)
         {
             return;
         }
 
-        await PowerCmd.Apply<HornetSnitchPickPower>(
+        bool isNonMinion = !target.HasPower<MinionPower>();
+
+        await HornetCrestAttackCard.ExecuteHunterAttackAsync(
+            this,
             choiceContext,
-            base.Owner.Creature,
-            base.DynamicVars[PowerVarName].BaseValue,
-            base.Owner.Creature,
-            this);
+            cardPlay,
+            base.DynamicVars.Damage.BaseValue,
+            hitCount: HitCount);
+
+        if (!isNonMinion || !target.IsDead || owner.Creature.IsDead)
+        {
+            return;
+        }
+
+        int gold = base.DynamicVars["Gold"].IntValue;
+        int silk = base.DynamicVars["Silk"].IntValue;
+        if (gold > 0)
+        {
+            await PlayerCmd.GainGold(gold, owner);
+        }
+
+        if (silk > 0)
+        {
+            await SilkResource.GainSilk(owner, silk, this);
+        }
     }
 
     protected override void OnUpgrade()
     {
-        base.DynamicVars[PowerVarName].UpgradeValueBy(5m);
+        base.DynamicVars.Damage.UpgradeValueBy(4m);
+        base.DynamicVars["Gold"].UpgradeValueBy(10m);
+        base.DynamicVars["Silk"].UpgradeValueBy(2m);
     }
 }

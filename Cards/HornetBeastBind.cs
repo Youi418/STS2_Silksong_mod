@@ -3,11 +3,10 @@ using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
-using SilksongMod.Assets;
-using SilksongMod.Characters;
 using SilksongMod.Mechanics;
 using SilksongMod.Powers;
 
+using MegaCrit.Sts2.Core.HoverTips;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -18,6 +17,13 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetBeastBind : HornetCrestBindCard, IHornetLockedDeckCard
 {
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            HoverTipFactory.FromKeyword(SilkKeywords.NeedleKeyword),
+            HornetHoverTips.ChargeSlash(),
+            HoverTipFactory.Static(StaticHoverTip.Block));
+
     private const string HealPerHitVarName = "HealPerHit";
 
     public HornetBeastBind()
@@ -29,23 +35,21 @@ public sealed class HornetBeastBind : HornetCrestBindCard, IHornetLockedDeckCard
 
     public override bool GainsBlock => false;
 
+    protected override bool UsesStandardBindCore => false;
+
+    protected override bool UsesStandardBindHealQuota => false;
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DynamicVar(HealPerHitVarName, 3m)
     ];
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    protected override async Task OnAfterStandardBindAsync(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (base.Owner == null)
+        if (base.Owner?.Creature == null)
         {
             return;
         }
-
-        HornetCreatureVisuals.TryPlayForCreature(
-            base.Owner.Creature,
-            BindAnimName,
-            BindVfxName,
-            SilksongAssetPaths.HunterBindSfx);
 
         int healPerHit = System.Math.Max(1, base.DynamicVars[HealPerHitVarName].IntValue);
         await HornetBeastBindPower.ApplyBeastBindAsync(

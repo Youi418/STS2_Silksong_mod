@@ -25,9 +25,11 @@ public sealed class HornetVoltFilament : HornetBlueToolCard
     }
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HoverTipFactory.FromPower<HornetVoltFilamentPower>(),
+            HoverTipFactory.FromPower<HornetParryPower>());
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {

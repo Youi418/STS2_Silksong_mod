@@ -11,24 +11,28 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using SilksongMod.Mechanics;
+using STS2RitsuLib.Combat.SecondaryResources;
 
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 黄色工具「丝速脚环」（Silkspeed Anklets）：普通，1 费，技能，自身。
+/// 黄色工具「丝速脚环」（Silkspeed Anklets）：普通，1 费 + 1 灵丝，技能，自身。
 /// 抽 2(3) 张牌；动态减费（反编译核实 <c>ChoLimbs</c> / <c>Coda</c> 的卡牌自身覆写
 /// <see cref="TryModifyEnergyCostInCombat"/> 模式，以及 <c>FeralPower</c> 通过
 /// <c>CombatManager.Instance.History.CardPlaysStarted</c> + <c>Resources.EnergyValue == 0</c> 统计 0 费出牌）：
 /// 本回合持有者每打出过 1 张 0 费牌或红色工具（<see cref="HornetRedToolCard"/>），
-/// 此牌本回合费用 -1（最低 0 费）；<c>HappenedThisTurn</c> 保证下回合自动重置。
+/// 此牌本回合能量费用 -1（1 → 0，最低 0 费）；固定 1 点灵丝消耗不变，灵丝不足 1 时无法打出；
+/// <c>HappenedThisTurn</c> 保证下回合自动重置。
 /// </summary>
 public sealed class HornetSilkspeedAnklets : HornetYellowToolCard
 {
     private const string AssetEntry = "silksong_mod_card_hornet_silkspeed_anklets";
+    private const int SilkCost = 1;
 
     public HornetSilkspeedAnklets()
         : base(1, CardType.Skill, CardRarity.Common, TargetType.Self, AssetEntry)
     {
+        this.SecondaryCosts().Set(SilkResource.Id, SilkCost);
     }
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>

@@ -30,9 +30,10 @@ public sealed class HornetFracturedMask : HornetBlueToolCard
     ];
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HoverTipFactory.FromPower<HornetFracturedMaskPower>());
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

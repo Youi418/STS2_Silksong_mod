@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
@@ -18,15 +20,15 @@ using STS2RitsuLib.Scaffolding.Content;
 namespace SilksongMod.Powers;
 
 /// <summary>
-/// 大黄蜂【弹反】状态（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Counter"/>，层数 = 反击伤害）：
-/// - 敌人下次攻击（受力量加成的攻击伤害）命中持有者时伤害减半（即使被格挡完全挡住也算命中）；
-/// - 命中触发源码级三段演出：
-///   1) 拼刀瞬间：Parry Clash 本体动作 + hornet_parry.wav + Parry Clash Effect 闪光；
-///   2) 十字连斩：try...finally 临时隐藏本体视觉，播放 hornet_cross_stitch_ability_v2.wav
-///      + 原版 Hornet_cross_slash_extra 3 轨叠合十字连斩 + 攻击者中心 Slash Impact R Big（Slash Impact 1）；
-///   3) 滑步收招：finally 复显本体并播 Parry Recovery Skid。
-/// - 随后立即移除本 Power，对存活攻击者反击 <see cref="PowerModel.Amount"/> 点伤害（<see cref="ValueProp.Unpowered"/>）；
-/// - 敌方回合结束时若未触发则自动消失；单回合内多次打出「十字绣」叠加层数后按叠加后的总额结算。
+/// 大黄蜂【弹反】状态（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Counter"/>，层数 = 可弹反的敌方攻击行动次数）：
+/// - 通过 <see cref="ApplyParryAsync"/> 每次打入 1 层并将本层对应的基础反击伤害（6/10 等）入队；
+/// - 敌方攻击行动（含多段攻击）期间：<see cref="ModifyDamageMultiplicative"/> 把攻击者对持有者的每一段攻击伤害
+///   全部归零（<c>Amount &gt; 0</c> 或正在被同一攻击者弹反全程），<see cref="AfterDamageReceived"/> 仅登记
+///   <see cref="Data.ActiveParriedDealer"/>，**不提前消层/反击**；
+/// - 整次攻击行动结束后（<see cref="AfterAttack"/>）：清空登记、取出队首基础反击伤害、消耗 1 层，
+///   计算统一灵丝技能增伤倍率（萨满 +40% / 伏特丝 +25%，加法合并最高 ×1.65 四舍五入），播放原版三段十字连斩演出，
+///   对存活攻击者造成加成后的反击伤害（<see cref="ValueProp.Unpowered"/>），并在伏特丝生效时追加 1 次 5 点伤害；
+/// - 敌方回合结束时清理待反击队列并移除剩余未触发的层数。
 /// </summary>
 public sealed class HornetParryPower : ModPowerTemplate
 {
@@ -38,6 +40,16 @@ public sealed class HornetParryPower : ModPowerTemplate
     private const float SlashImpactFps = 28f;
     private const float SlashImpactScale = 0.85f;
     private const float SkidFps = 18f;
+    private const decimal FallbackCounterDamage = 6m;
+
+    private sealed class Data
+    {
+        /// <summary>按层 FIFO 记录每层对应的基础反击伤害。</summary>
+        public readonly Queue<decimal> CounterDamages = new();
+
+        /// <summary>当前正在被本层弹反全程归零的攻击者。</summary>
+        public Creature? ActiveParriedDealer;
+    }
 
     public override PowerType Type => PowerType.Buff;
 
@@ -51,7 +63,42 @@ public sealed class HornetParryPower : ModPowerTemplate
             SilksongAssetPaths.HornetParryPowerIcon(),
             SilksongAssetPaths.VanillaHornetParryPowerIconPlaceholder));
 
-    /// <summary>敌人下次攻击伤害减半。</summary>
+    protected override object InitInternalData()
+    {
+        return new Data();
+    }
+
+    /// <summary>施加 1 层【弹反】并将本层对应的基础反击伤害入队。</summary>
+    public static async Task ApplyParryAsync(
+        PlayerChoiceContext choiceContext,
+        Creature target,
+        decimal baseCounterDamage,
+        CardModel? cardSource)
+    {
+        if (target == null || target.IsDead || baseCounterDamage <= 0m)
+        {
+            return;
+        }
+
+        HornetParryPower? power = await PowerCmd.Apply<HornetParryPower>(
+            choiceContext,
+            target,
+            1m,
+            target,
+            cardSource);
+        if (power == null)
+        {
+            return;
+        }
+
+        power.GetInternalData<Data>().CounterDamages.Enqueue(baseCounterDamage);
+        power.Flash();
+    }
+
+    /// <summary>
+    /// 敌方多段攻击的每一段均归零（只要仍持有层数或正在被同一攻击者弹反全程），
+    /// 超出后续 ModifyHpLost 阶段，任何一段都不造成伤害。
+    /// </summary>
     public override decimal ModifyDamageMultiplicative(
         Creature? target,
         decimal amount,
@@ -60,7 +107,8 @@ public sealed class HornetParryPower : ModPowerTemplate
         CardModel? cardSource,
         CardPlay? cardPlay)
     {
-        if (target != base.Owner
+        if (base.Owner == null
+            || target != base.Owner
             || dealer == null
             || dealer.Side != CombatSide.Enemy
             || !props.IsPoweredAttack())
@@ -68,13 +116,17 @@ public sealed class HornetParryPower : ModPowerTemplate
             return 1m;
         }
 
-        return 0.5m;
+        Data data = GetInternalData<Data>();
+        if (Amount > 0 || ReferenceEquals(data.ActiveParriedDealer, dealer))
+        {
+            return 0m;
+        }
+
+        return 1m;
     }
 
-    /// <summary>
-    /// 敌人攻击命中持有者后（含被格挡完全挡住）：拼刀 → 十字连斩 → 结算反击 → 滑步收招。
-    /// </summary>
-    public override async Task AfterDamageReceived(
+    /// <summary>仅登记本次攻击者（严禁在此提前消耗层数或反击）；多段攻击第 2 段起仍由 ActiveParriedDealer 保持全程归零。</summary>
+    public override Task AfterDamageReceived(
         PlayerChoiceContext choiceContext,
         Creature target,
         DamageResult result,
@@ -82,25 +134,73 @@ public sealed class HornetParryPower : ModPowerTemplate
         Creature? dealer,
         CardModel? cardSource)
     {
-        if (target != base.Owner
+        if (base.Owner == null
+            || target != base.Owner
             || dealer == null
             || dealer.Side != CombatSide.Enemy
-            || !props.IsPoweredAttack())
+            || !props.IsPoweredAttack()
+            || Amount <= 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        GetInternalData<Data>().ActiveParriedDealer = dealer;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// 整次敌方攻击行动（含全部段数）结束后统一消 1 层、反击并播放原版三段十字连斩演出。
+    /// </summary>
+    public override async Task AfterAttack(PlayerChoiceContext choiceContext, AttackCommand command)
+    {
+        if (base.Owner == null || command?.Attacker == null)
         {
             return;
         }
 
-        decimal counterDamage = Amount;
-        bool voltActive = HornetVoltFilamentPower.IsActiveFor(base.Owner);
-        await PowerCmd.Remove(this);
+        Data data = GetInternalData<Data>();
+        Creature? dealer = data.ActiveParriedDealer;
+        if (!ReferenceEquals(command.Attacker, dealer))
+        {
+            return;
+        }
 
-        HornetCreatureVisuals? visuals = HornetCreatureVisuals.TryGetForCreature(base.Owner);
-        Vector2? ownerCenter = HornetCombatVfx.GetCreatureCenter(base.Owner);
+        data.ActiveParriedDealer = null;
+
+        Creature owner = base.Owner;
+        decimal baseCounterDamage = data.CounterDamages.Count > 0
+            ? data.CounterDamages.Dequeue()
+            : FallbackCounterDamage;
+
+        if (Amount > 0)
+        {
+            await PowerCmd.Decrement(this);
+        }
+
+        if (dealer == null || owner.IsDead)
+        {
+            return;
+        }
+
+        decimal multiplier = HornetVoltFilamentPower.GetSilkSkillDamageMultiplier(owner.Player);
+        decimal counterDamage = Math.Round(baseCounterDamage * multiplier, MidpointRounding.AwayFromZero);
+        await PlayParryCounterPerformanceAsync(choiceContext, owner, dealer, counterDamage);
+    }
+
+    private static async Task PlayParryCounterPerformanceAsync(
+        PlayerChoiceContext choiceContext,
+        Creature owner,
+        Creature dealer,
+        decimal counterDamage)
+    {
+        HornetCreatureVisuals? visuals = HornetCreatureVisuals.TryGetForCreature(owner);
+        Vector2? ownerCenter = HornetCombatVfx.GetCreatureCenter(owner);
         Vector2? dealerCenter = !dealer.IsDead ? HornetCombatVfx.GetCreatureCenter(dealer) : null;
+        bool voltActive = HornetVoltFilamentPower.IsActiveFor(owner);
 
         // ===== 段 1：拼刀瞬间（Parry Clash + hornet_parry.wav + Parry Clash Effect） =====
         HornetCreatureVisuals.TryPlayForCreature(
-            base.Owner,
+            owner,
             ClashAnimName,
             vfxName: null,
             sfxPath: SilksongAssetPaths.CrossStitchParrySfx,
@@ -178,16 +278,16 @@ public sealed class HornetParryPower : ModPowerTemplate
 
             await Cmd.CustomScaledWait(0.26f, 0.32f);
 
-            if (counterDamage > 0m && !dealer.IsDead && !base.Owner.IsDead)
+            if (counterDamage > 0m && !dealer.IsDead && !owner.IsDead)
             {
-                await CreatureCmd.Damage(choiceContext, dealer, counterDamage, ValueProp.Unpowered, base.Owner, null, null);
+                await CreatureCmd.Damage(choiceContext, dealer, counterDamage, ValueProp.Unpowered, owner, null, null);
             }
 
-            if (voltActive && !dealer.IsDead && !base.Owner.IsDead)
+            if (voltActive && !dealer.IsDead && !owner.IsDead)
             {
                 await HornetVoltFilamentPower.ApplyBonusDamageAsync(
                     choiceContext,
-                    base.Owner,
+                    owner,
                     new List<Creature> { dealer },
                     1,
                     playSfx: false);
@@ -208,10 +308,10 @@ public sealed class HornetParryPower : ModPowerTemplate
             }
 
             bool combatStillRunning = CombatManager.Instance.IsInProgress && !CombatManager.Instance.IsOverOrEnding;
-            if (combatStillRunning && !base.Owner.IsDead)
+            if (combatStillRunning && !owner.IsDead)
             {
                 HornetCreatureVisuals.TryPlayForCreature(
-                    base.Owner,
+                    owner,
                     SkidAnimName,
                     vfxName: null,
                     fps: SkidFps);
@@ -220,13 +320,22 @@ public sealed class HornetParryPower : ModPowerTemplate
         }
     }
 
-    /// <summary>敌方回合结束：若未触发弹反则自动移除本 Power。</summary>
+    /// <summary>敌方回合结束：清理待反击队列并移除剩余未触发的弹反层数。</summary>
     public override async Task AfterSideTurnEnd(
         PlayerChoiceContext choiceContext,
         CombatSide side,
         IEnumerable<Creature> participants)
     {
-        if (side == CombatSide.Enemy && base.Owner.GetPower<HornetParryPower>() != null)
+        if (side != CombatSide.Enemy || base.Owner == null)
+        {
+            return;
+        }
+
+        Data data = GetInternalData<Data>();
+        data.CounterDamages.Clear();
+        data.ActiveParriedDealer = null;
+
+        if (Amount > 0)
         {
             await PowerCmd.Remove(this);
         }

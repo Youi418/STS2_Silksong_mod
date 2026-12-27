@@ -14,26 +14,27 @@ using SilksongMod.Mechanics;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 蓝色工具「纯净花环」（Wreath of Purity）：罕见，1(0) 费，技能，自身。
+/// 蓝色工具「纯净花环」（Wreath of Purity）：普通，1 费，技能，自身。
 /// 获得 8(12) 点格挡；按“手牌 → 抽牌堆”顺序扫描至多 2(3) 张可消耗（非 <see cref="CardKeyword.Eternal"/>，
 /// 即 <c>IsRemovable</c>）的 <see cref="CardType.Status"/> / <see cref="CardType.Curse"/> 牌并消耗，
-/// 每成功消耗 1 张立即获得 1 点灵丝；随后抽 1 张牌（即使没有可消耗牌也照常获得格挡并抽 1 张牌）。
+/// 每成功消耗 1 张立即获得 1 点灵丝（即使没有可消耗牌也照常获得格挡）。
 /// </summary>
 public sealed class HornetWreathOfPurity : HornetBlueToolCard
 {
     private const string AssetEntry = "silksong_mod_card_hornet_wreath_of_purity";
     private const int SilkPerExhaust = 1;
-    private const int DrawAfterCleanup = 1;
 
     public HornetWreathOfPurity()
-        : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self, AssetEntry)
+        : base(1, CardType.Skill, CardRarity.Common, TargetType.Self, AssetEntry)
     {
     }
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HoverTipFactory.Static(StaticHoverTip.Block),
+            HoverTipFactory.FromKeyword(CardKeyword.Exhaust));
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -77,11 +78,6 @@ public sealed class HornetWreathOfPurity : HornetBlueToolCard
                 await SilkResource.GainSilk(owner, SilkPerExhaust, this);
             }
         }
-
-        if (!owner.Creature.IsDead && !CombatManager.Instance.IsOverOrEnding)
-        {
-            await CardPileCmd.Draw(choiceContext, DrawAfterCleanup, owner);
-        }
     }
 
     private static void CollectExhaustibleCurses(
@@ -118,7 +114,6 @@ public sealed class HornetWreathOfPurity : HornetBlueToolCard
 
     protected override void OnUpgrade()
     {
-        base.EnergyCost.UpgradeBy(-1);
         base.DynamicVars.Block.UpgradeValueBy(4m);
         base.DynamicVars.Cards.UpgradeValueBy(1m);
     }

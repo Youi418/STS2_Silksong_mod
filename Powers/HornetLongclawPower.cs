@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
+using SilksongMod.Cards;
 using SilksongMod.Mechanics;
 using STS2RitsuLib.Scaffolding.Content;
 
@@ -18,7 +19,7 @@ namespace SilksongMod.Powers;
 
 /// <summary>
 /// 大黄蜂蓝色工具【长爪】状态（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Counter"/>）：
-/// - <see cref="PowerModel.Amount"/> = 溅射比例百分比 15(25)（多张叠加累加）；
+/// - <see cref="PowerModel.Amount"/> = 溅射比例百分比 20(40)（多张叠加累加）；
 /// - 每当持有者打出单体【织针】攻击牌（<see cref="HornetCrestRules.IsNeedleAttackCard"/>，
 ///   明确排除所有【蓄力斩】）对主目标造成伤害后（<see cref="AfterDamageGiven"/>），
 ///   按 <c>combatState.Enemies</c> 站位索引对主目标左右相邻（idx - 1 / idx + 1）的存活敌人
@@ -47,6 +48,12 @@ public sealed class HornetLongclawPower : ModPowerTemplate
         Creature target,
         CardModel? cardSource)
     {
+        // [收割者]攻击 自行完成 40% + 长爪合并溅射，避免【长爪】额外补打第二次溅射。
+        if (cardSource is HornetReaperAttack)
+        {
+            return;
+        }
+
         Creature? owner = base.Owner;
         if (owner == null
             || owner.IsDead
@@ -68,18 +75,44 @@ public sealed class HornetLongclawPower : ModPowerTemplate
             return;
         }
 
-        if (target.Side == owner.Side)
+        if (target.Side == owner.Side || result.TotalDamage <= 0)
         {
             return;
         }
 
-        int totalDamage = result.TotalDamage;
-        if (totalDamage <= 0)
+        await ApplyAdjacentSplashAsync(
+            choiceContext,
+            owner,
+            target,
+            result.TotalDamage,
+            Amount);
+    }
+
+    /// <summary>
+    /// 对主目标左右相邻的存活敌人各造成 1 次 <see cref="ValueProp.Unpowered"/> 溅射伤害
+    /// （<c>cardSource: null</c>，不递归触发任何伤害来源联动）。
+    /// 供【长爪】自身与 `[收割者]攻击` 的 40% 基础溅射共用。
+    /// </summary>
+    public static async Task ApplyAdjacentSplashAsync(
+        PlayerChoiceContext choiceContext,
+        Creature owner,
+        Creature primaryTarget,
+        int primaryTotalDamage,
+        decimal splashPercent)
+    {
+        if (owner == null
+            || owner.IsDead
+            || primaryTarget == null
+            || primaryTarget.Side == owner.Side
+            || primaryTotalDamage <= 0
+            || splashPercent <= 0m)
         {
             return;
         }
 
-        decimal splash = Math.Round(totalDamage * Amount / 100m, MidpointRounding.AwayFromZero);
+        decimal splash = Math.Round(
+            primaryTotalDamage * splashPercent / 100m,
+            MidpointRounding.AwayFromZero);
         if (splash <= 0m)
         {
             return;
@@ -95,7 +128,7 @@ public sealed class HornetLongclawPower : ModPowerTemplate
         int index = -1;
         for (int i = 0; i < enemies.Count; i++)
         {
-            if (ReferenceEquals(enemies[i], target))
+            if (ReferenceEquals(enemies[i], primaryTarget))
             {
                 index = i;
                 break;

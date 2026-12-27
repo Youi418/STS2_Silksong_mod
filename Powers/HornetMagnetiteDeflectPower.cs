@@ -23,7 +23,8 @@ namespace SilksongMod.Powers;
 ///   伤害预览复用同一纯函数，不修改任何状态；
 /// - <see cref="AfterModifyingHpLostAfterOsty"/> 仅在实际伤害结算且本 Power 确实改写了最终生命损失时被引擎回调，
 ///   此处消耗 1 层（归零由 <c>PowerCmd.Decrement</c> 自动移除）；
-/// - 敌方回合结束时由 <see cref="AfterSideTurnEnd"/>（<c>side == CombatSide.Enemy</c>）自动移除。
+/// - 直到大黄蜂下回合开始（<see cref="BeforeSideTurnStart"/>，<c>side == CombatSide.Player</c>）自动移除，
+///   完整覆盖本回合与接下来的敌方回合。
 /// </summary>
 public sealed class HornetMagnetiteDeflectPower : ModPowerTemplate
 {
@@ -84,13 +85,14 @@ public sealed class HornetMagnetiteDeflectPower : ModPowerTemplate
         }
     }
 
-    /// <summary>敌方回合结束时自动移除本 Power（仅本回合有效）。</summary>
-    public override async Task AfterSideTurnEnd(
+    /// <summary>大黄蜂下回合开始时自动移除本 Power（覆盖完整敌方回合）。</summary>
+    public override async Task BeforeSideTurnStart(
         PlayerChoiceContext choiceContext,
         CombatSide side,
-        IEnumerable<Creature> participants)
+        IReadOnlyList<Creature> participants,
+        ICombatState combatState)
     {
-        if (side == CombatSide.Enemy)
+        if (side == CombatSide.Player && base.Owner != null)
         {
             await PowerCmd.Remove(this);
         }

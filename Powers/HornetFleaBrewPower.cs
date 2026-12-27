@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
 using SilksongMod.Vfx;
@@ -34,6 +35,12 @@ public sealed class HornetFleaBrewPower : ModPowerTemplate
         SilksongAssetPaths.ExistsOrPlaceholder(
             SilksongAssetPaths.HornetFleaBrewPowerIcon(),
             SilksongAssetPaths.VanillaHornetFleaBrewPowerIconPlaceholder));
+
+    /// <summary>规范模板悬停预览返回通用规则文案；战斗内保持实时层数动态显示。</summary>
+    public override LocString Description =>
+        base.IsMutable
+            ? base.Description
+            : new LocString("powers", base.Id.Entry + ".preview");
 
     /// <summary>打出攻击牌后获得等同于当前层数的格挡。</summary>
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)

@@ -11,6 +11,9 @@ using SilksongMod.Characters;
 using SilksongMod.Powers;
 using SilksongMod.Vfx;
 
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Models.Powers;
+using SilksongMod.Mechanics;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -24,6 +27,12 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetTacks : HornetRedToolCard
 {
+    protected override IEnumerable<IHoverTip> ExtraRedToolHoverTips =>
+        HornetHoverTips.Combine(
+            HoverTipFactory.Static(StaticHoverTip.Block),
+            HoverTipFactory.FromPower<HornetTacksPower>(),
+            HoverTipFactory.FromPower<StrengthPower>());
+
     private const string AssetEntry = "silksong_mod_card_hornet_tacks";
     private const string TacksDamageVarName = "TacksDamage";
 

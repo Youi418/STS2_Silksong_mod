@@ -19,10 +19,11 @@ using SilksongMod.Vfx;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 白卡「灵丝风暴」（Thread Storm）：1 费 / 4 灵丝，攻击，对全体敌人造成 4(5) 点伤害 3(4) 次。
+/// 白卡「灵丝风暴」（Thread Storm）：稀有 2 费 / 4 灵丝，攻击，对单个敌人造成 6(8) 点伤害 4 次；
+/// 伏特丝追加 3 次 5 点伤害（单体目标）。
 /// 多段攻击仅播放一次角色动作（OnlyPlayAnimOnce）。
 /// 源码级三段式场景演出（全程 try...finally 必归位）：
-/// - 段 1：原地低伏蓄力 silk_storm_antic（6 帧 / 30 fps，0001..0006）同时平滑位移至敌群中心微滞空（-28px）；
+/// - 段 1：原地低伏蓄力 silk_storm_antic（6 帧 / 30 fps，0001..0006）同时平滑位移至目标敌人中心微滞空（-28px）；
 /// - 段 2：滞空发力 silk_storm_attack（16 帧乒乓 / 20 fps）+ silk_storm.ogg + 24 fps flash（原版 1.3849×1.05 非等比）
 ///   + PlayGrowingLoop 风暴球（20 fps，0000 起手后循环 0001..0008，0.8→1.7 0.25s 膨胀并缩回 1.2 淡出）
 ///   + 每段对所有当前存活敌人中心播确定性 slash1 / slash2 命中斩击（25 fps）；
@@ -70,27 +71,29 @@ public sealed class HornetSilkStorm : HornetSilkSkillCard
     ];
 
     public HornetSilkStorm()
-        : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies, "silksong_mod_card_hornet_silk_storm")
+        : base(2, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy, "silksong_mod_card_hornet_silk_storm")
     {
     }
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(4m, ValueProp.Move),
-        new RepeatVar(HitsVarName, 3)
+        new DamageVar(6m, ValueProp.Move),
+        new RepeatVar(HitsVarName, 4)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ICombatState? combatState = base.CombatState;
-        if (base.Owner == null || combatState == null)
+        Creature? target = cardPlay.Target;
+        if (base.Owner == null || combatState == null || target == null)
         {
             return;
         }
 
         int hits = base.DynamicVars[HitsVarName].IntValue;
         HornetCreatureVisuals? visuals = HornetCreatureVisuals.TryGetForCreature(base.Owner.Creature);
-        Vector2? enemyCenter = HornetCombatVfx.GetEnemySideCenter(combatState);
+        Vector2? targetCenter = HornetCombatVfx.GetCreatureCenter(target)
+                                ?? HornetCombatVfx.GetEnemySideCenter(combatState);
         bool voltActive = HornetVoltFilamentPower.IsActiveFor(base.Owner.Creature);
 
         try
@@ -102,14 +105,14 @@ public sealed class HornetSilkStorm : HornetSilkSkillCard
                 vfxName: null,
                 fps: AnticFps);
 
-            // 位移后的大黄蜂中心（敌群中心微滞空 -28px）；无位移时退回大黄蜂原中心。
-            Vector2? stormCenter = enemyCenter.HasValue
-                ? enemyCenter.Value + new Vector2(0f, HoverOffsetY)
+            // 位移后的大黄蜂中心（目标敌人中心微滞空 -28px）；无位移时退回大黄蜂原中心。
+            Vector2? stormCenter = targetCenter.HasValue
+                ? targetCenter.Value + new Vector2(0f, HoverOffsetY)
                 : HornetCombatVfx.GetCreatureCenter(base.Owner.Creature);
 
             if (visuals != null
                 && GodotObject.IsInstanceValid(visuals)
-                && enemyCenter.HasValue
+                && targetCenter.HasValue
                 && stormCenter.HasValue)
             {
                 visuals.TweenVisualToGlobalPosition(stormCenter.Value, DashVisualDuration);
@@ -190,13 +193,13 @@ public sealed class HornetSilkStorm : HornetSilkSkillCard
             var attack = DamageCmd.Attack(base.DynamicVars.Damage.BaseValue)
                 .FromCard(this, cardPlay)
                 .WithNoAttackerAnim()
-                .TargetingAllOpponents(combatState)
+                .Targeting(target)
                 .WithHitCount(hits)
                 .OnlyPlayAnimOnce()
                 .BeforeDamage(() =>
                 {
                     int segment = slashSegmentIndex++;
-                    PlayStormSlashes(combatState, segment, hasSlash1Frames, hasSlash2Frames);
+                    PlayStormSlashes(target, segment, hasSlash1Frames, hasSlash2Frames);
                     return Task.CompletedTask;
                 });
 
@@ -214,7 +217,7 @@ public sealed class HornetSilkStorm : HornetSilkSkillCard
                     choiceContext,
                     base.Owner.Creature,
                     hitTargets,
-                    2,
+                    3,
                     playSfx: false);
             }
 
@@ -251,63 +254,47 @@ public sealed class HornetSilkStorm : HornetSilkSkillCard
     }
 
     /// <summary>
-    /// 在每段命中时对场上所有当前存活敌人中心播确定性 slash1 / slash2（25 fps，确定性角度、缩放与小偏移）。
+    /// 在每段命中时对目标敌人中心播确定性 slash1 / slash2（25 fps，确定性角度、缩放与小偏移）。
     /// </summary>
     private static void PlayStormSlashes(
-        ICombatState combatState,
+        Creature? target,
         int segmentIndex,
         bool hasSlash1Frames,
         bool hasSlash2Frames)
     {
-        if (!hasSlash1Frames && !hasSlash2Frames)
+        if (target == null || target.IsDead || (!hasSlash1Frames && !hasSlash2Frames))
         {
             return;
         }
 
-        IReadOnlyList<Creature> enemies = combatState.HittableEnemies;
-        if (enemies == null)
+        Vector2? center = HornetCombatVfx.GetCreatureCenter(target);
+        if (!center.HasValue)
         {
             return;
         }
 
-        int enemyIndex = 0;
-        foreach (Creature enemy in enemies)
+        int pattern = segmentIndex;
+        bool useSlash1 = pattern % 2 == 0;
+        if ((useSlash1 && !hasSlash1Frames) || (!useSlash1 && !hasSlash2Frames))
         {
-            int currentEnemyIndex = enemyIndex++;
-            if (enemy == null || enemy.IsDead)
-            {
-                continue;
-            }
-
-            Vector2? center = HornetCombatVfx.GetCreatureCenter(enemy);
-            if (!center.HasValue)
-            {
-                continue;
-            }
-
-            int pattern = segmentIndex + currentEnemyIndex;
-            bool useSlash1 = pattern % 2 == 0;
-            if ((useSlash1 && !hasSlash1Frames) || (!useSlash1 && !hasSlash2Frames))
-            {
-                useSlash1 = !useSlash1;
-            }
-
-            if ((useSlash1 && !hasSlash1Frames) || (!useSlash1 && !hasSlash2Frames))
-            {
-                continue;
-            }
-
-            float angleDegrees = SlashAnglesDegrees[pattern % SlashAnglesDegrees.Length];
-            float slashScale = SlashScales[pattern % SlashScales.Length];
-            Vector2 offset = SlashOffsets[pattern % SlashOffsets.Length];
-            HornetCombatVfx.PlayAtPosition(
-                center.Value + offset,
-                useSlash1 ? Slash1Frame : Slash2Frame,
-                fps: SlashFps,
-                scale: slashScale,
-                rotationRadians: Mathf.DegToRad(angleDegrees),
-                loops: 1);
+            useSlash1 = !useSlash1;
         }
+
+        if ((useSlash1 && !hasSlash1Frames) || (!useSlash1 && !hasSlash2Frames))
+        {
+            return;
+        }
+
+        float angleDegrees = SlashAnglesDegrees[pattern % SlashAnglesDegrees.Length];
+        float slashScale = SlashScales[pattern % SlashScales.Length];
+        Vector2 offset = SlashOffsets[pattern % SlashOffsets.Length];
+        HornetCombatVfx.PlayAtPosition(
+            center.Value + offset,
+            useSlash1 ? Slash1Frame : Slash2Frame,
+            fps: SlashFps,
+            scale: slashScale,
+            rotationRadians: Mathf.DegToRad(angleDegrees),
+            loops: 1);
     }
 
     private static string FlashFrame(int index) =>
@@ -327,7 +314,6 @@ public sealed class HornetSilkStorm : HornetSilkSkillCard
 
     protected override void OnUpgrade()
     {
-        base.DynamicVars.Damage.UpgradeValueBy(1m);
-        base.DynamicVars[HitsVarName].UpgradeValueBy(1m);
+        base.DynamicVars.Damage.UpgradeValueBy(2m);
     }
 }

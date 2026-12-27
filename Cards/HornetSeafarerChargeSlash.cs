@@ -11,6 +11,7 @@ using SilksongMod.Characters;
 using SilksongMod.Mechanics;
 using SilksongMod.Vfx;
 
+using MegaCrit.Sts2.Core.HoverTips;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -21,6 +22,11 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetSeafarerChargeSlash : HornetCrestChargeSlashCard
 {
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            HornetHoverTips.Bind());
+
     private const string AssetEntry = "silksong_mod_card_hornet_seafarer_charge_slash";
     private const string SilkVar = "Silk";
 

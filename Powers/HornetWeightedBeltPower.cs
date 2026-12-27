@@ -19,26 +19,27 @@ namespace SilksongMod.Powers;
 
 /// <summary>
 /// 大黄蜂黄色工具【负重环带】状态（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Counter"/>）：
-/// - <see cref="PowerModel.Amount"/> = 每留 1 张未打出手牌在下回合开始提供的格挡值（3(4)，多张叠加累加）；
-/// - 内部 Data 记录 <c>SilkPerCard</c>（每打出 1 张负重环带 +1，多张叠加累加）与 <c>RetainedCount</c>；
-/// - 反编译核实回合流程（<c>CombatManager.EndPlayerTurnPhaseOne/Two</c>）：
-///   1. <see cref="BeforeSideTurnEnd"/> 早于 <c>DoTurnEnd</c> 与 <c>FlushPlayerHand</c>（自动弃手牌），
-///      此时统计持有者当前手牌数存入 <c>RetainedCount</c>；
-///   2. 下回合 <see cref="AfterPlayerTurnStart"/> 在格挡清零（<c>AfterBlockCleared</c>）与回合开始抽牌之后触发：
-///      若 <c>RetainedCount &gt; 0</c>，一次性给予 <c>RetainedCount × Amount</c> 格挡（<see cref="ValueProp.Unpowered"/>）
-///      与 <c>RetainedCount × SilkPerCard</c> 灵丝（<see cref="SilkResource.GainSilk"/>），并清零计数；
-/// - 敌方强制弃牌 / 塞牌免疫由 <see cref="Patches.HornetWeightedBeltBlockGeneratedCardsPatch"/> 与
-///   <see cref="Patches.HornetWeightedBeltBlockEnemyDiscardPatch"/> 精准拦截。
+/// - 内部 Data 按同回合多次打出线性累加 <c>BlockPerRetainedCard</c>（4/6）与 <c>SilkPerRetainedCard</c>（1）；
+/// - <see cref="BeforeSideTurnEnd"/>（玩家回合结束、手牌尚未弃置前）统计当前手牌数，锁定
+///   <c>PendingBlock = 手牌数 × BlockPerRetainedCard</c>、<c>PendingSilk = 手牌数 × SilkPerRetainedCard</c>；
+/// - <see cref="AfterPlayerTurnStart"/>（下回合开始、格挡已清零后）先移除本 Power，再一次性发放
+///   PendingBlock（<see cref="ValueProp.Unpowered"/>）与 PendingSilk。
 /// </summary>
 public sealed class HornetWeightedBeltPower : ModPowerTemplate
 {
     private sealed class Data
     {
-        /// <summary>每留 1 张未打出手牌下回合提供的灵丝（每打出 1 张负重环带 +1）。</summary>
-        public int SilkPerCard;
+        /// <summary>每留 1 张未打出手牌下回合提供的格挡（同回合多张累积）。</summary>
+        public decimal BlockPerRetainedCard;
 
-        /// <summary>上个我方回合结束时（弃手牌前）统计的手牌留牌数。</summary>
-        public int RetainedCount;
+        /// <summary>每留 1 张未打出手牌下回合提供的灵丝（同回合多张累积）。</summary>
+        public int SilkPerRetainedCard;
+
+        /// <summary>上回合结束锁定的待发放总格挡。</summary>
+        public decimal PendingBlock;
+
+        /// <summary>上回合结束锁定的待发放总灵丝。</summary>
+        public int PendingSilk;
     }
 
     public override PowerType Type => PowerType.Buff;
@@ -58,21 +59,24 @@ public sealed class HornetWeightedBeltPower : ModPowerTemplate
         return new Data();
     }
 
-    /// <summary>每留 1 张未打出手牌下回合提供的灵丝（规范实例返回默认 1）。</summary>
-    public int SilkPerCard => base.IsMutable ? GetInternalData<Data>().SilkPerCard : 1;
+    private decimal DisplayBlockPerCard =>
+        base.IsMutable ? GetInternalData<Data>().BlockPerRetainedCard : 4m;
 
-    /// <summary>动态描述：显示每张留牌提供的格挡（{Amount}）与灵丝（{SilkPerCard}）。</summary>
+    private int DisplaySilkPerCard =>
+        base.IsMutable ? GetInternalData<Data>().SilkPerRetainedCard : 1;
+
     public override LocString Description
     {
         get
         {
             LocString description = new("powers", base.Id.Entry + ".description");
-            description.Add("SilkPerCard", SilkPerCard);
+            description.Add("BlockPerCard", DisplayBlockPerCard);
+            description.Add("SilkPerCard", DisplaySilkPerCard);
             return description;
         }
     }
 
-    /// <summary>施加/叠加 1 层【负重环带】：格挡量累加，并累加每留牌灵丝倍率。</summary>
+    /// <summary>施加/叠加 1 张负重环带：累加每张留牌提供的格挡与灵丝。</summary>
     public static async Task ApplyWeightedBeltAsync(
         PlayerChoiceContext choiceContext,
         Creature target,
@@ -88,7 +92,7 @@ public sealed class HornetWeightedBeltPower : ModPowerTemplate
         HornetWeightedBeltPower? power = await PowerCmd.Apply<HornetWeightedBeltPower>(
             choiceContext,
             target,
-            blockPerCard,
+            1m,
             target,
             cardSource);
         if (power == null)
@@ -96,26 +100,12 @@ public sealed class HornetWeightedBeltPower : ModPowerTemplate
             return;
         }
 
-        power.GetInternalData<Data>().SilkPerCard += Math.Max(0, silkPerCard);
+        Data data = power.GetInternalData<Data>();
+        data.BlockPerRetainedCard += blockPerCard;
+        data.SilkPerRetainedCard += Math.Max(0, silkPerCard);
     }
 
-    /// <summary>指定玩家是否持有生效中的【负重环带】（供 Harmony 拦截补丁 O(1) 判定）。</summary>
-    public static bool HasBeltShield(Player? player)
-    {
-        return player?.Creature?.GetPower<HornetWeightedBeltPower>() is { Amount: > 0 };
-    }
-
-    /// <summary>供 Harmony 拦截补丁在成功拦下敌方塞牌 / 强制弃牌时触发持有者的 Power Flash 反馈。</summary>
-    public static void FlashShieldFor(Player? player)
-    {
-        HornetWeightedBeltPower? power = player?.Creature?.GetPower<HornetWeightedBeltPower>();
-        if (power != null && power.IsMutable && power.Amount > 0)
-        {
-            power.Flash();
-        }
-    }
-
-    /// <summary>我方回合结束（手牌尚未弃置前）：统计当前手牌数。</summary>
+    /// <summary>我方回合结束（手牌尚未弃置前）：统计当前手牌数并锁定待发放格挡与灵丝。</summary>
     public override Task BeforeSideTurnEnd(
         PlayerChoiceContext choiceContext,
         CombatSide side,
@@ -134,11 +124,14 @@ public sealed class HornetWeightedBeltPower : ModPowerTemplate
         }
 
         CardPile? hand = CardPile.Get(PileType.Hand, player);
-        GetInternalData<Data>().RetainedCount = hand?.Cards.Count ?? 0;
+        int count = hand?.Cards.Count ?? 0;
+        Data data = GetInternalData<Data>();
+        data.PendingBlock = count * data.BlockPerRetainedCard;
+        data.PendingSilk = count * Math.Max(0, data.SilkPerRetainedCard);
         return Task.CompletedTask;
     }
 
-    /// <summary>下回合开始（格挡已清零、回合开始抽牌之后）：按上回合留牌数一次性给予格挡与灵丝。</summary>
+    /// <summary>下回合开始（格挡已清零）：先移除本 Power，再一次性发放待结算格挡与灵丝。</summary>
     public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
     {
         Creature? owner = base.Owner;
@@ -148,24 +141,26 @@ public sealed class HornetWeightedBeltPower : ModPowerTemplate
         }
 
         Data data = GetInternalData<Data>();
-        int retained = data.RetainedCount;
-        data.RetainedCount = 0;
-        if (retained <= 0)
+        decimal pendingBlock = data.PendingBlock;
+        int pendingSilk = data.PendingSilk;
+        data.PendingBlock = 0m;
+        data.PendingSilk = 0;
+
+        await PowerCmd.Remove(this);
+
+        if (owner.IsDead)
         {
             return;
         }
 
-        decimal block = retained * Amount;
-        int silk = retained * Math.Max(0, data.SilkPerCard);
-
-        if (block > 0m && !owner.IsDead)
+        if (pendingBlock > 0m)
         {
-            await CreatureCmd.GainBlock(owner, block, ValueProp.Unpowered, null);
+            await CreatureCmd.GainBlock(owner, pendingBlock, ValueProp.Unpowered, null);
         }
 
-        if (silk > 0 && !owner.IsDead)
+        if (pendingSilk > 0 && !owner.IsDead)
         {
-            await SilkResource.GainSilk(player, silk, this);
+            await SilkResource.GainSilk(player, pendingSilk, this);
         }
     }
 

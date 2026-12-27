@@ -7,18 +7,21 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
 using SilksongMod.Audio;
 using SilksongMod.Characters;
 using SilksongMod.Vfx;
 
+using MegaCrit.Sts2.Core.HoverTips;
+using SilksongMod.Mechanics;
 namespace SilksongMod.Cards;
 
 /// <summary>
 /// 红色工具「机轮刃」：罕见，1 费 / 弹药 2(3)，攻击 / 全体；
 /// 对随机存活敌人造成 2(3) 点伤害 7 次，每次命中使用确定性 RNG
-/// <c>RunState.Rng.CombatTargets.NextItem</c> 实时选取存活敌人。
+/// <c>RunState.Rng.CombatTargets.NextItem</c> 实时选取存活敌人；每次命中目标后立即对其施加 1 层原版【虚弱】。
 /// 原版表现：ToolThrow Q / Alt Q（8 帧 @40 FPS 交替）→ 0.05s 出手播 throw_effect → 大黄蜂前方播
 /// Wheel_Unfold（16 帧 @50 FPS = 0.32s，原版真实展开速度！）→ 展开完毕瞬间播 tool_cogwork_saw.ogg 并启动
 /// Wheel_Spin（15 FPS，1.30×）冲入敌阵碾压 0.42s，沿途持续喷射 Wheel_Sparks（20 FPS）；
@@ -26,6 +29,10 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetCogworkSaw : HornetRedToolCard
 {
+    protected override IEnumerable<IHoverTip> ExtraRedToolHoverTips =>
+        HornetHoverTips.Combine(
+            HoverTipFactory.FromPower<WeakPower>());
+
     private const string AssetEntry = "silksong_mod_card_hornet_cogwork_saw";
     private const int HitCount = 7;
     private const decimal BaseDamage = 2m;
@@ -117,6 +124,10 @@ public sealed class HornetCogworkSaw : HornetRedToolCard
             if (target != null && !target.IsDead)
             {
                 await ExecuteRedToolHitAsync(this, choiceContext, cardPlay, target, damage);
+                if (!target.IsDead && target.CanReceivePowers && !owner.Creature.IsDead)
+                {
+                    await PowerCmd.Apply<WeakPower>(choiceContext, target, 1m, owner.Creature, this);
+                }
             }
 
             await WaitToolTimingAsync(HitRhythm);

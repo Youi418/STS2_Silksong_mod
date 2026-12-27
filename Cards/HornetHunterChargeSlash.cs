@@ -15,16 +15,24 @@ using SilksongMod.Characters;
 using SilksongMod.Mechanics;
 using SilksongMod.Vfx;
 
+using MegaCrit.Sts2.Core.HoverTips;
+using SilksongMod.Powers;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 猎手纹章「蓄力斩」形态：3 费，攻击，保留，无【织针】标签；
+/// 猎手纹章「蓄力斩」形态（初始牌 Basic，可自由删除/变形，不进入奖励/商店/随机/变形池）：
+/// 3 费，攻击，保留，无【织针】标签；
 /// 0.08s 冲至目标前方 → charge_hunter_slash（25 FPS）+ 能量环 + 正反交叉双弧大斩（间隔 0.15s）
 /// → 对单个敌人造成 9(12) 点伤害 2 次并轻微震屏 → 平滑归位，随后独立产丝 +2 点；
 /// 通过猎手纹章 <see cref="Relics.HornetHunterCrest.ChargeAttackCardType"/> 接入猎手【专注】乘区与跨纹章切换继承。
 /// </summary>
 public sealed class HornetHunterChargeSlash : HornetCrestChargeSlashCard
 {
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            HoverTipFactory.FromPower<HornetHunterFocusPower>());
+
     private const string AssetEntry = "silksong_mod_card_hornet_hunter_charge_slash";
     private const string SilkVar = "Silk";
     private const string RepeatVarName = "Repeat";
@@ -48,9 +56,6 @@ public sealed class HornetHunterChargeSlash : HornetCrestChargeSlashCard
         : base(AssetEntry)
     {
     }
-
-    /// <summary>唯一进入常规卡池的蓄力斩代表形态（池权重严格 1×），其余 7 张纹章形态仅由切纹章/展示对齐生成。</summary>
-    public override bool IsPoolRepresentative => true;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

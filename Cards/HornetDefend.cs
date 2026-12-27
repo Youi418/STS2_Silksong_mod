@@ -10,6 +10,8 @@ using SilksongMod.Assets;
 using SilksongMod.Characters;
 using STS2RitsuLib.Scaffolding.Content;
 
+using MegaCrit.Sts2.Core.HoverTips;
+using SilksongMod.Mechanics;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -28,6 +30,11 @@ public sealed class HornetDefend : ModCardTemplate
     }
 
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(AssetEntry);
+
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            HoverTipFactory.Static(StaticHoverTip.Block));
 
     public override bool GainsBlock => true;
 

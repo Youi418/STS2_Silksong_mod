@@ -44,6 +44,16 @@ public static class SilksongModInitializer
                 iconPath: null,
                 cardDescriptionPlacement: ModKeywordCardDescriptionPlacement.AfterCardDescription,
                 includeInCardHoverTip: true)
+            .CardKeywordOwnedByLocNamespace(
+                SilkKeywords.WornStem,
+                iconPath: null,
+                cardDescriptionPlacement: ModKeywordCardDescriptionPlacement.AfterCardDescription,
+                includeInCardHoverTip: true)
+            .CardKeywordOwnedByLocNamespace(
+                SilkKeywords.ForeseeStem,
+                iconPath: null,
+                cardDescriptionPlacement: ModKeywordCardDescriptionPlacement.None,
+                includeInCardHoverTip: true)
             // 大黄蜂（Hornet）
             .Character<Hornet>()
             // 大黄蜂：Batch 2 初始定稿牌（4 [猎手]攻击 + 4 丝幕防御 + 1 [猎手]缚丝）、过渡牌、独立防崩奖励占位牌
@@ -63,7 +73,7 @@ public static class SilksongModInitializer
             .Card<HornetCardPool, HornetStingShard>()
             .Card<HornetCardPool, HornetTacks>()
             .Card<HornetCardPool, HornetLongpin>()
-            .Card<HornetCardPool, HornetCastReel>()
+            .Card<HornetCardPool, HornetLinecaster>()
             .Card<HornetCardPool, HornetCurveclaw>()
             .Card<HornetCardPool, HornetCurvesickle>()
             // 新大黄蜂红卡池（Phase 3B 第二批 8 张红色工具）
@@ -86,6 +96,13 @@ public static class SilksongModInitializer
             .Card<HornetCardPool, HornetPlasmiumPhial>()
             // 新大黄蜂通用基底卡池（Phase 1A 上篇）
             .Card<HornetCardPool, HornetSwiftNeedleDash>()
+            .Card<HornetCardPool, HornetUpSlash>()
+            .Card<HornetCardPool, HornetDownSlash>()
+            .Card<HornetCardPool, HornetChallenge>()
+            .Card<HornetCardPool, HornetCancelRecovery>()
+            .Card<HornetCardPool, HornetPollenShriek>()
+            .Card<HornetCardPool, HornetCoralImpact>()
+            .Card<HornetCardPool, HornetBladeDive>()
             .Card<HornetCardPool, HornetSwiftStep>()
             .Card<HornetCardPool, HornetSpiderClimb>()
             .Card<HornetCardPool, HornetSilkAscension>()
@@ -160,9 +177,31 @@ public static class SilksongModInitializer
             .Card<HornetCardPool, HornetShellSatchel>()
             .Card<HornetCardPool, HornetShardPendant>()
             .Card<HornetCardPool, HornetThiefsMark>()
+            .Card<HornetCardPool, HornetDeadBugsPurse>()
+            // 新大黄蜂技能牌扩容：8 张通用基底技能牌（不可插入四色织入槽、不带织针）
+            .Card<HornetCardPool, HornetCondenseSilk>()
+            .Card<HornetCardPool, HornetRingStep>()
+            .Card<HornetCardPool, HornetRallyCall>()
+            .Card<HornetCardPool, HornetSmokeFlash>()
+            .Card<HornetCardPool, HornetTwinHearts>()
+            .Card<HornetCardPool, HornetLendMeYourSilk>()
+            .Card<HornetCardPool, HornetVoidTide>()
+            .Card<HornetCardPool, HornetAbyssalDive>()
+            // 投线器 10 张衍生鱼牌：仅注册至原版 TokenCardPool（图鉴衍生牌分页），绝不进入 HornetCardPool/奖励/商店/发现/变形池
+            .Card<TokenCardPool, HornetFishShellHermit>()
+            .Card<TokenCardPool, HornetFishShardfin>()
+            .Card<TokenCardPool, HornetFishSpindlefin>()
+            .Card<TokenCardPool, HornetFishFlinnlin>()
+            .Card<TokenCardPool, HornetFishGreenleaf>()
+            .Card<TokenCardPool, HornetFishPlasmella>()
+            .Card<TokenCardPool, HornetFishSpitSquittle>()
+            .Card<TokenCardPool, HornetFishSaltUrchin>()
+            .Card<TokenCardPool, HornetFishGrandSeaGel>()
+            .Card<TokenCardPool, HornetFishLadysVeil>()
             // 事件 E2 任务诅咒牌【寄生诅咒】：注册进原版诅咒池以便 ModelDb 索引，但 CanBeGeneratedByModifiers = false 防入随机诅咒池
             .Card<CurseCardPool, HornetParasiteCurse>()
             .Relic<HornetRelicPool, WeaverSpindle>()
+            .Relic<HornetRelicPool, HornetUpgradedWeaverSpindle>()
             .Relic<HornetRelicPool, HornetHunterCrest>()
             // 礼拜堂三大纹章（Event 稀有度，仅事件/控制台获取）
             .Relic<HornetRelicPool, HornetReaperCrest>()
@@ -196,6 +235,7 @@ public static class SilksongModInitializer
             // 大黄蜂专属状态 Power：猎手专注 / 弹反 / 燃烧符文
             .Power<HornetHunterFocusPower>()
             .Power<HornetParryPower>()
+            .Power<HornetPhasedPower>()
             .Power<HornetBurningRunePower>()
             .Power<HornetSwiftStepPower>()
             .Power<HornetSylphsongPower>()
@@ -207,7 +247,6 @@ public static class SilksongModInitializer
             .Power<HornetBeastBindPower>()
             // Boss 掉落纹章回合缚丝 Power
             .Power<HornetShamanBindPower>()
-            .Power<HornetSeafarerBindPower>()
             // 女巫纹章专属负面状态【扭曲根须】
             .Power<HornetTwistedRootsPower>()
             // 红色工具专属状态（Phase 3A）：空中锋刺 / 钉刺
@@ -221,8 +260,7 @@ public static class SilksongModInitializer
             .Power<HornetFleaBrewPower>()
             .Power<HornetPlasmiumArmorPower>()
             .Power<HornetPlasmiumOverloadPower>()
-            // 蓝色工具专属状态（Phase 4A）：花毒 / 花芯囊 / 伏特丝 / 护佑钟 / 双瞳 / 锯齿环 / 织光仪 / 注丝套针 / 丝轴延展器
-            .Power<HornetPollipPoisonPower>()
+            // 蓝色工具专属状态（Phase 4A）：花芯囊 / 伏特丝 / 护佑钟 / 德鲁伊双瞳 / 锯齿环 / 织光仪 / 注丝套针 / 丝轴延展器
             .Power<HornetPollipPouchPower>()
             .Power<HornetVoltFilamentPower>()
             .Power<HornetWardingBellPower>()
@@ -244,15 +282,19 @@ public static class SilksongModInitializer
             .Power<HornetDeepPearlPower>()
             .Power<HornetFracturedMaskPower>()
             .Power<HornetMemoryCrystalPower>()
-            .Power<HornetSnitchPickPower>()
             // 黄色工具专属状态（Phase 5A）：磁石偏转
             .Power<HornetMagnetiteDeflectPower>()
-            // 黄色工具专属状态（Phase 5B）：棘刺手环 / 负重环带 / 壳囊 / 碎壳挂坠 / 窃贼印记
+            // 黄色工具专属状态（Phase 5B 技能化）：棘刺手环 / 负重环带 / 碎壳挂坠 / 窃贼印记 / 能量保留
             .Power<HornetBarbedBraceletPower>()
             .Power<HornetWeightedBeltPower>()
-            .Power<HornetShellSatchelPower>()
             .Power<HornetShardPendantPower>()
             .Power<HornetThiefsMarkPower>()
+            .Power<HornetConserveEnergyPower>()
+            // 技能牌扩容新增状态：借我点丝免耗 / 征骑号令 / 虚空浪潮 / 深潜突袭
+            .Power<HornetFreeSilkPower>()
+            .Power<HornetRallyCallPower>()
+            .Power<HornetVoidTidePower>()
+            .Power<HornetAbyssalDivePower>()
             // 事件 E1 · 织巢礼拜堂（仅注册到第 1 层事件池：Overgrowth 默认 Act 1 与 Underdocks 变体 Act 1）
             .ActEvent<Overgrowth, HornetWeaverChapelEvent>()
             .ActEvent<Underdocks, HornetWeaverChapelEvent>()
@@ -276,7 +318,7 @@ public static class SilksongModInitializer
             .ActEvent<Hive, HornetShamanChapelEvent>()
             .Apply();
 
-        // 齿轮蜂命中联动：【花芯囊】通过事件为齿轮蜂合计伤害追加【花毒】。
+        // 齿轮蜂命中联动：【花芯囊】通过事件为齿轮蜂合计伤害追加原版【中毒】。
         HornetCogflyManager.OnCogflyDamagedEnemy -= HornetPollipPouchPower.HandleCogflyDamagedEnemyAsync;
         HornetCogflyManager.OnCogflyDamagedEnemy += HornetPollipPouchPower.HandleCogflyDamagedEnemyAsync;
 
@@ -284,6 +326,7 @@ public static class SilksongModInitializer
         // 灵丝计数器挂载、敌人行动穿盾段数重置、织者纺锤/纹章受保护遗物拦截、[纹章]缚丝锁定牌组卡拦截、纹章读档状态同步
         var hornetRulePatcher = RitsuLibFramework.CreatePatcher(ModId, "HornetRulePatches");
         hornetRulePatcher.RegisterPatch<HornetSilkCounterAttachPatch>();
+        hornetRulePatcher.RegisterPatch<HornetAncientStarterRelicUpgradePatch>();
         hornetRulePatcher.RegisterPatch<HornetEnemyMoveSegmentResetPatch>();
         hornetRulePatcher.RegisterPatch<HornetProtectedRelicMeltPatch>();
         hornetRulePatcher.RegisterPatch<HornetProtectedRelicRemovePatch>();
@@ -294,9 +337,6 @@ public static class SilksongModInitializer
         hornetRulePatcher.RegisterPatch<HornetLockedDeckCardRemoveGuardPatch>();
         hornetRulePatcher.RegisterPatch<HornetLockedDeckCardTransformGuardPatch>();
         hornetRulePatcher.RegisterPatch<HornetCrestInventorySyncPatch>();
-        hornetRulePatcher.RegisterPatch<HornetSeafarerTrueDamagePatch>();
-        hornetRulePatcher.RegisterPatch<HornetWeightedBeltBlockGeneratedCardsPatch>();
-        hornetRulePatcher.RegisterPatch<HornetWeightedBeltBlockEnemyDiscardPatch>();
         hornetRulePatcher.RegisterPatch<HornetMagmaBellPreventLoseMaxHpPatch>();
         hornetRulePatcher.RegisterPatch<HornetRelicInventoryAnimateRedirectPatch>();
         hornetRulePatcher.RegisterPatch<HornetMerchantShopPatch>();
@@ -307,6 +347,7 @@ public static class SilksongModInitializer
         patcher.RegisterPatch<HornetCardPortraitPatch>();
         patcher.RegisterPatch<HornetCardPoolResetPatch>();
         patcher.RegisterPatch<HornetEnergyIconPathPatch>();
+        patcher.RegisterPatch<HornetTokenCardLibraryMiscFilterPatch>();
         patcher.PatchAll();
 
         var audioPatcher = RitsuLibFramework.CreatePatcher(ModId, "HornetSelectAudioPatches");

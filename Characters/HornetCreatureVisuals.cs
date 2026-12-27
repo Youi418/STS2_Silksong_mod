@@ -72,6 +72,12 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
     private bool _vfxFinishedConnected;
     private Tween? _visualMoveTween;
     private Tween? _bodyFlashTween;
+    private Tween? _visualAlphaTween;
+    private Tween? _abyssalTween;
+    private bool _hasAbyssalBaseline;
+    private Vector2 _abyssalBaselinePosition = Vector2.Zero;
+    private Vector2 _abyssalBaselineScale = Vector2.One;
+    private Color _abyssalBaselineModulate = Colors.White;
 
     /// <summary>本体序列帧节点（节点名固定为 AnimatedSprite2D，便于 RitsuLib 后端自动发现）。</summary>
     public AnimatedSprite2D? BodySprite => GetNodeOrNull<AnimatedSprite2D>(BodySpritePath);
@@ -93,6 +99,8 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
     {
         KillVisualMoveTween();
         KillBodyFlashTween();
+        KillVisualAlphaTween();
+        KillAbyssalTween();
         base._ExitTree();
     }
 
@@ -311,6 +319,45 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
                 GetOrLoadVfxFrames("hunter_attack_vfx");
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.HunterAttackSfx);
                 break;
+            // ---- Phase 6 通用攻击牌扩容与三 Boss 技能动作/音效预热 ----
+            case SilksongMod.Cards.HornetUpSlash:
+                GetOrLoadBodyFrames("up_slash");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.CrestHunterSlashSfx);
+                break;
+            case SilksongMod.Cards.HornetDownSlash:
+                GetOrLoadBodyFrames("hunter_attack");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.CrestHunterSlashSfx);
+                break;
+            case SilksongMod.Cards.HornetChallenge:
+                GetOrLoadBodyFrames("challenge_taunt");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ChallengeGaramaSfx);
+                break;
+            case SilksongMod.Cards.HornetCancelRecovery:
+            case SilksongMod.Cards.HornetSnitchPick:
+                GetOrLoadBodyFrames("hunter_attack");
+                GetOrLoadVfxFrames("hunter_attack_vfx");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.HunterAttackSfx);
+                break;
+            case SilksongMod.Cards.HornetPollenShriek:
+                GetOrLoadBodyFrames("challenge_taunt");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.PollenShriekScreamSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.PollenShriekAnticSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.PollenShriekExplodeSfx);
+                break;
+            case SilksongMod.Cards.HornetCoralImpact:
+                GetOrLoadBodyFrames("hunter_attack");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.CoralSpearAnticSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.CoralSpearEnter1Sfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.CoralSpearEnter2Sfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.CoralSpearDestroySfx);
+                break;
+            case SilksongMod.Cards.HornetBladeDive:
+                GetOrLoadBodyFrames("hunter_attack");
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.CarmelitaJumpSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.CarmelitaSpinSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.CarmelitaSpinLandSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.CarmelitaSpikesSfx);
+                break;
             case SilksongMod.Cards.HornetDefend:
             case SilksongMod.Cards.HornetSwiftStep:
             case SilksongMod.Cards.HornetSpiderClimb:
@@ -427,9 +474,18 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
                 PreloadToolThrowPair();
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolLongpinSfx);
                 break;
-            case SilksongMod.Cards.HornetCastReel:
+            case SilksongMod.Cards.HornetLinecaster:
                 GetOrLoadBodyFrames("linecaster_throw");
-                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.ToolCastReelSfx);
+                PreloadToolThrowPair();
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.FishingThrowSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.FishingCatchSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.FishTossSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.FishSplatSfx);
+                break;
+            case SilksongMod.Cards.HornetFishTokenCard:
+                PreloadToolThrowPair();
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.FishTossSfx);
+                HornetCombatAudio.PreloadSfx(SilksongAssetPaths.FishSplatSfx);
                 break;
             case SilksongMod.Cards.HornetCurveclaw:
                 PreloadToolThrowPair();
@@ -659,6 +715,228 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
 
         KillVisualMoveTween();
         visuals.Position = Vector2.Zero;
+    }
+
+    /// <summary>
+    /// 纯表现层：设置 %Visuals 整体透明度（潜伏虚空半透明 / 恢复实体）。
+    /// <paramref name="duration"/> &lt;= 0 立即生效；&gt; 0 时平滑过渡。仅影响表现层，不触碰本体逻辑坐标与伤害。
+    /// </summary>
+    public void SetVisualAlpha(float alpha, float duration = 0f)
+    {
+        Node2D? visuals = GetNodeOrNull<Node2D>("%Visuals");
+        if (visuals == null || !GodotObject.IsInstanceValid(visuals))
+        {
+            return;
+        }
+
+        KillVisualAlphaTween();
+        float clamped = Mathf.Clamp(alpha, 0f, 1f);
+        Color current = visuals.Modulate;
+        Color target = new(current.R, current.G, current.B, clamped);
+        if (duration <= 0f || !IsInsideTree())
+        {
+            visuals.Modulate = target;
+            return;
+        }
+
+        _visualAlphaTween = visuals.CreateTween();
+        _visualAlphaTween.TweenProperty(visuals, "modulate", target, duration)
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.Out);
+    }
+
+    private void KillVisualAlphaTween()
+    {
+        try
+        {
+            _visualAlphaTween?.Kill();
+        }
+        catch (Exception)
+        {
+            // Tween 可能已随节点释放或自然结束，忽略。
+        }
+
+        _visualAlphaTween = null;
+    }
+
+    /// <summary>
+    /// 【深潜突袭】Phase 1：让大黄蜂本体真正沉入深渊黑池——
+    /// %Visuals 向下位移 <paramref name="sinkY"/>、Scale.Y 压扁至 0.15、Modulate.A 归 0，耗时 <paramref name="duration"/>；
+    /// 沉没完成后隐藏 %Visuals，确保整个敌方回合完全不可见。
+    /// </summary>
+    public void PlayAbyssalSubmerge(float duration = 0.22f, float sinkY = 70f)
+    {
+        Node2D? visuals = GetNodeOrNull<Node2D>("%Visuals");
+        if (visuals == null || !GodotObject.IsInstanceValid(visuals))
+        {
+            return;
+        }
+
+        KillVisualMoveTween();
+        KillVisualAlphaTween();
+        KillAbyssalTween();
+        if (!_hasAbyssalBaseline)
+        {
+            _abyssalBaselinePosition = visuals.Position;
+            _abyssalBaselineScale = visuals.Scale;
+            _abyssalBaselineModulate = visuals.Modulate;
+            _hasAbyssalBaseline = true;
+        }
+
+        float safeDuration = Mathf.Max(0.05f, duration);
+        Vector2 targetPosition = _abyssalBaselinePosition + new Vector2(0f, sinkY);
+        Vector2 targetScale = new Vector2(_abyssalBaselineScale.X, _abyssalBaselineScale.Y * 0.15f);
+        Color targetModulate = new(
+            _abyssalBaselineModulate.R,
+            _abyssalBaselineModulate.G,
+            _abyssalBaselineModulate.B,
+            0f);
+        visuals.Visible = true;
+        if (!IsInsideTree() || safeDuration <= 0.001f)
+        {
+            visuals.Position = targetPosition;
+            visuals.Scale = targetScale;
+            visuals.Modulate = targetModulate;
+            visuals.Visible = false;
+            return;
+        }
+
+        _abyssalTween = visuals.CreateTween();
+        _abyssalTween.SetParallel(true);
+        _abyssalTween.TweenProperty(visuals, "position", targetPosition, safeDuration)
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.In);
+        _abyssalTween.TweenProperty(visuals, "scale", targetScale, safeDuration)
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.In);
+        _abyssalTween.TweenProperty(visuals, "modulate", targetModulate, safeDuration)
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.In);
+        _abyssalTween.Finished += () =>
+        {
+            if (GodotObject.IsInstanceValid(visuals) && !visuals.IsQueuedForDeletion() && _hasAbyssalBaseline)
+            {
+                visuals.Position = _abyssalBaselinePosition + new Vector2(0f, sinkY);
+                visuals.Scale = new Vector2(_abyssalBaselineScale.X, _abyssalBaselineScale.Y * 0.15f);
+                visuals.Modulate = new Color(
+                    _abyssalBaselineModulate.R,
+                    _abyssalBaselineModulate.G,
+                    _abyssalBaselineModulate.B,
+                    0f);
+                visuals.Visible = false;
+            }
+        };
+    }
+
+    /// <summary>
+    /// 【深潜突袭】Phase 3：大黄蜂从地下 Y+70 弹射回原位，恢复原 Scale 与 Modulate.A = 1，耗时 <paramref name="duration"/>。
+    /// </summary>
+    public void PlayAbyssalEmerge(float duration = 0.18f)
+    {
+        Node2D? visuals = GetNodeOrNull<Node2D>("%Visuals");
+        if (visuals == null || !GodotObject.IsInstanceValid(visuals))
+        {
+            ClearAbyssalBaseline();
+            return;
+        }
+
+        KillVisualMoveTween();
+        KillVisualAlphaTween();
+        KillAbyssalTween();
+        Vector2 restorePosition = _hasAbyssalBaseline ? _abyssalBaselinePosition : Vector2.Zero;
+        Vector2 restoreScale = _hasAbyssalBaseline ? _abyssalBaselineScale : Vector2.One;
+        Color restoreModulate = _hasAbyssalBaseline ? _abyssalBaselineModulate : Colors.White;
+        restoreModulate = new Color(restoreModulate.R, restoreModulate.G, restoreModulate.B, 1f);
+        float safeDuration = Mathf.Max(0.05f, duration);
+
+        visuals.Visible = true;
+        // 若此前处于沉没态，确保从地下起点开始弹射。
+        if (_hasAbyssalBaseline)
+        {
+            visuals.Position = restorePosition + new Vector2(0f, 70f);
+            visuals.Scale = new Vector2(restoreScale.X, restoreScale.Y * 0.15f);
+            visuals.Modulate = new Color(restoreModulate.R, restoreModulate.G, restoreModulate.B, 0f);
+        }
+
+        if (!IsInsideTree() || safeDuration <= 0.001f)
+        {
+            visuals.Position = restorePosition;
+            visuals.Scale = restoreScale;
+            visuals.Modulate = restoreModulate;
+            visuals.Visible = true;
+            ClearAbyssalBaseline();
+            return;
+        }
+
+        _abyssalTween = visuals.CreateTween();
+        _abyssalTween.SetParallel(true);
+        _abyssalTween.TweenProperty(visuals, "position", restorePosition, safeDuration)
+            .SetTrans(Tween.TransitionType.Back)
+            .SetEase(Tween.EaseType.Out);
+        _abyssalTween.TweenProperty(visuals, "scale", restoreScale, safeDuration)
+            .SetTrans(Tween.TransitionType.Back)
+            .SetEase(Tween.EaseType.Out);
+        _abyssalTween.TweenProperty(visuals, "modulate", restoreModulate, safeDuration)
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.Out);
+        _abyssalTween.Finished += () =>
+        {
+            if (GodotObject.IsInstanceValid(visuals) && !visuals.IsQueuedForDeletion())
+            {
+                visuals.Position = restorePosition;
+                visuals.Scale = restoreScale;
+                visuals.Modulate = restoreModulate;
+                visuals.Visible = true;
+            }
+
+            ClearAbyssalBaseline();
+        };
+    }
+
+    /// <summary>
+    /// 无条件立即恢复 %Visuals 的 Position / Scale / Modulate.A = 1 与 Visible = true，并清理深渊 Tween。
+    /// 用于下回合兜底、死亡、Power 被移除与战斗结束，绝不留下隐身或错位。
+    /// </summary>
+    public void RestoreAbyssalImmediate()
+    {
+        KillVisualMoveTween();
+        KillVisualAlphaTween();
+        KillAbyssalTween();
+        Node2D? visuals = GetNodeOrNull<Node2D>("%Visuals");
+        if (visuals != null && GodotObject.IsInstanceValid(visuals))
+        {
+            Vector2 restorePosition = _hasAbyssalBaseline ? _abyssalBaselinePosition : Vector2.Zero;
+            Vector2 restoreScale = _hasAbyssalBaseline ? _abyssalBaselineScale : Vector2.One;
+            Color restoreModulate = _hasAbyssalBaseline ? _abyssalBaselineModulate : Colors.White;
+            visuals.Position = restorePosition;
+            visuals.Scale = restoreScale;
+            visuals.Modulate = new Color(restoreModulate.R, restoreModulate.G, restoreModulate.B, 1f);
+            visuals.Visible = true;
+        }
+
+        ClearAbyssalBaseline();
+    }
+
+    private void ClearAbyssalBaseline()
+    {
+        _hasAbyssalBaseline = false;
+        _abyssalBaselinePosition = Vector2.Zero;
+        _abyssalBaselineScale = Vector2.One;
+        _abyssalBaselineModulate = Colors.White;
+    }
+
+    private void KillAbyssalTween()
+    {
+        try
+        {
+            _abyssalTween?.Kill();
+        }
+        catch (Exception)
+        {
+            // Tween 可能已随节点释放或自然结束，忽略。
+        }
+
+        _abyssalTween = null;
     }
 
     /// <summary>仅切换 %Visuals.Visible（供丝刃冲刺隐藏/恢复本体，不影响独立 CombatVfxContainer 特效）。</summary>

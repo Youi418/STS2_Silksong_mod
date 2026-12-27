@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
 using SilksongMod.Characters;
 using SilksongMod.Mechanics;
+using SilksongMod.Relics;
 using SilksongMod.Vfx;
 
 namespace SilksongMod.Cards;
@@ -41,13 +42,13 @@ public sealed class HornetWandererChargeSlash : HornetCrestChargeSlashCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(4m, ValueProp.Move),
-        new RepeatVar(5),
+        new WandererBonusHitVar(5),
         new DynamicVar(SilkVar, 1m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        int hits = Math.Max(1, base.DynamicVars[RepeatVarName].IntValue);
+        int hits = Math.Max(1, base.DynamicVars[RepeatVarName].IntValue + HornetWandererCrest.GetBonusHitCount(base.Owner));
         await PerformWandererChargeSlashAsync(choiceContext, cardPlay, base.DynamicVars.Damage.BaseValue, hits);
 
         if (base.Owner == null)

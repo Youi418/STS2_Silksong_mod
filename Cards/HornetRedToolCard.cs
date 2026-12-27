@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
@@ -122,14 +123,30 @@ public abstract class HornetRedToolCard : ModCardTemplate, IHornetSlotCard, IHor
 
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(_assetEntry);
 
+    /// <summary>红色工具统一显示【弹药】提示，再合并子类专属附加提示并去重。</summary>
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        HornetHoverTips.Combine(new IHoverTip[] { HornetHoverTips.Ammo() }, ExtraRedToolHoverTips);
+
+    /// <summary>红色工具子类专属附加悬停提示；【弹药】由基类统一追加，不会丢失。</summary>
+    protected virtual IEnumerable<IHoverTip> ExtraRedToolHoverTips => [];
+
     /// <summary>子类声明的基础弹药（未计算升级增量与红槽织入 +1）。</summary>
     protected abstract int BaseAmmo { get; }
 
     /// <summary>升级增加的弹药上限（默认 +1）。</summary>
     protected virtual int UpgradeAmmoDelta => 1;
 
-    /// <summary>为 true 时，打出结算后若仍有弹药则自动返回手牌（弧爪/曲镰启用）。</summary>
+    /// <summary>为 true 时，打出结算后若仍有弹药则自动返回手牌（熔炉之女丝弹启用）。</summary>
     protected virtual bool ReturnsToHandWhileAmmoRemains => false;
+
+    /// <summary>
+    /// 为 true 时，打出结算后若仍有弹药，在本张牌本次出牌最后一轮收尾时直接从 Play 堆置入抽牌堆顶
+    /// （不进弃牌堆；与 <see cref="ReturnsToHandWhileAmmoRemains"/> 互斥，弧爪启用）。
+    /// </summary>
+    protected virtual bool PutOnTopOfDrawPileWhileAmmoRemains => false;
+
+    /// <summary>为 false 时，红槽【织入】洗牌自动装填跳过本牌（织入红槽仍给予初始弹药 +1；跳蚤秘酿启用例外）。</summary>
+    public virtual bool AllowRedSlotShuffleReload => true;
 
     /// <summary>每回合允许自动返回手牌的最大次数。</summary>
     protected virtual int MaxReturnsPerTurn => 2;
@@ -183,12 +200,8 @@ public abstract class HornetRedToolCard : ModCardTemplate, IHornetSlotCard, IHor
         try
         {
             await OnPlayRedToolAsync(choiceContext, cardPlay);
-            // 重放轮次（ModifyCardPlayCount 追加的 PlayIndex > 0 次执行，如【速射索】）不额外消耗弹药：
-            // 仅首轮扣 1 发，仅剩 1 发弹药时也允许完整打出两次。
-            if (cardPlay == null || cardPlay.PlayIndex <= 0)
-            {
-                ConsumeAmmo(AmmoCostPerPlay);
-            }
+            // 每一轮出牌（含【速射索】重放轮次）都正常消耗 1 发弹药（双倍消耗 2 发）。
+            ConsumeAmmo(AmmoCostPerPlay);
         }
         finally
         {
@@ -355,15 +368,16 @@ public abstract class HornetRedToolCard : ModCardTemplate, IHornetSlotCard, IHor
     }
 
     /// <summary>
-    /// 出牌后钩子：弧爪/曲镰在仍有弹药且本回合未达 2 次回手上限时，于引擎把 Play 堆卡牌送入弃牌堆之前
-    /// 直接把本牌从 Play 堆拉回手牌；手牌已满被转入弃牌堆时不计入回手次数。
+    /// 出牌后钩子（均在引擎把 Play 堆卡牌送入弃牌堆之前执行）：
+    /// - <see cref="ReturnsToHandWhileAmmoRemains"/>：仍有弹药且本回合未达回手上限时拉回手牌；
+    /// - <see cref="PutOnTopOfDrawPileWhileAmmoRemains"/>：仅在本次出牌最后一轮（<see cref="CardPlay.IsLastInSeries"/>）
+    ///   且仍有弹药时，直接把本牌从 Play 堆置入抽牌堆顶（不进弃牌堆；【速射索】重放期间不会提前移出 Play 堆）。
     /// </summary>
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await base.AfterCardPlayed(choiceContext, cardPlay);
 
-        if (!ReturnsToHandWhileAmmoRemains
-            || cardPlay == null
+        if (cardPlay == null
             || !ReferenceEquals(cardPlay.Card, this)
             || !base.IsMutable
             || base.Owner == null
@@ -376,40 +390,49 @@ public abstract class HornetRedToolCard : ModCardTemplate, IHornetSlotCard, IHor
             return;
         }
 
-        if (CurrentAmmo <= 0 || !CanReturnThisTurn())
+        // 【虚空浪潮】强制消耗优先于丝弹的自动回手 / 回顶：留在 Play 堆由引擎结果堆送入消耗堆。
+        if (HornetVoidTidePower.ShouldForceExhaust(base.Owner.Creature, this))
         {
             return;
         }
 
-        await CardPileCmd.Add(this, PileType.Hand, CardPilePosition.Bottom);
-        if (base.Pile?.Type == PileType.Hand)
+        if (ReturnsToHandWhileAmmoRemains)
         {
-            MarkReturnUsedThisTurn();
+            if (CurrentAmmo <= 0 || !CanReturnThisTurn())
+            {
+                return;
+            }
+
+            await CardPileCmd.Add(this, PileType.Hand, CardPilePosition.Bottom);
+            if (base.Pile?.Type == PileType.Hand)
+            {
+                MarkReturnUsedThisTurn();
+            }
+
+            return;
+        }
+
+        if (PutOnTopOfDrawPileWhileAmmoRemains)
+        {
+            if (CurrentAmmo <= 0 || !cardPlay.IsLastInSeries)
+            {
+                return;
+            }
+
+            await CardPileCmd.Add(this, PileType.Draw, CardPilePosition.Top);
         }
     }
 
     /// <summary>
-    /// 供卡面预览使用的最大弹药：基础弹药（含升级增量）+ 红槽织入 +1 + 战斗内【壳囊】提供的临时上限增量。
+    /// 供卡面预览使用的最大弹药：基础弹药（含升级增量）+ 红槽织入 +1。
     /// </summary>
     internal int GetMaxAmmo(bool upgradePreview)
     {
         int max = Math.Max(0, BaseAmmo + ((base.IsUpgraded || upgradePreview) ? UpgradeAmmoDelta : 0));
         Player? owner = base.IsMutable ? base.Owner : null;
-        if (owner != null)
+        if (owner != null && HornetCrestRules.IsCardWovenInColor(owner, this, HornetSlotColor.Red))
         {
-            if (HornetCrestRules.IsCardWovenInColor(owner, this, HornetSlotColor.Red))
-            {
-                max += WovenInRedBonusAmmo;
-            }
-
-            if (owner.Creature?.CombatState != null)
-            {
-                HornetShellSatchelPower? satchel = owner.Creature.GetPower<HornetShellSatchelPower>();
-                if (satchel != null && satchel.Amount > 0)
-                {
-                    max += satchel.Amount;
-                }
-            }
+            max += WovenInRedBonusAmmo;
         }
 
         return max;

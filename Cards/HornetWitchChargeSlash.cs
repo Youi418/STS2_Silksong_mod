@@ -15,6 +15,7 @@ using SilksongMod.Mechanics;
 using SilksongMod.Powers;
 using SilksongMod.Vfx;
 
+using MegaCrit.Sts2.Core.HoverTips;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -25,6 +26,11 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetWitchChargeSlash : HornetCrestChargeSlashCard
 {
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            HoverTipFactory.FromPower<HornetTwistedRootsPower>());
+
     private const string AssetEntry = "silksong_mod_card_hornet_witch_charge_slash";
     private const string RepeatVarName = "Repeat";
     private const string SilkVar = "Silk";

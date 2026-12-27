@@ -1,7 +1,10 @@
 using System;
+using System.Reflection;
 using System.Threading.Tasks;
 using Godot;
+using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
@@ -16,6 +19,14 @@ using STS2RitsuLib;
 using STS2RitsuLib.Combat.SecondaryResources;
 
 namespace SilksongMod.Mechanics;
+
+/// <summary>
+/// 标记接口：卡牌在卡面左上角灵丝角标处显示「X」（消耗当前全部灵丝）而非固定数字（如编织者丝弹）。
+/// 0 灵丝仍可打出，角标始终白色可支付态；对象池复用回普通耗丝牌时由 RitsuLib 正常覆写回数字。
+/// </summary>
+public interface IHornetVariableSilkCostCard
+{
+}
 
 /// <summary>
 /// 大黄蜂全局规则与「灵丝」副资源的统一入口。
@@ -45,8 +56,26 @@ public static class SilkResource
     /// <summary>原版手牌上限（CardPile.MaxCardsInHand）。</summary>
     public const int VanillaMaxHandSize = 10;
 
+    /// <summary>灵丝专属角标节点元标记：用于将其与第三方 RitsuLib 模组的 NSecondaryResourceCardCostUi 严格隔离。</summary>
+    public const string SilkCostUiMetaKey = "silksong_mod_silk_cost_ui";
+
     /// <summary>卡面耗丝角标槽位：与储君星辉费用图标（StarIcon）相同的卡片左上角槽位。</summary>
     private static readonly Rect2 CardCostSlot = new(-186f, -189f, 58f, 58f);
+
+    private const string VariableCostReadyHookMeta = "silksong_mod_variable_silk_cost_ready_hook";
+    private const string VariableCostText = "X";
+
+    // RitsuLib 0.114.0 NSecondaryResourceCardCostUi 内部缓存字段（反编译确认）：用于变量角标与对象池复用时不串台。
+    private static readonly FieldInfo? CostUiLastTextField =
+        typeof(NSecondaryResourceCardCostUi).GetField("_lastText", BindingFlags.Instance | BindingFlags.NonPublic);
+    private static readonly FieldInfo? CostUiHasLastFontColorField =
+        typeof(NSecondaryResourceCardCostUi).GetField("_hasLastFontColor", BindingFlags.Instance | BindingFlags.NonPublic);
+    private static readonly FieldInfo? CostUiHasLastOutlineColorField =
+        typeof(NSecondaryResourceCardCostUi).GetField("_hasLastOutlineColor", BindingFlags.Instance | BindingFlags.NonPublic);
+    private static readonly FieldInfo? CostUiBoundCardField =
+        typeof(NSecondaryResourceCardCostUi).GetField("_boundCard", BindingFlags.Instance | BindingFlags.NonPublic);
+    private static readonly MethodInfo? CostUiUpdateStateSubscriptionMethod =
+        typeof(NSecondaryResourceCardCostUi).GetMethod("UpdateStateSubscription", BindingFlags.Instance | BindingFlags.NonPublic);
 
     /// <summary>
     /// 灵丝上限发生变化（如【寄生诅咒】进入/离开手牌导致 3 ↔ 9 动态切换）时触发，供灵丝计数器刷新「当前/上限」显示。
@@ -126,6 +155,7 @@ public static class SilkResource
             _ =>
             {
                 NSecondaryResourceCardCostUi ui = NSecondaryResourceCardCostUi.Create(Definition, style);
+                ui.SetMeta(SilkCostUiMetaKey, true);
                 // 与 card.tscn 中 StarIcon 相同的锚点与偏移，渲染在 CardContainer（NCard.Body）左上角
                 ui.SetAnchorsPreset(Control.LayoutPreset.Center);
                 ui.AnchorLeft = 0.5f;
@@ -154,6 +184,23 @@ public static class SilkResource
                         return;
                     }
 
+                    if (ctx.Card is IHornetVariableSilkCostCard)
+                    {
+                        ApplyVariableSilkCostUi(ctx.Node, ctx.Parent as NCard);
+                        return;
+                    }
+
+                    // 固定耗丝牌在【借我点丝】免耗期间强制显示绿色「0」，不依赖 RitsuLib 对 0 费行的展示策略。
+                    if (ctx.Card != null
+                        && ctx.Card.Owner != null
+                        && HornetFreeSilkPower.IsActiveFor(ctx.Card.Owner.Creature))
+                    {
+                        ApplyFreeSilkCostUi(ctx.Node, ctx.Parent as NCard);
+                        return;
+                    }
+
+                    // 普通耗丝牌：恢复自动刷新绑定并交由 RitsuLib 正常刷新数字/颜色/可见性。
+                    ctx.Node.AutoRefresh = true;
                     ctx.Node.Refresh(ctx);
                 }
                 catch (ObjectDisposedException)
@@ -164,6 +211,152 @@ public static class SilkResource
     }
 
     /// <summary>
+    /// 将变量耗丝卡（如编织者丝弹）的灵丝角标刷新为「X」：可见、置顶、白色可支付字色，
+    /// 同时解除 RitsuLib 对旧卡牌的自动刷新订阅并清空其文本/颜色缓存，确保对象池复用不串台。
+    /// </summary>
+    internal static void ApplyVariableSilkCostUi(NSecondaryResourceCardCostUi? costUi, NCard? ownerCard)
+    {
+        ApplyManualSilkCostUi(costUi, ownerCard, VariableCostText);
+    }
+
+    /// <summary>【借我点丝】免耗期间：固定耗丝牌角标手动显示绿色「0」（可支付态）。</summary>
+    internal static void ApplyFreeSilkCostUi(NSecondaryResourceCardCostUi? costUi, NCard? ownerCard)
+    {
+        ApplyManualSilkCostUi(costUi, ownerCard, "0");
+    }
+
+    private static void ApplyManualSilkCostUi(NSecondaryResourceCardCostUi? costUi, NCard? ownerCard, string text)
+    {
+        if (costUi == null || !GodotObject.IsInstanceValid(costUi))
+        {
+            return;
+        }
+
+        costUi.AutoRefresh = false;
+        ClearRitsuCostUiBinding(costUi);
+
+        if (!costUi.IsNodeReady() && !costUi.HasMeta(VariableCostReadyHookMeta))
+        {
+            costUi.SetMeta(VariableCostReadyHookMeta, true);
+            costUi.Ready += () =>
+            {
+                if (string.Equals(text, VariableCostText, StringComparison.Ordinal))
+                {
+                    ApplyVariableSilkCostUi(costUi, ownerCard);
+                }
+                else
+                {
+                    ApplyFreeSilkCostUi(costUi, ownerCard);
+                }
+            };
+        }
+
+        if (!costUi.Visible)
+        {
+            costUi.Visible = true;
+        }
+
+        ApplySilkCostUiLayerOrder(costUi);
+
+        MegaLabel? label = FindCostUiMegaLabel(costUi);
+        if (label != null)
+        {
+            if (!string.Equals(label.Text, text, StringComparison.Ordinal))
+            {
+                label.SetTextAutoSize(text);
+            }
+
+            Color fontColor = HornetEnergyCounter.ActiveEnergyFontColor;
+            if (label.GetThemeColor(ThemeConstants.Label.FontColor, "Label") != fontColor)
+            {
+                label.AddThemeColorOverride(ThemeConstants.Label.FontColor, fontColor);
+            }
+
+            Color outlineColor = HornetEnergyCounter.ActiveEnergyOutlineColor;
+            if (label.GetThemeColor(ThemeConstants.Label.FontOutlineColor, "Label") != outlineColor)
+            {
+                label.AddThemeColorOverride(ThemeConstants.Label.FontOutlineColor, outlineColor);
+            }
+        }
+
+        // 清空 RitsuLib 缓存：之后复用到普通耗丝牌时必定重新写入数字并重设颜色。
+        try
+        {
+            CostUiLastTextField?.SetValue(costUi, null);
+            CostUiHasLastFontColorField?.SetValue(costUi, false);
+            CostUiHasLastOutlineColorField?.SetValue(costUi, false);
+        }
+        catch (Exception)
+        {
+            // 反射缓存同步失败不影响角标显示。
+        }
+
+        if (ownerCard != null && GodotObject.IsInstanceValid(ownerCard))
+        {
+            SecondaryResourceCardUiLayout.ReserveVanillaStarCostSlot(ownerCard);
+        }
+    }
+
+    /// <summary>
+    /// 灵丝费用角标层级修正：显式归入 ZIndex 0 的相对层级，
+    /// 并通过父节点子节点末尾排序保证绘制在本卡卡图与卡框之上，
+    /// 同时绝不穿透遮挡其他卡牌或 HoverTip 悬停提示框。
+    /// </summary>
+    internal static void ApplySilkCostUiLayerOrder(NSecondaryResourceCardCostUi? costUi)
+    {
+        if (costUi == null || !GodotObject.IsInstanceValid(costUi))
+        {
+            return;
+        }
+
+        costUi.ZIndex = 0;
+        costUi.ZAsRelative = true;
+        Node? parent = costUi.GetParent();
+        if (parent != null && costUi.GetIndex() != parent.GetChildCount() - 1)
+        {
+            parent.MoveChild(costUi, parent.GetChildCount() - 1);
+        }
+    }
+
+    private static void ClearRitsuCostUiBinding(NSecondaryResourceCardCostUi costUi)
+    {
+        try
+        {
+            CostUiBoundCardField?.SetValue(costUi, null);
+            CostUiUpdateStateSubscriptionMethod?.Invoke(costUi, null);
+        }
+        catch (Exception)
+        {
+            // 解除旧绑定失败时保持角标显示即可。
+        }
+    }
+
+    private static MegaLabel? FindCostUiMegaLabel(Node parent)
+    {
+        if (parent == null || !GodotObject.IsInstanceValid(parent))
+        {
+            return null;
+        }
+
+        for (int i = parent.GetChildCount() - 1; i >= 0; i--)
+        {
+            Node child = parent.GetChild(i);
+            if (child is MegaLabel label && GodotObject.IsInstanceValid(label))
+            {
+                return label;
+            }
+
+            MegaLabel? nested = FindCostUiMegaLabel(child);
+            if (nested != null)
+            {
+                return nested;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// 判断卡牌是否真正附带灵丝费用（不创建新的费用集合）；供卡面角标与 NCard 渲染补丁共用。
     /// </summary>
     public static bool CardHasSilkCost(CardModel? card)
@@ -171,6 +364,11 @@ public static class SilkResource
         if (card == null)
         {
             return false;
+        }
+
+        if (card is IHornetVariableSilkCostCard)
+        {
+            return true;
         }
 
         try
@@ -299,6 +497,42 @@ public static class SilkResource
         return ModSecondaryResourceRegistry.HasAny
             ? SecondaryResourceCmd.Spend(player, Id, amount, card, source)
             : Task.FromResult(false);
+    }
+
+    /// <summary>
+    /// 纯表现层：刷新本地玩家手牌中所有卡牌的显示预览（灵丝费用角标、能量费用、临时【消耗】关键词等），
+    /// 供【借我点丝】免耗灵丝与【虚空浪潮】手牌修饰器生效/清除时同步刷新；不改变任何战斗数值。
+    /// </summary>
+    public static void RefreshHandCardPreviews(Player? player)
+    {
+        if (player == null
+            || !LocalContext.IsMe(player)
+            || !CombatManager.Instance.IsInProgress)
+        {
+            return;
+        }
+
+        Player targetPlayer = player;
+        CardPile? hand = CardPile.Get(PileType.Hand, targetPlayer);
+        if (hand == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < hand.Cards.Count; i++)
+        {
+            CardModel? card = hand.Cards[i];
+            if (card == null || !card.IsMutable || !ReferenceEquals(card.Owner, targetPlayer))
+            {
+                continue;
+            }
+
+            NCard? node = NCard.FindOnTable(card, PileType.Hand);
+            if (node != null && GodotObject.IsInstanceValid(node))
+            {
+                node.UpdateVisuals(PileType.Hand, CardPreviewMode.Normal);
+            }
+        }
     }
 
     /// <summary>

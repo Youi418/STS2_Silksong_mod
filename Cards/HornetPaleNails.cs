@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
@@ -15,6 +16,7 @@ using SilksongMod.Audio;
 using SilksongMod.Characters;
 using SilksongMod.Mechanics;
 using SilksongMod.Powers;
+using SilksongMod.Relics;
 using SilksongMod.Vfx;
 
 namespace SilksongMod.Cards;
@@ -24,7 +26,9 @@ namespace SilksongMod.Cards;
 /// 一次性同时生成全部 3 枚追踪灵爪（按原版 TOP1/MID1/BOT1 的固定扇形偏移与 175°/160°/145° 初始角同时浮现、
 /// 后坐蓄力并齐射），全部飞向当前生命最低的存活敌人，在单次命中等待（约 0.38s）后<b>连续无间隔</b>结算
 /// 全部 3 次 <see cref="HornetTrueDamageRules.DealForcedTrueDamageAsync"/>（每次命中实时重新选取生命最低敌人，
-/// 击杀后自动转火补刀），造成 7(10) 点【强制真实伤害】（无视格挡、减伤、无形与限伤/锁血）。
+/// 击杀后自动转火补刀），每道造成 5(7) 点【强制真实伤害】（无视格挡、减伤、无形与限伤/锁血），正常享受
+/// 萨满纹章 +40% 与伏特丝 +25% 灵丝技能增伤（统一辅助加法叠加最高 ×1.65，四舍五入取整，卡面预览同步显示）；
+/// 伏特丝追加 1 次 5 点普通伤害。
 /// 原子结算 + finally 动画接管守卫：即使玩家在动画期间连续点击下一张牌，3 次强制真实伤害也会在本次出牌内
 /// 100% 全部结算完成，且不会把下一张牌已接管的本体动画误切回 Idle / 误归位。
 /// </summary>
@@ -69,9 +73,26 @@ public sealed class HornetPaleNails : HornetSilkSkillCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(7m, ValueProp.Unblockable | ValueProp.Unpowered),
+        new PaleNailsDamageVar(5m, ValueProp.Unblockable | ValueProp.Unpowered),
         new RepeatVar(HitsVarName, 3)
     ];
+
+    /// <summary>苍白之爪伤害预览：按基础值 × 当前灵丝技能增伤并四舍五入取整显示。</summary>
+    private sealed class PaleNailsDamageVar : DamageVar
+    {
+        public PaleNailsDamageVar(decimal damage, ValueProp props)
+            : base(damage, props)
+        {
+        }
+
+        public override void UpdateCardPreview(CardModel card, CardPreviewMode previewMode, Creature? target, bool runGlobalHooks)
+        {
+            Player? owner = card.IsMutable ? card.Owner : null;
+            PreviewValue = Math.Round(
+                BaseValue * HornetVoltFilamentPower.GetSilkSkillDamageMultiplier(owner),
+                MidpointRounding.AwayFromZero);
+        }
+    }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -118,7 +139,10 @@ public sealed class HornetPaleNails : HornetSilkSkillCard
             // ===== 段 2：3 枚白爪同时浮现、后坐蓄力并齐射（单次命中等待约 0.38s） =====
             Vector2 playerCenter = playerCenterOpt ?? Vector2.Zero;
             int hits = Math.Max(1, base.DynamicVars[HitsVarName].IntValue);
-            decimal damage = base.DynamicVars.Damage.BaseValue;
+            decimal damage = Math.Round(
+                base.DynamicVars.Damage.BaseValue
+                * HornetVoltFilamentPower.GetSilkSkillDamageMultiplier(base.Owner),
+                MidpointRounding.AwayFromZero);
             bool hasSlashImpact2 = !voltActive && HornetCombatVfx.HasFrames(SlashImpact2Frame);
 
             Creature? primaryTarget = FindLowestHpEnemy(combatState);
@@ -328,6 +352,6 @@ public sealed class HornetPaleNails : HornetSilkSkillCard
 
     protected override void OnUpgrade()
     {
-        base.DynamicVars.Damage.UpgradeValueBy(3m);
+        base.DynamicVars.Damage.UpgradeValueBy(2m);
     }
 }

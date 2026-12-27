@@ -35,9 +35,11 @@ public sealed class HornetAscendantsGrip : HornetYellowToolCard
     public override bool GainsBlock => true;
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HoverTipFactory.FromKeyword(SilkKeywords.NeedleKeyword),
+            HoverTipFactory.Static(StaticHoverTip.Block));
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

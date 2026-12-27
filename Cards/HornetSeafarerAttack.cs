@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
@@ -11,7 +12,10 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
+using SilksongMod.Relics;
 
+using MegaCrit.Sts2.Core.HoverTips;
+using SilksongMod.Mechanics;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -25,6 +29,12 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetSeafarerAttack : HornetCrestAttackCard
 {
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            HoverTipFactory.FromPower<VulnerablePower>(),
+            HoverTipFactory.Static(StaticHoverTip.Block));
+
     private const string CalculationBaseVar = "CalculationBase";
     private const string ExtraDamageVar = "ExtraDamage";
     private const string CalculatedDamageVarName = "CalculatedDamage";
@@ -87,6 +97,7 @@ public sealed class HornetSeafarerAttack : HornetCrestAttackCard
 
         int attackNumber = RegisterAttackPlayed(base.Owner);
         bool isEvenAttack = attackNumber % 2 == 0;
+        int effectiveHitCount = Math.Max(1, 1 + HornetWandererCrest.GetBonusHitCount(base.Owner));
         decimal baseDamage = base.DynamicVars[CalculationBaseVar].BaseValue;
         decimal extraDamage = base.DynamicVars[ExtraDamageVar].BaseValue;
 
@@ -98,6 +109,7 @@ public sealed class HornetSeafarerAttack : HornetCrestAttackCard
                 choiceContext,
                 cardPlay,
                 baseDamage,
+                hitCount: effectiveHitCount,
                 extraBonusDamage: extraDamage,
                 unblockable: true,
                 slashVfxOverride: EvenSlashVfxName,
@@ -108,7 +120,12 @@ public sealed class HornetSeafarerAttack : HornetCrestAttackCard
         else
         {
             // 奇数次：鱼叉钩刺 + 海蓝锯齿刺光。
-            await ExecuteCrestSlashAsync(this, choiceContext, cardPlay, baseDamage);
+            await ExecuteCrestSlashAsync(
+                this,
+                choiceContext,
+                cardPlay,
+                baseDamage,
+                hitCount: effectiveHitCount);
 
             Creature? target = cardPlay.Target;
             if (base.Owner != null

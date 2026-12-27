@@ -9,11 +9,10 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.ValueProps;
-using SilksongMod.Assets;
-using SilksongMod.Characters;
 using SilksongMod.Mechanics;
 using SilksongMod.Powers;
 
+using MegaCrit.Sts2.Core.HoverTips;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -28,6 +27,12 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetWitchBind : HornetCrestBindCard, IHornetLockedDeckCard
 {
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            HoverTipFactory.FromPower<HornetTwistedRootsPower>(),
+            HoverTipFactory.Static(StaticHoverTip.Block));
+
     private const string MultiplierVar = "Multiplier";
     private const decimal HealFraction = 0.2m;
     private const int MinimumHealThresholdTotalDamage = 5;
@@ -37,23 +42,21 @@ public sealed class HornetWitchBind : HornetCrestBindCard, IHornetLockedDeckCard
     {
     }
 
+    protected override bool UsesStandardBindCore => false;
+
+    protected override bool UsesStandardBindHealQuota => false;
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DynamicVar(MultiplierVar, 3m)
     ];
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    protected override async Task OnAfterStandardBindAsync(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         if (base.Owner == null)
         {
             return;
         }
-
-        HornetCreatureVisuals.TryPlayForCreature(
-            base.Owner.Creature,
-            BindAnimName,
-            BindVfxName,
-            SilksongAssetPaths.HunterBindSfx);
 
         ICombatState? combatState = base.CombatState;
         if (combatState == null)

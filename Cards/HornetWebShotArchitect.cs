@@ -49,6 +49,8 @@ public sealed class HornetWebShotArchitect : HornetWebShotCard
             return;
         }
 
+        await SpendFixedSilkOnReplayAsync(cardPlay);
+
         PlayWebShotQuickAnimation();
 
         int repeats = base.DynamicVars.Repeat.IntValue;

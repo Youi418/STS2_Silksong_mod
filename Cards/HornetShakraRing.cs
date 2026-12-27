@@ -18,11 +18,11 @@ namespace SilksongMod.Cards;
 /// <summary>
 /// 红色工具「投掷环」：罕见，1 费 / 弹药 3(4)，攻击 / 全体；
 /// 对随机存活敌人弹射 4(5) 次，每次基础造成 5 点伤害；单次出牌内按目标独立累计命中次数，
-/// 后续命中该目标的伤害每次递增 +2（5/7/9/11/13）。
+/// 后续命中该目标的伤害每次递减 -1（单怪 5 段依次 5/4/3/2/1，保底最低 1 点）。
 /// 目标选择严格使用确定性 RNG <c>RunState.Rng.CombatTargets.NextItem</c>，每次命中前实时过滤死亡敌人。
 /// 原版表现：ToolThrow Q / Alt Q（8 帧 @40 FPS 交替）→ 0.05s 出手播 throw_effect + tool_shakra_ring.ogg →
 /// 按 ToolRing.json speed=50 + ptRingTrail：金色飞环（1.25×）带亮金色 Line2D 拖尾飞向第 1 目标 0.20s，
-/// 随后每次折射弹跳 0.14s；每次抵达同步播受击火花并结算该段递增伤害。
+/// 随后每次折射弹跳 0.14s；每次抵达同步播受击火花并结算该段递减伤害。
 /// </summary>
 public sealed class HornetShakraRing : HornetRedToolCard
 {
@@ -31,7 +31,7 @@ public sealed class HornetShakraRing : HornetRedToolCard
     private const string BonusVarName = "Bonus";
     private const int BaseHits = 4;
     private const decimal BaseDamage = 5m;
-    private const decimal HitBonus = 2m;
+    private const decimal HitPenalty = 1m;
     private const float FirstFlightDuration = 0.20f;
     private const float BounceInterval = 0.14f;
 
@@ -48,7 +48,7 @@ public sealed class HornetShakraRing : HornetRedToolCard
     [
         new DamageVar(BaseDamage, ValueProp.Move),
         new DynamicVar(HitsVarName, BaseHits),
-        new DynamicVar(BonusVarName, HitBonus)
+        new DynamicVar(BonusVarName, HitPenalty)
     ];
 
     protected override async Task OnPlayRedToolAsync(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -69,7 +69,7 @@ public sealed class HornetShakraRing : HornetRedToolCard
 
         int hits = base.DynamicVars[HitsVarName].IntValue;
         decimal baseDamage = base.DynamicVars.Damage.BaseValue;
-        decimal bonus = base.DynamicVars[BonusVarName].BaseValue;
+        decimal penalty = base.DynamicVars[BonusVarName].BaseValue;
 
         // 确定性随机（联机同步安全）：仅使用游戏内置 RunState.Rng.CombatTargets。
         var rng = owner.RunState.Rng.CombatTargets;
@@ -90,7 +90,8 @@ public sealed class HornetShakraRing : HornetRedToolCard
             }
 
             hitCounts.TryGetValue(target, out int previousHits);
-            plan.Add(new RingHit(target, baseDamage + bonus * previousHits));
+            decimal hitDamage = System.Math.Max(1m, baseDamage - penalty * previousHits);
+            plan.Add(new RingHit(target, hitDamage));
             hitCounts[target] = previousHits + 1;
         }
 
@@ -130,7 +131,7 @@ public sealed class HornetShakraRing : HornetRedToolCard
                 scale: 1.25f);
         }
 
-        // 逐段按飞行时间 await 同步结算递增伤害（每次飞抵目标即弹出该段伤害数字）。
+        // 逐段按飞行时间 await 同步结算递减伤害（每次飞抵目标即弹出该段伤害数字）。
         for (int index = 0; index < plan.Count; index++)
         {
             await WaitToolTimingAsync(index == 0 ? FirstFlightDuration : BounceInterval);
@@ -154,7 +155,7 @@ public sealed class HornetShakraRing : HornetRedToolCard
 
                 target = retarget;
                 hitCounts.TryGetValue(target, out int previousHits);
-                damage = baseDamage + bonus * previousHits;
+                damage = System.Math.Max(1m, baseDamage - penalty * previousHits);
                 hitCounts[target] = previousHits + 1;
             }
 

@@ -8,11 +8,12 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using SilksongMod.Mechanics;
 using SilksongMod.Powers;
 
+using MegaCrit.Sts2.Core.Models.Powers;
 namespace SilksongMod.Cards;
 
 /// <summary>
 /// 蓝色工具「深海珍珠」（Deep Pearl）：稀有，2(1) 费，能力，自身。
-/// 获得 1 层 <see cref="HornetDeepPearlPower"/>：每命中敌人 7 次获得 1 层【无实体】，每失去生命时命中计数清零。
+/// 获得 1 层 <see cref="HornetDeepPearlPower"/>：每打出 7 张牌获得 1 层【无实体】，每失去生命时计数清零。
 /// </summary>
 public sealed class HornetDeepPearl : HornetBlueToolCard
 {
@@ -25,9 +26,10 @@ public sealed class HornetDeepPearl : HornetBlueToolCard
     }
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HoverTipFactory.FromPower<IntangiblePower>());
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

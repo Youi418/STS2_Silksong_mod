@@ -7,6 +7,9 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using SilksongMod.Assets;
 using SilksongMod.Powers;
 
+using MegaCrit.Sts2.Core.HoverTips;
+using System.Collections.Generic;
+using SilksongMod.Mechanics;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -18,6 +21,11 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetWitchAttack : HornetCrestAttackCard
 {
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            HoverTipFactory.FromPower<HornetTwistedRootsPower>());
+
     private const decimal ExtraRootsOnTarget = 1m;
     private static readonly Color WitchVfxTint = new(1.25f, 1.25f, 1.25f, 1f);
 

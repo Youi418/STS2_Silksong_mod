@@ -55,11 +55,16 @@ public sealed class HornetStingShardPower : ModPowerTemplate
     /// <summary>当前全部碎片合计的单次伤害（规范实例无内部数据时返回 0）。</summary>
     public decimal TotalDamage => base.IsMutable ? GetInternalData<Data>().TotalDamage : 0m;
 
-    /// <summary>动态描述：显示累计伤害（{Damage}）；{Amount} 为碎片枚数。</summary>
+    /// <summary>动态描述：战斗内显示累计伤害（{Damage}）；规范模板预览返回通用规则文案。</summary>
     public override LocString Description
     {
         get
         {
+            if (!base.IsMutable)
+            {
+                return new LocString("powers", base.Id.Entry + ".preview");
+            }
+
             LocString description = new("powers", base.Id.Entry + ".description");
             description.Add("Damage", (int)TotalDamage);
             return description;

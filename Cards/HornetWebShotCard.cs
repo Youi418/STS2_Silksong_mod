@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -7,6 +8,7 @@ using SilksongMod.Assets;
 using SilksongMod.Audio;
 using SilksongMod.Characters;
 using SilksongMod.Mechanics;
+using SilksongMod.Powers;
 using SilksongMod.Vfx;
 using STS2RitsuLib.Combat.SecondaryResources;
 
@@ -16,6 +18,7 @@ namespace SilksongMod.Cards;
 /// 大黄蜂（Hornet）红色工具「丝弹」三形态统一抽象基类：
 /// - 继承 <see cref="HornetRedToolCard"/>（红槽【织入】、弹药 / 空匣、洗牌装填、建筑师补弹、不吃力量等全部机制）；
 /// - 通过 RitsuLib 次级资源消耗接口固定配置 1 点灵丝（红工具不入白槽，不享受白槽织入减费）；
+///   编织者丝弹改为 2 费 / X 丝（无固定灵丝费用，不设置 SecondaryCosts）；
 /// - 统一附加【灵丝】悬停提示（严格使用 <c>base.IsMutable ? base.Owner : null</c> 守卫）；
 /// - 严格按 tool_attacks.json 拆分两套本体动作：
 ///   编织者丝弹 = webshot_fire_weaver（9 帧 @15 FPS = 0.60s，0.44s 开火，含 0.44s 蓄力）；
@@ -27,8 +30,11 @@ namespace SilksongMod.Cards;
 /// </summary>
 public abstract class HornetWebShotCard : HornetRedToolCard
 {
-    /// <summary>三形态丝弹固定消耗 1 点灵丝。</summary>
+    /// <summary>熔炉之女 / 建筑师丝弹固定消耗 1 点灵丝；编织者丝弹重写为 0（X 丝）。</summary>
     public const int WebShotSilkCost = 1;
+
+    /// <summary>本形态的固定灵丝费用（0 表示无固定费用，如编织者丝弹的 X 丝）。</summary>
+    public virtual int FixedSilkCost => WebShotSilkCost;
 
     /// <summary>编织者丝弹 7 帧蓄力至开火瞬间的延迟（0.44s）。</summary>
     protected const float WebShotWeaverFireDelay = 0.44f;
@@ -71,17 +77,51 @@ public abstract class HornetWebShotCard : HornetRedToolCard
         return center.HasValue ? center.Value + new Vector2(40f, -1f) : null;
     }
 
-    protected HornetWebShotCard(int cost, CardRarity rarity, TargetType target, string assetEntry)
+    protected HornetWebShotCard(
+        int cost,
+        CardRarity rarity,
+        TargetType target,
+        string assetEntry,
+        int? secondarySilkCost = WebShotSilkCost)
         : base(cost, CardType.Attack, rarity, target, assetEntry)
     {
-        // 附加卡牌第二费用（灵丝 1 点）：由 RitsuLib 统一接入 CanPlay / SpendResources / 卡面角标 / 联机历史
-        this.SecondaryCosts().Set(SilkResource.Id, WebShotSilkCost);
+        // 附加卡牌第二费用（固定灵丝）：由 RitsuLib 统一接入 CanPlay / SpendResources / 卡面角标 / 联机历史；
+        // 编织者丝弹传 null（X 丝由 OnPlay 手动读取并消耗当前全部灵丝）。
+        if (secondarySilkCost.HasValue)
+        {
+            this.SecondaryCosts().Set(SilkResource.Id, secondarySilkCost.Value);
+        }
     }
 
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+    /// <summary>
+    /// 【速射索】重放轮次（PlayIndex &gt; 0）：固定灵丝费用的丝弹由 RitsuLib 仅在首轮扣 1 丝，
+    /// 重放轮次在此额外扣第 2 次丝（编织者丝弹无固定费用且按实际余额结算，不调用本方法）。
+    /// </summary>
+    protected async Task SpendFixedSilkOnReplayAsync(CardPlay cardPlay)
+    {
+        if (cardPlay == null || cardPlay.PlayIndex <= 0 || FixedSilkCost <= 0)
+        {
+            return;
+        }
+
+        var owner = base.Owner;
+        if (owner == null || owner.Creature == null || owner.Creature.IsDead)
+        {
+            return;
+        }
+
+        // 【借我点丝】免耗期间固定灵丝费用视为 0，重放轮次不再额外扣丝。
+        if (HornetFreeSilkPower.IsActiveFor(owner.Creature))
+        {
+            return;
+        }
+
+        await SilkResource.SpendSilk(owner, FixedSilkCost, this);
+    }
+
+    protected override IEnumerable<IHoverTip> ExtraRedToolHoverTips =>
+        HornetHoverTips.Combine(
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null));
 
     /// <summary>播放编织者丝弹本体 webshot_fire_weaver（15 FPS）+ WeaponVfx 蓄力枪身层 webshot_antic_gun_weaver（16 FPS）。</summary>
     protected void PlayWebShotWeaverAnimation()

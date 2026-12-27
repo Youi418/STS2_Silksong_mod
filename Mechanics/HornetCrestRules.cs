@@ -64,6 +64,18 @@ public static class HornetCrestRules
 
     private static int _internalCrestDeckSwapDepth;
 
+    /// <summary>
+    /// 内部先古升级替换守卫（织者纺锤 → 织者圣纺锤）：仅在该异步替换窗口内放行受保护遗物的 RelicCmd.Remove，
+    /// 确保原 Replace 被拦截后仍能先移除旧遗物再无重复地授予升级版。
+    /// </summary>
+    internal static bool IsInternalAncientUpgradeActive { get; private set; }
+
+    /// <summary>设置内部先古升级替换守卫（仅供替换补丁在 try...finally 中调用）。</summary>
+    internal static void SetInternalAncientUpgradeActive(bool active)
+    {
+        IsInternalAncientUpgradeActive = active;
+    }
+
     /// <summary>内部白名单守卫：切换纹章替换牌组核心牌期间为 true。</summary>
     public static bool IsInternalCrestDeckSwapActive => _internalCrestDeckSwapDepth > 0;
 

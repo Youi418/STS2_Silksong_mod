@@ -13,7 +13,8 @@ namespace SilksongMod.Powers;
 
 /// <summary>
 /// 大黄蜂【生质过载】（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Single"/>）：
-/// - 单场战斗累计获得 ≥ 15 点【生质护甲】后立即激活（由 <see cref="HornetPlasmiumRules"/> 统一判定赋予）；
+/// - 当前持有的【生质护甲】达到 15 点（<see cref="HornetPlasmiumRules.OverloadThreshold"/>）时立即激活
+///   （由 <see cref="HornetPlasmiumRules"/> 统一判定赋予）；
 /// - 每回合开始（<see cref="BeforeSideTurnStart"/>，<c>side == CombatSide.Player</c> 且持有者参与本回合）自动获得 5 点【生质护甲】；
 ///   经由 <see cref="HornetPlasmiumRules.GainArmorAsync"/> 统一叠加，不会重复触发自身。
 /// </summary>

@@ -16,9 +16,10 @@ namespace SilksongMod.Relics;
 /// 大黄蜂（Hornet）猎手纹章：
 /// - 槽位配置：白 1（开 1/锁 0）、红 2（开 1/锁 1）、蓝 2（开 1/锁 1）、黄 2（开 1/锁 1）；
 /// - 贴图零复制复用现有 silksong_mod_relic_hunter_crest.png / _outline.png；
-/// - 常驻被动【专注】：每打出 1 张带【织针】词条的攻击牌专注 +1（0～12，跨战斗保留），
-///   6～11 层此类牌独立增伤 ×1.3，12 层 ×1.5；缚丝后的下张攻击牌增伤翻倍（×1.6 / ×2.0）；
-///   受到任意来源生命伤害（实际掉血 &gt; 0）立即清零；
+/// - 常驻被动【专注】：每打出 1 张带【织针】词条的攻击牌专注 +1（0～8，跨战斗保留），
+///   每层使【织针】攻击与【蓄力斩】独立增伤 +6%（满 8 层 ×1.48）；
+///   缚丝后的下张【织针】攻击或【蓄力斩】增伤翻倍（每层 +12%，满层 ×1.96，跨回合保留）；
+///   受到任意来源生命伤害（实际掉血 &gt; 0）专注层数减半（向下取整）；
 /// - 绑定专属牌：`[猎手]攻击`（<see cref="HornetHunterAttack"/>）与 `[猎手]缚丝`（<see cref="HornetHunterBind"/>）。
 /// </summary>
 public sealed class HornetHunterCrest : HornetCrestRelic
@@ -77,8 +78,8 @@ public sealed class HornetHunterCrest : HornetCrestRelic
 
     /// <summary>
     /// 猎手【专注】独立乘区增伤（不叠入原版力量等加成）：
-    /// 仅当本纹章为当前激活纹章、伤害来源是持有者的【织针】攻击牌（或预留蓄力斩）时生效；
-    /// 6～11 层 ×1.3、12 层 ×1.5；本回合处于猎手缚丝双倍专注状态时分别 ×1.6 / ×2.0。
+    /// 仅当本纹章为当前激活纹章、伤害来源是持有者的【织针】攻击牌或【蓄力斩】时生效；
+    /// 每层 +6%（满 8 层 ×1.48）；处于猎手缚丝双倍专注状态时每层 +12%（满层 ×1.96）。
     /// </summary>
     public override decimal ModifyDamageMultiplicative(
         Creature? target,

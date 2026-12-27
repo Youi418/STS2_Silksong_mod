@@ -43,9 +43,12 @@ namespace SilksongMod.Relics;
 /// - 战斗开始/结束重置灵丝、清理追踪计数并同步纹章状态与猎手专注 Power；
 /// - 贴图优先 silksong_mod_relic_weaver_spindle.png，缺图时回退复用现有 silksong_mod_relic_hornet_starter_relic.png（零复制）。
 /// </summary>
-public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightClickableRelic, ISecondaryResourceHookListener
+public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightClickableRelic, ISecondaryResourceHookListener
 {
     private const string AssetFileStem = "silksong_mod_relic_weaver_spindle";
+
+    /// <summary>玩家 NetId → 本回合是否打出过任意工具牌（红/蓝/黄，供【取消后摇】判定；回合初/战斗起止清空）。</summary>
+    private static readonly Dictionary<ulong, bool> PlayedToolThisTurn = new();
 
     /// <summary>织者纺锤缺图时回退复用的现有资源（零复制）。</summary>
     private const string FallbackAssetFileStem = "silksong_mod_relic_hornet_starter_relic";
@@ -202,7 +205,7 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
     /// 出牌后结算：
     /// - 【织针】攻击牌获得 1 点灵丝（含重放；多段按牌计）；
     /// - 猎手纹章激活时，每打出 1 张【织针】攻击牌专注 +1 并同步 Power；
-    /// - 猎手缚丝赋予的“下张攻击牌双倍专注倍率”在本回合下次打出攻击牌后消耗；
+    /// - 猎手缚丝赋予的“下张【织针】攻击或【蓄力斩】双倍专注倍率”在完整打出整张符合条件牌后消耗（跨回合保留）；
     /// - 黄槽【织入】牌额外抽 1 张牌。
     /// </summary>
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -213,6 +216,11 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
         }
 
         CardModel card = cardPlay.Card;
+        if (card is HornetRedToolCard or HornetBlueToolCard or HornetYellowToolCard)
+        {
+            PlayedToolThisTurn[base.Owner.NetId] = true;
+        }
+
         bool isNeedleAttack = card.Type == CardType.Attack && SilkKeywords.IsHornetNeedle(card);
 
         if (isNeedleAttack)
@@ -225,7 +233,10 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
             await HornetHunterFocusRules.AddFocusHitAsync(base.Owner, card);
         }
 
-        if (card.Type == CardType.Attack && HornetHunterFocusRules.IsDoubleFocusPending(base.Owner))
+        bool isFocusBoostedCard = isNeedleAttack || card is HornetCrestChargeSlashCard;
+        if (isFocusBoostedCard
+            && cardPlay.IsLastInSeries
+            && HornetHunterFocusRules.IsDoubleFocusPending(base.Owner))
         {
             HornetHunterFocusRules.ConsumeDoubleFocus(base.Owner);
         }
@@ -234,6 +245,29 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
         {
             await CardPileCmd.Draw(choiceContext, 1m, base.Owner);
         }
+    }
+
+    /// <summary>读取指定玩家本回合是否打出过任意工具牌（红/蓝/黄）。</summary>
+    public static bool HasPlayedToolThisTurn(Player? player)
+    {
+        return player != null
+               && PlayedToolThisTurn.TryGetValue(player.NetId, out bool played)
+               && played;
+    }
+
+    /// <summary>玩家回合开始：清空本回合工具牌追踪。</summary>
+    public override Task BeforeSideTurnStart(
+        PlayerChoiceContext choiceContext,
+        CombatSide side,
+        IReadOnlyList<Creature> participants,
+        ICombatState combatState)
+    {
+        if (side == CombatSide.Player && base.Owner != null)
+        {
+            PlayedToolThisTurn.Remove(base.Owner.NetId);
+        }
+
+        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -273,6 +307,7 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
             if (card is not HornetRedToolCard tool
                 || !tool.IsMutable
                 || tool.Owner != owner
+                || !tool.AllowRedSlotShuffleReload
                 || !activeCrest.IsModelWoven(HornetSlotColor.Red, card.Id.Entry))
             {
                 continue;
@@ -321,6 +356,28 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
     }
 
     /// <summary>
+    /// 每次实际进入受击结算（非伤害预览）且目标为持有者时，清空上一段伤害的【生质护甲】吸收追踪，
+    /// 防止上一击扣甲后下一击被完全格挡时残留旧记录误触发「失去生命」效果。
+    /// </summary>
+    public override decimal ModifyHpLostBeforeOsty(
+        Creature target,
+        decimal amount,
+        ValueProp props,
+        Creature? dealer,
+        CardModel? cardSource,
+        DamagePreviewTiming timing)
+    {
+        if (timing == DamagePreviewTiming.None
+            && base.Owner?.Creature != null
+            && ReferenceEquals(target, base.Owner.Creature))
+        {
+            HornetPlasmiumRules.ClearLastHitAbsorbed(target);
+        }
+
+        return amount;
+    }
+
+    /// <summary>
     /// 穿盾受击底线（纯只读，不修改任何状态）：
     /// 先正常结算格挡，仅对实际穿盾待扣生命值生效；
     /// 敌方攻击伤害中，该敌人本次行动已造成 3 段穿盾扣血后，第 4 段起返回 0（免疫）；
@@ -353,8 +410,9 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
 
     /// <summary>
     /// 实际受到伤害后：
-    /// - 敌方攻击造成实际穿盾扣血（UnblockedDamage &gt; 0）时登记 1 段穿盾计数；
-    /// - 任意来源实际掉血 &gt; 0 立即清零猎手专注并移除可见 Power（无血量阈值）。
+    /// - 敌方攻击造成实际穿盾扣血，或本段由【生质护甲】吸收蓝血时登记 1 段穿盾计数；
+    /// - 任意来源实际掉血（含【生质护甲】被扣除）立即清零猎手专注并移除可见 Power（无血量阈值）；
+    ///   被格挡 / 【虚化】 / 【缓冲】完全抵消时不触发。
     /// </summary>
     public override Task AfterDamageReceived(
         PlayerChoiceContext choiceContext,
@@ -367,7 +425,7 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
         if (base.Owner?.Creature == null
             || target != base.Owner.Creature
             || result == null
-            || result.UnblockedDamage <= 0)
+            || !HornetPlasmiumRules.DidLoseHpOrPlasmiumArmor(target, result))
         {
             return Task.CompletedTask;
         }
@@ -377,7 +435,7 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
             HornetCombatRules.RecordEnemyUnblockedHit(base.Owner, dealer);
         }
 
-        return HornetHunterFocusRules.ClearFocusAsync(base.Owner, cardSource);
+        return HornetHunterFocusRules.HalveFocusAsync(base.Owner, cardSource);
     }
 
     /// <summary>白槽【织入】：战斗内能量消耗 -1（最低 0）。</summary>
@@ -419,8 +477,20 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
             || context.Card == null
             || context.Definition == null
             || !string.Equals(context.Definition.Id, SilkResource.Id, StringComparison.Ordinal)
-            || context.Player != base.Owner
-            || cost <= 1m)
+            || context.Player != base.Owner)
+        {
+            return cost;
+        }
+
+        // 【借我点丝】本回合免耗：所有固定灵丝消耗牌费用归 0（卡面角标 / 可打出校验 / 实际扣丝统一走此钩子）；
+        // 明确排除 X 灵丝牌（编织者丝弹），其仍保持 X 并消耗全部灵丝。
+        if (context.Card is not IHornetVariableSilkCostCard
+            && HornetFreeSilkPower.IsActiveFor(base.Owner.Creature))
+        {
+            return 0m;
+        }
+
+        if (cost <= 1m)
         {
             return cost;
         }
@@ -476,22 +546,6 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
         }
 
         return amount;
-    }
-
-    /// <summary>
-    /// RitsuLib 次级资源实际支付提交后转发给【织光仪】：累计消耗灵丝满 3 点即获得格挡。
-    /// </summary>
-    public async Task AfterSecondaryResourceSpent(SecondaryResourceSpendContext context)
-    {
-        if (base.Owner == null
-            || context.Definition == null
-            || context.Player != base.Owner
-            || !string.Equals(context.Definition.Id, SilkResource.Id, StringComparison.Ordinal))
-        {
-            return;
-        }
-
-        await HornetWeavelightPower.OnSilkSpentAsync(context.Player, context.Amount, context.Card);
     }
 
     /// <summary>
@@ -582,8 +636,8 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
     }
 
     /// <summary>
-    /// 玩家回合结束时（敌方出手前）：清理缚丝双倍专注临时状态，
-    /// 并驱动独立驻场随从【齿轮蜂】依次冲向随机存活敌人（确定性 RNG）结算伤害。
+    /// 玩家回合结束时（敌方出手前）：驱动独立驻场随从【齿轮蜂】依次冲向随机存活敌人（确定性 RNG）结算伤害。
+    /// 猎手双倍专注跨回合保留，不在回合结束时清理（仅在战斗开始/结束清理）。
     /// </summary>
     public override async Task AfterSideTurnEnd(
         PlayerChoiceContext choiceContext,
@@ -595,9 +649,9 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
             return;
         }
 
-        HornetHunterFocusRules.ClearTurnState(base.Owner);
         if (base.Owner != null)
         {
+            PlayedToolThisTurn.Remove(base.Owner.NetId);
             await HornetCogflyManager.ExecuteTurnEndAsync(choiceContext, base.Owner);
         }
     }
@@ -610,10 +664,16 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
         HornetCombatRules.ClearCombatTracking(base.Owner);
         HornetHunterFocusRules.ClearTurnState(base.Owner);
         HornetSeafarerAttack.ResetCombatCounter(base.Owner);
+        HornetThiefsMarkPower.ClearCombatGoldTracking(base.Owner);
         HornetCogflyManager.ClearForPlayer(base.Owner);
         HornetPlasmiumRules.ClearForPlayer(base.Owner);
         HornetSilkTiedRules.ClearForPlayer(base.Owner);
         SilksongMod.Vfx.HornetCombatVfx.ClearAllPersistentMarkers();
+        if (base.Owner != null)
+        {
+            PlayedToolThisTurn.Remove(base.Owner.NetId);
+        }
+
         HornetCrestRules.SyncPlayerCrestState(base.Owner);
         SilksongMod.Characters.HornetCreatureVisuals.PreloadForPlayerDeck(base.Owner);
         await HornetHunterFocusRules.SyncFocusPowerAsync(base.Owner);
@@ -623,10 +683,12 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
     public override Task AfterCombatEnd(CombatRoom room)
     {
         InvalidateActiveCrestCache();
+        HornetAbyssalDivePower.RestoreVisualFor(base.Owner?.Creature);
         SilkResource.ResetSilk(base.Owner, this);
         HornetCombatRules.ClearCombatTracking(base.Owner);
         HornetHunterFocusRules.ClearTurnState(base.Owner);
         HornetSeafarerAttack.ResetCombatCounter(base.Owner);
+        HornetThiefsMarkPower.ClearCombatGoldTracking(base.Owner);
         HornetCogflyManager.ClearForPlayer(base.Owner);
         HornetCogflyManager.ReleaseCachedAssets();
         HornetPlasmiumRules.ClearForPlayer(base.Owner);
@@ -635,6 +697,11 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
         SilksongMod.Characters.HornetCreatureVisuals.ReleaseCachedAssets();
         SilksongMod.Audio.HornetCombatAudio.ReleaseCachedStreams();
         SilksongMod.Patches.HornetCardVisuals.RefreshPollipTintsForPlayer(base.Owner);
+        if (base.Owner != null)
+        {
+            PlayedToolThisTurn.Remove(base.Owner.NetId);
+        }
+
         HornetCrestRules.SyncPlayerCrestState(base.Owner);
         TryGrantBossCrestReward(room);
         TryGrantBossMemoryLocketReward(room);
@@ -978,9 +1045,9 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
     }
 
     /// <summary>
-    /// 入牌库即对齐当前纹章：当任意纹章的「蓄力斩」被加入牌库且类型不是当前激活纹章的蓄力斩形态时
-    /// （例如在非猎手纹章下抓到猎手蓄力斩奖励），自动替换为当前激活纹章的 <c>ChargeAttackCardType</c>，
-    /// 并完整继承升级等级与原版附魔。
+    /// 入牌库即对齐当前纹章：当任意蓄力斩（如镜子/控制台获取）被加入牌库且类型不是当前激活纹章的蓄力斩形态时，
+    /// 自动替换为当前激活纹章的 <c>ChargeAttackCardType</c>，并完整继承升级等级与原版附魔。
+    /// 蓄力斩已移出全部随机池，此钩子仅负责外部获取时的形态对齐。
     /// </summary>
     public override bool TryModifyCardBeingAddedToDeck(CardModel card, out CardModel? newCard)
     {
@@ -1020,7 +1087,7 @@ public sealed class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IMo
     /// <c>TryModifyCardRewardOptions</c> 与 <c>TryModifyCardRewardOptionsLate</c>；
     /// <c>CardReward.Populate</c> 手动指定卡组分支同样走该 Hook）。
     /// 在展示给玩家前把奖励里的任意 <see cref="HornetCrestChargeSlashCard"/> 替换为当前激活纹章对应蓄力斩，
-    /// 并保留升级等级与附魔；池中仍只有 <see cref="HornetHunterChargeSlash"/> 为 Uncommon，权重严格 1 张不变。
+    /// 并保留升级等级与附魔；蓄力斩已彻底移出随机池，此钩子仅作无害兼容保留，不会将蓄力斩塞回奖励池。
     /// </summary>
     public override bool TryModifyCardRewardOptionsLate(
         Player player,

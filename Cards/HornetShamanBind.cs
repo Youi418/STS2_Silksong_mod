@@ -5,6 +5,8 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using SilksongMod.Mechanics;
 using SilksongMod.Powers;
 
+using MegaCrit.Sts2.Core.HoverTips;
+using System.Collections.Generic;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -14,6 +16,11 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetShamanBind : HornetCrestBindCard, IHornetLockedDeckCard
 {
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            HoverTipFactory.Static(StaticHoverTip.Block));
+
     public HornetShamanBind()
         : base("silksong_mod_card_hornet_shaman_bind")
     {

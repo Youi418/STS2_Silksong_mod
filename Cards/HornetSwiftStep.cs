@@ -33,9 +33,11 @@ public sealed class HornetSwiftStep : ModCardTemplate
     public override bool GainsBlock => true;
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HoverTipFactory.Static(StaticHoverTip.Block),
+            HoverTipFactory.FromKeyword(SilkKeywords.NeedleKeyword));
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

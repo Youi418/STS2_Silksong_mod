@@ -26,9 +26,10 @@ public sealed class HornetQuickSling : HornetBlueToolCard
     }
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HornetHoverTips.Ammo());
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

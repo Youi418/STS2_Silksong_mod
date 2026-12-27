@@ -19,10 +19,9 @@ namespace SilksongMod.Cards;
 /// - 通过 <see cref="HornetCrestRules.GetActiveCrest"/> 取得当前纹章的 <see cref="HornetCrestRelic.BindCardType"/>，
 ///   从 ModelDb 取规范原型并在战斗内创建临时缚丝实例；
 /// - 通过 <c>CardCmd.AutoPlay</c> 走完整真出牌流程（<c>IsAutoPlay = true</c>，不进入资源扣费阶段，
-///   RitsuLib 亦将其视为免费出牌），因此天然包含：
-///   <c>Hook.ModifyCardPlayCount</c>（多重缚丝器两次触发）、<c>OnPlay</c>（标准/野兽/女巫/建筑师等各纹章缚丝结算）、
-///   <c>Hook.AfterCardPlayed</c> 及统一缚丝后置总线 <see cref="HornetBindRules.NotifyBindExecutedAsync"/>
-///   （护佑钟、锯齿环、注丝套针、爪镜等全部缚丝联动）；
+///   RitsuLib 亦将其视为免费出牌），因此天然接入统一【缚丝】两层架构：
+///   <see cref="HornetCrestBindCard.OnPlay"/> 内的总执行次数（远航者 3 连、多重缚丝器 +1）、
+///   出牌级一次性回血配额快照与护佑钟/注丝套针、执行级爪镜/锯齿环，以及各纹章专属效果；
 /// - 结算完毕后在 <c>finally</c> 中将该临时缚丝牌静默移出战斗，不残留到任何牌堆。
 /// </summary>
 public sealed class HornetReserveBind : HornetBlueToolCard
@@ -40,9 +39,10 @@ public sealed class HornetReserveBind : HornetBlueToolCard
     ];
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HornetHoverTips.Bind());
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -68,9 +68,11 @@ public sealed class HornetReserveBind : HornetBlueToolCard
             return;
         }
 
+        tempBind.IsReserveBindTemp = true;
+
         try
         {
-            // AutoPlay：免费真出牌（不扣能量/灵丝），完整触发重放（多重缚丝器）与全部缚丝后置联动。
+            // AutoPlay：免费真出牌（不扣能量/灵丝），由临时缚丝自身统一完成两层结算。
             await CardCmd.AutoPlay(
                 choiceContext,
                 tempBind,

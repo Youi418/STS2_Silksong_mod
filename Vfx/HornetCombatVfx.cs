@@ -6,11 +6,15 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Logging;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
 using MegaCrit.Sts2.Core.TestSupport;
 using SilksongMod.Assets;
+using SilksongMod.Audio;
 using SilksongMod.Cards;
+using SilksongMod.Characters;
 
 namespace SilksongMod.Vfx;
 
@@ -34,6 +38,131 @@ public static class HornetCombatVfx
     /// <summary>【花芯囊】激活时红色工具投射物 / 齿轮蜂统一紫毒染色（纯表现层）。</summary>
     private static readonly Color PollipProjectileTint = new(0.86f, 0.52f, 1.0f, 1f);
 
+    // ---- Phase 6 三 Boss 原版技能特效（尼莱斯花粉 / 卡汗珊瑚矛 / 卡梅莉塔刃舞俯冲）----
+    private const float PollenShotFps = 16f;
+    private const int PollenShotFrameCount = 7;
+    private const float NylethAvatarFps = 14f;
+    private const int NylethAvatarFrameCount = 6;
+    private const float KhannAvatarFps = 20f;
+    private const int KhannAvatarFrameCount = 8;
+    private const float CoralSpearFps = 20f;
+    private const int CoralSpearFrameCount = 5;
+    private const float BladeDiveSpinFps = 24f;
+    private const float BladeDiveImpactFps = 18f;
+    private const int CoralSpearRushSectionCount = 7;
+    private static readonly int[] CoralSpearRushSetOrder = [0, 1, 2, 1, 2, 1, 2];
+    private static readonly float[] CoralSpearRushScales = [0.95f, 1.02f, 1.10f, 1.16f, 1.22f, 1.26f, 1.30f];
+    private static readonly float[] CoralSpearRushYOffsets = [0f, -14f, 10f, -12f, 16f, -10f, 6f];
+    private static readonly Func<int, string> PollenShotFrames = idx =>
+        idx < PollenShotFrameCount ? SilksongAssetPaths.BossVfxFrame("pollen_shriek", "pollen_shot", idx) : string.Empty;
+    private static readonly Func<int, string> NylethAvatarFrames = idx =>
+        idx < NylethAvatarFrameCount ? SilksongAssetPaths.BossVfxFrame("pollen_shriek", "nyleth", idx) : string.Empty;
+    private static readonly Func<int, string> KhannAvatarFrames = idx =>
+        idx < KhannAvatarFrameCount ? SilksongAssetPaths.BossVfxFrame("coral_impact", "khann", idx) : string.Empty;
+    private static readonly Func<int, string>[] CoralSpearFrameSets =
+    [
+        idx => idx < CoralSpearFrameCount ? SilksongAssetPaths.BossVfxFrame("coral_impact", "spear1", idx) : string.Empty,
+        idx => idx < CoralSpearFrameCount ? SilksongAssetPaths.BossVfxFrame("coral_impact", "spear2", idx) : string.Empty,
+        idx => idx < CoralSpearFrameCount ? SilksongAssetPaths.BossVfxFrame("coral_impact", "spear3", idx) : string.Empty,
+    ];
+    private static readonly Func<int, string> BladeDiveSpinFrames = idx =>
+        idx < 11 ? SilksongAssetPaths.BossVfxFrame("blade_dive", "spin", idx) : string.Empty;
+    private static readonly Func<int, string> BladeDiveImpactFrames = idx =>
+        idx < 4 ? SilksongAssetPaths.BossVfxFrame("blade_dive", "impact", idx) : string.Empty;
+
+    // ---- 技能牌扩容：7 大角色 / Boss 武魂真身与招式特效（全部 CacheMode.Reuse 预加载）----
+    private const float ShakraAvatarFps = 18f;
+    private const float ShakraTeleportFps = 22f;
+    private const float ShakraRingFps = 20f;
+    private const float GarmondAvatarFps = 12f;
+    private const float GarmondChargeFps = 18f;
+    private const float TrobbioAvatarFps = 20f;
+    private const float TrobbioBlastFps = 20f;
+    private const float TrobbioEvadeFps = 18f;
+    private const float DancersAvatarFps = 16f;
+    private const float DancersHaloFps = 20f;
+    private const float SilkMotherAvatarFps = 15f;
+    private const float SilkMotherFlashFps = 20f;
+    private const float LostLaceAvatarFps = 22f;
+    private const float AbyssalDiveInFps = 20f;
+    private const float AbyssalDiveOutFps = 22f;
+    private const float AbyssalCounterTendrilFps = 24f;
+
+    private static readonly Func<int, string> ShakraAvatarFrames = idx =>
+        idx < 5 ? SilksongAssetPaths.BossVfxFrame("ring_step", "shakra_avatar", idx) : string.Empty;
+    private static readonly Func<int, string> ShakraTeleportFrames = idx =>
+        idx < 4 ? SilksongAssetPaths.BossVfxFrame("ring_step", "shakra_teleport", idx) : string.Empty;
+    private static readonly Func<int, string> ShakraRingFrames = idx =>
+        idx < 4 ? SilksongAssetPaths.BossVfxFrame("ring_step", "shakra_ring", idx) : string.Empty;
+    private static readonly Func<int, string> GarmondAvatarFrames = idx =>
+        idx < 3 ? SilksongAssetPaths.BossVfxFrame("rally_call", "garmond_avatar", idx) : string.Empty;
+    private static readonly Func<int, string> GarmondChargeFrames = idx =>
+        idx < 3 ? SilksongAssetPaths.BossVfxFrame("rally_call", "garmond_charge", idx) : string.Empty;
+    private static readonly Func<int, string> TrobbioAvatarFrames = idx =>
+        idx < 7 ? SilksongAssetPaths.BossVfxFrame("smoke_flash", "trobbio_avatar", idx) : string.Empty;
+    private static readonly Func<int, string> TrobbioBlastFrames = idx =>
+        idx < 7 ? SilksongAssetPaths.BossVfxFrame("smoke_flash", "trobbio_blast", idx) : string.Empty;
+    private static readonly Func<int, string> TrobbioEvadeFrames = idx =>
+        idx < 4 ? SilksongAssetPaths.BossVfxFrame("smoke_flash", "trobbio_evade", idx) : string.Empty;
+    private static readonly Func<int, string> DancersAvatarFrames = idx =>
+        idx < 8 ? SilksongAssetPaths.BossVfxFrame("twin_hearts", "dancers_avatar", idx) : string.Empty;
+    private static readonly Func<int, string> DancersHaloFrames = idx =>
+        idx < 8 ? SilksongAssetPaths.BossVfxFrame("twin_hearts", "dancers_halo", idx) : string.Empty;
+    private static readonly Func<int, string> SilkMotherAvatarFrames = idx =>
+        idx < 6 ? SilksongAssetPaths.BossVfxFrame("lend_me_your_silk", "silk_mother_avatar", idx) : string.Empty;
+    private static readonly Func<int, string> SilkMotherFlashFrames = idx =>
+        idx < 4 ? SilksongAssetPaths.BossVfxFrame("lend_me_your_silk", "silk_mother_flash", idx) : string.Empty;
+    private static readonly Func<int, string> LostLaceTendrilFrames = idx =>
+        idx < 8 ? SilksongAssetPaths.BossVfxFrame("void_tide", "lost_lace_tendril", idx) : string.Empty;
+    private static readonly Func<int, string> AbyssalDiveInFrames = idx =>
+        idx < 10 ? SilksongAssetPaths.BossVfxFrame("abyssal_dive", "lost_lace_dive_in", idx) : string.Empty;
+    private static readonly Func<int, string> AbyssalDiveOutFrames = idx =>
+        idx < 11 ? SilksongAssetPaths.BossVfxFrame("abyssal_dive", "lost_lace_dive_out", idx) : string.Empty;
+    private static readonly Func<int, string> AbyssalTendrilFrames = idx =>
+        idx < 8 ? SilksongAssetPaths.BossVfxFrame("abyssal_dive", "lost_lace_tendril", idx) : string.Empty;
+
+    // ---- 深渊虚空专用原版特效（abyss_void）：尖刺黑触须 / 翻涌黑池 / 黑水花 ----
+    private const float AbyssTendrilWhipFps = 26f;
+    private const float AbyssPoolFps = 14f;
+    private const float AbyssSplashInFps = 24f;
+    private const float AbyssSplashOutFps = 22f;
+    private const int AbyssTendrilWhipFrameCount = 9;
+    private const int AbyssPoolFrameCount = 11;
+    private const int AbyssSplashInFrameCount = 7;
+    private const int AbyssSplashOutFrameCount = 8;
+
+    /// <summary>大黄蜂脚下深渊黑池相对其 VfxSpawn 中心的固定地面偏移。</summary>
+    public static readonly Vector2 AbyssPoolGroundOffset = new(0f, 96f);
+
+    private static readonly Vector2 AbyssEnemyGroundOffset = new(0f, 104f);
+
+    private static readonly Func<int, string> AbyssTendrilWhipAFrames = idx =>
+        idx < AbyssTendrilWhipFrameCount ? SilksongAssetPaths.BossVfxFrame("abyss_void", "tendril_whip_a", idx) : string.Empty;
+    private static readonly Func<int, string> AbyssTendrilWhipBFrames = idx =>
+        idx < AbyssTendrilWhipFrameCount ? SilksongAssetPaths.BossVfxFrame("abyss_void", "tendril_whip_b", idx) : string.Empty;
+    private static readonly Func<int, string> AbyssPoolFrames = idx =>
+        idx < AbyssPoolFrameCount ? SilksongAssetPaths.BossVfxFrame("abyss_void", "abyss_pool", idx) : string.Empty;
+    private static readonly Func<int, string> AbyssSplashInFrames = idx =>
+        idx < AbyssSplashInFrameCount ? SilksongAssetPaths.BossVfxFrame("abyss_void", "splash_in", idx) : string.Empty;
+    private static readonly Func<int, string> AbyssSplashOutFrames = idx =>
+        idx < AbyssSplashOutFrameCount ? SilksongAssetPaths.BossVfxFrame("abyss_void", "splash_out", idx) : string.Empty;
+
+    // ---- 投线器钓鱼重做：10 条衍生鱼抛射贴图（CacheMode.Reuse 预加载，Released in ReleaseCachedResources）----
+    private static readonly string[] FishVfxIds =
+    [
+        "shell_hermit",
+        "shardfin",
+        "spindlefin",
+        "flinnlin",
+        "greenleaf",
+        "plasmella",
+        "spit_squittle",
+        "salt_urchin",
+        "grand_sea_gel",
+        "ladys_veil",
+    ];
+    private static int _fishTossAnimCounter;
+
     private sealed class LoadedFrames
     {
         public SpriteFrames Frames = null!;
@@ -51,6 +180,7 @@ public static class HornetCombatVfx
     private static readonly Dictionary<string, Texture2D?> SingleTextureCache = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, bool> PathExistsCache = new(StringComparer.Ordinal);
     private static readonly Dictionary<(Creature Target, string Key), HornetPersistentMarkerVfx> PersistentMarkers = new();
+    private static readonly Dictionary<Creature, HornetAbyssPoolVfx> AbyssPools = new();
 
     // ---- Phase 3A 红色工具专属 VFX 序列帧常量与《丝之歌》源码真值 FPS ----
     private const float ToolThrowEffectFps = 24f;
@@ -335,6 +465,75 @@ public static class HornetCombatVfx
                 GetOrBuildFrames(ZapPaleFireFrames, ZapPaleFireFps, loop: false);
                 GetOrBuildFrames(ZapPaleBurstFrames, ZapPaleBurstFps, loop: false);
                 break;
+            // ---- Phase 6 新通用攻击与三 Boss 原版特效预热 ----
+            case SilksongMod.Cards.HornetUpSlash:
+                GetOrBuildFrames(idx => SilksongAssetPaths.HornetCombatVfxFrame("up_slash_effect", idx), 24f, loop: false);
+                break;
+            case SilksongMod.Cards.HornetDownSlash:
+                GetOrBuildFrames(idx => SilksongAssetPaths.HornetCombatVfxFrame("down_slash_effect", idx), 33f, loop: false);
+                break;
+            case SilksongMod.Cards.HornetPollenShriek:
+                GetOrBuildFrames(PollenShotFrames, PollenShotFps, loop: false);
+                GetOrBuildFrames(NylethAvatarFrames, NylethAvatarFps, loop: false);
+                GetOrLoadSingleTexture(SilksongAssetPaths.BossVfxTexture("pollen_shriek", "pollen_particle.png"));
+                GetOrLoadSingleTexture(SilksongAssetPaths.BossVfxTexture("pollen_shriek", "pollen_particle_mid.png"));
+                GetOrLoadSingleTexture(SilksongAssetPaths.BossVfxTexture("pollen_shriek", "pollen_particle_single.png"));
+                break;
+            case SilksongMod.Cards.HornetCoralImpact:
+                GetOrBuildFrames(KhannAvatarFrames, KhannAvatarFps, loop: false);
+                for (int i = 0; i < CoralSpearFrameSets.Length; i++)
+                {
+                    GetOrBuildFrames(CoralSpearFrameSets[i], CoralSpearFps, loop: false);
+                }
+                GetOrLoadSingleTexture(SilksongAssetPaths.BossVfxTexture("coral_impact", "spear_break_chunk.png"));
+                GetOrLoadSingleTexture(SilksongAssetPaths.BossVfxTexture("coral_impact", "giant_chunk_particle.png"));
+                break;
+            case SilksongMod.Cards.HornetBladeDive:
+                GetOrBuildFrames(BladeDiveSpinFrames, BladeDiveSpinFps, loop: true);
+                GetOrBuildFrames(BladeDiveImpactFrames, BladeDiveImpactFps, loop: false);
+                GetOrLoadSingleTexture(SilksongAssetPaths.BossVfxTexture("blade_dive", "ground_spear_00.png"));
+                GetOrLoadSingleTexture(SilksongAssetPaths.BossVfxTexture("blade_dive", "ground_spear_01.png"));
+                GetOrLoadSingleTexture(SilksongAssetPaths.BossVfxTexture("blade_dive", "dive_beam.png"));
+                GetOrLoadSingleTexture(SilksongAssetPaths.BossVfxTexture("blade_dive", "spin_04.png"));
+                break;
+            // ---- 技能牌扩容：8 张通用基底技能牌武魂真身与招式特效预热 ----
+            case SilksongMod.Cards.HornetRingStep:
+                GetOrBuildFrames(ShakraAvatarFrames, ShakraAvatarFps, loop: false);
+                GetOrBuildFrames(ShakraTeleportFrames, ShakraTeleportFps, loop: false);
+                GetOrBuildFrames(ShakraRingFrames, ShakraRingFps, loop: false);
+                break;
+            case SilksongMod.Cards.HornetRallyCall:
+                GetOrBuildFrames(GarmondAvatarFrames, GarmondAvatarFps, loop: false);
+                GetOrBuildFrames(GarmondChargeFrames, GarmondChargeFps, loop: false);
+                break;
+            case SilksongMod.Cards.HornetSmokeFlash:
+                GetOrBuildFrames(TrobbioAvatarFrames, TrobbioAvatarFps, loop: false);
+                GetOrBuildFrames(TrobbioBlastFrames, TrobbioBlastFps, loop: false);
+                GetOrBuildFrames(TrobbioEvadeFrames, TrobbioEvadeFps, loop: false);
+                break;
+            case SilksongMod.Cards.HornetTwinHearts:
+                GetOrBuildFrames(DancersAvatarFrames, DancersAvatarFps, loop: false);
+                GetOrBuildFrames(DancersHaloFrames, DancersHaloFps, loop: false);
+                break;
+            case SilksongMod.Cards.HornetLendMeYourSilk:
+                GetOrBuildFrames(SilkMotherAvatarFrames, SilkMotherAvatarFps, loop: false);
+                GetOrBuildFrames(SilkMotherFlashFrames, SilkMotherFlashFps, loop: false);
+                break;
+            case SilksongMod.Cards.HornetVoidTide:
+                GetOrBuildFrames(LostLaceTendrilFrames, LostLaceAvatarFps, loop: false);
+                GetOrBuildFrames(AbyssTendrilWhipAFrames, AbyssTendrilWhipFps, loop: false);
+                GetOrBuildFrames(AbyssTendrilWhipBFrames, AbyssTendrilWhipFps, loop: false);
+                GetOrBuildFrames(AbyssPoolFrames, AbyssPoolFps, loop: true);
+                break;
+            case SilksongMod.Cards.HornetAbyssalDive:
+                GetOrBuildFrames(AbyssalDiveInFrames, AbyssalDiveInFps, loop: false);
+                GetOrBuildFrames(AbyssalDiveOutFrames, AbyssalDiveOutFps, loop: false);
+                GetOrBuildFrames(AbyssTendrilWhipAFrames, AbyssTendrilWhipFps, loop: false);
+                GetOrBuildFrames(AbyssTendrilWhipBFrames, AbyssTendrilWhipFps, loop: false);
+                GetOrBuildFrames(AbyssPoolFrames, AbyssPoolFps, loop: true);
+                GetOrBuildFrames(AbyssSplashInFrames, AbyssSplashInFps, loop: false);
+                GetOrBuildFrames(AbyssSplashOutFrames, AbyssSplashOutFps, loop: false);
+                break;
             // ---- Phase 4A 蓝色工具 /【花毒】/【伏特丝】共享特效预热 ----
             case SilksongMod.Cards.HornetPollipPouch:
                 GetOrBuildFrames(DustBombExplodeFrames, ToolDustBombExplodeFps, loop: false);
@@ -392,8 +591,12 @@ public static class HornetCombatVfx
                 GetOrBuildFrames(FisherpinFlyFrames, ToolFisherpinFlyFps, loop: false);
                 GetOrBuildFrames(FisherpinThunkFrames, ToolFisherpinThunkFps, loop: false);
                 break;
-            case SilksongMod.Cards.HornetCastReel:
+            case SilksongMod.Cards.HornetLinecaster:
                 GetOrBuildFrames(PinFlyFrames, ToolPinFlyFps, loop: true);
+                PreloadAllFishVfxTextures();
+                break;
+            case SilksongMod.Cards.HornetFishTokenCard fishCard:
+                GetOrLoadSingleTexture(SilksongAssetPaths.FishVfxTexture(fishCard.FishVfxId));
                 break;
             case SilksongMod.Cards.HornetCurveclaw:
                 GetOrBuildFrames(ThrowEffectFrames, ToolThrowEffectFps, loop: false);
@@ -3689,6 +3892,3731 @@ public static class HornetCombatVfx
         return PlayAtPosition(position, ChargeHunterBurstFrames, fps: ChargeHunterBurstFps, scale: scale);
     }
 
+    // ===== Phase 6：三 Boss 原版技能特效播放（全部使用 BossVfxFrame / BossVfxTexture，CacheMode.Reuse 缓存）=====
+
+    private static Vector2[] BuildCirclePoints(float radius, int segments)
+    {
+        int safeSegments = Mathf.Max(3, segments);
+        Vector2[] points = new Vector2[safeSegments];
+        for (int i = 0; i < safeSegments; i++)
+        {
+            float angle = Mathf.Tau * i / safeSegments;
+            points[i] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+        }
+
+        return points;
+    }
+
+    private static Line2D CreateClosedCircleLine(string name, float width, Color color, float radius, int segments)
+    {
+        var line = new Line2D
+        {
+            Name = name,
+            Width = width,
+            DefaultColor = color,
+            Antialiased = true,
+            Closed = true,
+            JointMode = Line2D.LineJointMode.Round,
+            BeginCapMode = Line2D.LineCapMode.Round,
+            EndCapMode = Line2D.LineCapMode.Round,
+        };
+        Vector2[] points = BuildCirclePoints(radius, segments);
+        for (int i = 0; i < points.Length; i++)
+        {
+            line.AddPoint(points[i]);
+        }
+
+        return line;
+    }
+
+    private static void SetCircleLineRadius(Line2D line, float radius, int segments)
+    {
+        line.Points = BuildCirclePoints(radius, segments);
+    }
+
+    private static void SpawnPollenRadiusRing(
+        Vector2 center,
+        string name,
+        float startRadius,
+        float endRadius,
+        float startWidth,
+        float endWidth,
+        float duration,
+        Color color,
+        int segments = 36)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            Line2D ring = CreateClosedCircleLine(name, startWidth, color, startRadius, segments);
+            container.AddChildSafely(ring);
+            if (!IsValid(ring) || ring.GetParent() == null)
+            {
+                if (IsValid(ring))
+                {
+                    ring.QueueFree();
+                }
+
+                return;
+            }
+
+            ring.GlobalPosition = center;
+            float safeDuration = Mathf.Max(0.05f, duration);
+            Tween tween = ring.CreateTween();
+            tween.SetParallel(true);
+            tween.TweenMethod(
+                Callable.From<float>(progress =>
+                {
+                    if (!IsValid(ring) || ring.IsQueuedForDeletion())
+                    {
+                        return;
+                    }
+
+                    float p = Mathf.Clamp(progress, 0f, 1f);
+                    float eased = 1f - (1f - p) * (1f - p);
+                    float radius = Mathf.Lerp(startRadius, endRadius, eased);
+                    float width = Mathf.Lerp(startWidth, endWidth, p);
+                    SetCircleLineRadius(ring, radius, segments);
+                    ring.Width = width;
+                }),
+                0f,
+                1f,
+                safeDuration);
+            tween.TweenProperty(ring, "modulate:a", 0f, safeDuration)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.In);
+            tween.Finished += () =>
+            {
+                if (IsValid(ring) && !ring.IsQueuedForDeletion())
+                {
+                    ring.QueueFree();
+                }
+            };
+            ScheduleSafetyFree(ring, safeDuration + 0.8f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnPollenRadiusRing 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    private static Node2D? SpawnPollenFogCluster(Vector2 center, float radius, Color baseColor, float opacityScale = 1f)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var root = new Node2D { Name = "HornetPollenFogCluster" };
+            container.AddChildSafely(root);
+            if (!IsValid(root) || root.GetParent() == null)
+            {
+                if (IsValid(root))
+                {
+                    root.QueueFree();
+                }
+
+                return null;
+            }
+
+            root.GlobalPosition = center;
+            float[] ratios = [1.00f, 0.90f, 0.80f, 0.70f, 0.60f, 0.50f, 0.40f, 0.30f];
+            float[] alphas = [0.030f, 0.045f, 0.060f, 0.075f, 0.085f, 0.090f, 0.095f, 0.100f];
+            Vector2[] offsets =
+            [
+                new(0f, 0f),
+                new(-0.04f, 0.03f),
+                new(0.05f, -0.02f),
+                new(-0.02f, -0.04f),
+                new(0.03f, 0.04f),
+                new(-0.05f, -0.01f),
+                new(0.02f, -0.05f),
+                new(0f, 0.02f),
+            ];
+            for (int i = 0; i < ratios.Length; i++)
+            {
+                var layer = new Polygon2D
+                {
+                    Name = $"FogLayer{i}",
+                    Polygon = BuildCirclePoints(radius * ratios[i], 48),
+                    Color = new Color(baseColor.R, baseColor.G, baseColor.B, alphas[i] * opacityScale),
+                    Antialiased = true,
+                };
+                root.AddChild(layer);
+                layer.Position = offsets[i] * radius;
+            }
+
+            return root;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnPollenFogCluster 失败（已忽略）: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>尼莱斯武魂真身：花瓣绽开仰头尖啸实色灵体，淡入 0.10s 后停留峰值帧，引爆后 0.24s 淡出销毁。</summary>
+    public static void PlayNylethAvatar(Vector2 position, float holdSeconds = 0.42f)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            LoadedFrames? loaded = GetOrBuildFrames(NylethAvatarFrames, NylethAvatarFps, loop: false);
+            if (loaded == null)
+            {
+                return;
+            }
+
+            var avatar = new AnimatedSprite2D
+            {
+                Name = "HornetNylethAvatar",
+                Centered = true,
+                SpriteFrames = loaded.Frames,
+                FlipH = true,
+                Scale = Vector2.One * 0.56f,
+                Modulate = new Color(1.06f, 1.02f, 0.88f, 0f),
+            };
+            container.AddChildSafely(avatar);
+            if (!IsValid(avatar) || avatar.GetParent() == null)
+            {
+                if (IsValid(avatar))
+                {
+                    avatar.QueueFree();
+                }
+
+                return;
+            }
+
+            avatar.GlobalPosition = position;
+            avatar.Play(new StringName(AnimationName));
+            Tween fadeIn = avatar.CreateTween();
+            fadeIn.TweenProperty(avatar, "modulate:a", 0.92f, 0.10f)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.Out);
+
+            bool outStarted = false;
+            Action startFadeOut = () =>
+            {
+                if (outStarted || !IsValid(avatar) || avatar.IsQueuedForDeletion())
+                {
+                    return;
+                }
+
+                outStarted = true;
+                Tween fadeOut = avatar.CreateTween();
+                fadeOut.TweenProperty(avatar, "modulate:a", 0f, 0.24f)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.In);
+                fadeOut.Finished += () =>
+                {
+                    if (IsValid(avatar) && !avatar.IsQueuedForDeletion())
+                    {
+                        avatar.QueueFree();
+                    }
+                };
+            };
+
+            ScheduleAfter(avatar, Mathf.Max(0.05f, holdSeconds), startFadeOut);
+            ScheduleSafetyFree(avatar, Mathf.Max(0.05f, holdSeconds) + 0.24f + 1.0f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayNylethAvatar 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>尼莱斯花粉预警：尼莱斯武魂真身 + 多层柔和金白花粉云雾预警区 + 28 枚旋聚花粉。</summary>
+    public static void PlayPollenShriekAntic(Vector2 casterPos, Vector2 enemyCenter, float duration)
+    {
+        _ = casterPos;
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            float safeDuration = Mathf.Max(0.15f, duration);
+            Color fogColor = new(1f, 0.941f, 0.659f);
+            Node2D? fog = SpawnPollenFogCluster(enemyCenter, 290f, fogColor, opacityScale: 1f);
+            if (fog != null)
+            {
+                Line2D haloSoft = CreateClosedCircleLine(
+                    "HornetPollenCloudHaloSoft",
+                    24f,
+                    new Color(1f, 0.941f, 0.659f, 0.10f),
+                    290f,
+                    48);
+                haloSoft.Material = CreateAdditiveMaterial();
+                fog.AddChild(haloSoft);
+                Line2D haloCore = CreateClosedCircleLine(
+                    "HornetPollenCloudHaloCore",
+                    9f,
+                    new Color(1f, 0.95f, 0.72f, 0.30f),
+                    290f,
+                    48);
+                haloCore.Material = CreateAdditiveMaterial();
+                fog.AddChild(haloCore);
+
+                fog.Scale = Vector2.One * 0.92f;
+                float breath = Mathf.Max(0.06f, safeDuration - 0.06f);
+                Tween tween = fog.CreateTween();
+                tween.TweenProperty(fog, "scale", Vector2.One * 1.04f, breath * 0.5f)
+                    .SetTrans(Tween.TransitionType.Sine)
+                    .SetEase(Tween.EaseType.InOut);
+                tween.TweenProperty(fog, "scale", Vector2.One * 0.97f, breath * 0.5f)
+                    .SetTrans(Tween.TransitionType.Sine)
+                    .SetEase(Tween.EaseType.InOut);
+                tween.TweenProperty(fog, "scale", Vector2.One * 0.10f, 0.06f)
+                    .SetTrans(Tween.TransitionType.Cubic)
+                    .SetEase(Tween.EaseType.In);
+                tween.TweenProperty(fog, "modulate:a", 0f, 0.06f)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.In);
+                tween.Finished += () =>
+                {
+                    if (IsValid(fog) && !fog.IsQueuedForDeletion())
+                    {
+                        fog.QueueFree();
+                    }
+                };
+                ScheduleSafetyFree(fog, safeDuration + 0.80f);
+            }
+
+            // 雾区内部及四周 28 枚金白花粉孢子：螺旋向内聚拢 + 明暗闪烁
+            const int pollenCount = 28;
+            for (int i = 0; i < pollenCount; i++)
+            {
+                int idx = i;
+                float angle = Mathf.Tau * i / pollenCount + ((i % 3) - 1) * 0.14f;
+                float startRadius = 55f + i * 53 % 290;
+                Vector2 startPosition = enemyCenter + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * startRadius;
+                int kind = i % 3;
+                string texture = SilksongAssetPaths.BossVfxTexture(
+                    "pollen_shriek",
+                    kind == 0
+                        ? "pollen_particle.png"
+                        : kind == 1 ? "pollen_particle_mid.png" : "pollen_particle_single.png");
+                float scale = kind == 0
+                    ? 0.10f + 0.06f * (i % 4) / 3f
+                    : kind == 1 ? 0.34f + 0.24f * (i % 4) / 3f : 1.15f + 0.65f * (i % 4) / 3f;
+                float baseAlpha = 0.78f + 0.16f * ((i * 5) % 7) / 6f;
+                Color color = i % 4 < 2
+                    ? new Color(1f, 0.95f, 0.68f, baseAlpha)
+                    : new Color(1f, 0.99f, 0.86f, baseAlpha);
+                Sprite2D? particle = SpawnBossSprite(
+                    startPosition,
+                    texture,
+                    scale,
+                    color,
+                    additive: true,
+                    lifetime: safeDuration + 0.22f);
+                if (particle == null)
+                {
+                    continue;
+                }
+
+                float startAngle = angle;
+                float spinDirection = i % 2 == 0 ? 1f : -1f;
+                Tween tween = particle.CreateTween();
+                tween.TweenMethod(
+                    Callable.From<float>(progress =>
+                    {
+                        if (!IsValid(particle) || particle.IsQueuedForDeletion())
+                        {
+                            return;
+                        }
+
+                        float p = Mathf.Clamp(progress, 0f, 1f);
+                        float eased = p * p;
+                        float radius = Mathf.Lerp(startRadius, 16f, eased);
+                        float spiralAngle = startAngle + eased * 1.25f * spinDirection;
+                        particle.GlobalPosition = enemyCenter
+                            + new Vector2(Mathf.Cos(spiralAngle), Mathf.Sin(spiralAngle)) * radius;
+                        float twinkle = 0.68f + 0.32f * Mathf.Sin(p * Mathf.Tau * 3f + idx * 0.7f);
+                        float tailFade = p > 0.86f ? Mathf.Clamp((1f - p) / 0.14f, 0f, 1f) : 1f;
+                        float alpha = Mathf.Clamp(baseAlpha * twinkle * tailFade, 0f, 1f);
+                        particle.Modulate = new Color(color.R, color.G, color.B, alpha);
+                    }),
+                    0f,
+                    1f,
+                    safeDuration);
+                tween.Finished += () =>
+                {
+                    if (IsValid(particle) && !particle.IsQueuedForDeletion())
+                    {
+                        particle.QueueFree();
+                    }
+                };
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayPollenShriekAntic 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>尼莱斯花粉引爆：过曝闪白 + 多重金白花粉雾浪 + 柔和冲击波 + 7 帧星爆 + 32 枚孢子四散。</summary>
+    public static void PlayPollenShriekBurst(Vector2 enemyCenter, IReadOnlyList<Vector2> enemyPositions, int burstCount)
+    {
+        _ = burstCount;
+        NGame.Instance?.ScreenShake(ShakeStrength.Medium, ShakeDuration.Short);
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            // 瞬间过曝闪白
+            var flash = new Polygon2D
+            {
+                Name = "HornetPollenFlash",
+                Polygon = BuildCirclePoints(285f, 48),
+                Color = new Color(1f, 0.985f, 0.90f, 0.92f),
+                Antialiased = true,
+            };
+            container.AddChildSafely(flash);
+            if (IsValid(flash) && flash.GetParent() != null)
+            {
+                flash.GlobalPosition = enemyCenter;
+                Tween flashTween = flash.CreateTween();
+                flashTween.SetParallel(true);
+                flashTween.TweenProperty(flash, "scale", Vector2.One * 1.18f, 0.12f)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.Out);
+                flashTween.TweenProperty(flash, "color:a", 0f, 0.12f)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.In);
+                flashTween.Finished += () =>
+                {
+                    if (IsValid(flash) && !flash.IsQueuedForDeletion())
+                    {
+                        flash.QueueFree();
+                    }
+                };
+                ScheduleSafetyFree(flash, 0.90f);
+            }
+
+            // 浓密金白花粉冲击雾浪：多重柔和雾团由内向外放大淡出
+            Vector2[] fogOffsets = [new(0f, 0f), new(-20f, -8f), new(22f, 10f)];
+            float[] fogRadii = [470f, 390f, 330f];
+            Color burstFogColor = new(1f, 0.965f, 0.78f);
+            for (int i = 0; i < fogOffsets.Length; i++)
+            {
+                Node2D? wave = SpawnPollenFogCluster(enemyCenter + fogOffsets[i], fogRadii[i], burstFogColor, opacityScale: 1f);
+                if (wave == null)
+                {
+                    continue;
+                }
+
+                wave.Scale = Vector2.One * 0.24f;
+                Tween waveTween = wave.CreateTween();
+                waveTween.SetParallel(true);
+                waveTween.TweenProperty(wave, "scale", Vector2.One, 0.38f)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.Out);
+                waveTween.TweenProperty(wave, "modulate:a", 0f, 0.38f)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.In);
+                waveTween.Finished += () =>
+                {
+                    if (IsValid(wave) && !wave.IsQueuedForDeletion())
+                    {
+                        wave.QueueFree();
+                    }
+                };
+                ScheduleSafetyFree(wave, 1.15f);
+            }
+
+            // 柔和冲击波环（120px -> 480px，0.38s）
+            SpawnPollenRadiusRing(
+                enemyCenter,
+                "HornetPollenSoftRingOuter",
+                120f,
+                480f,
+                22f,
+                6f,
+                0.38f,
+                new Color(1f, 0.95f, 0.72f, 0.62f),
+                48);
+            SpawnPollenRadiusRing(
+                enemyCenter,
+                "HornetPollenSoftRingInner",
+                120f,
+                470f,
+                12f,
+                4f,
+                0.38f,
+                new Color(1f, 0.99f, 0.86f, 0.78f),
+                48);
+
+            // 中心 7 帧原版星爆
+            PlayAtPosition(
+                enemyCenter,
+                PollenShotFrames,
+                fps: PollenShotFps,
+                scale: 2.2f,
+                loops: 1,
+                additive: true);
+
+            // 每名存活敌人叠加 7 帧星爆（微错开 0.04s）
+            if (enemyPositions != null && enemyPositions.Count > 0)
+            {
+                var enemyBurstTimer = new Node2D { Name = "HornetPollenEnemyBurstTimer" };
+                container.AddChildSafely(enemyBurstTimer);
+                if (IsValid(enemyBurstTimer) && enemyBurstTimer.GetParent() != null)
+                {
+                    for (int i = 0; i < enemyPositions.Count; i++)
+                    {
+                        Vector2 position = enemyPositions[i];
+                        float delay = i * 0.04f;
+                        Action spawn = () => PlayAtPosition(
+                            position,
+                            PollenShotFrames,
+                            fps: PollenShotFps,
+                            scale: 1.45f,
+                            loops: 1,
+                            additive: true);
+                        if (delay <= 0.001f)
+                        {
+                            spawn();
+                        }
+                        else
+                        {
+                            ScheduleAfter(enemyBurstTimer, delay, spawn);
+                        }
+                    }
+
+                    ScheduleSafetyFree(enemyBurstTimer, enemyPositions.Count * 0.04f + 0.90f);
+                }
+            }
+
+            // 32 枚金黄 / 淡绿孢子高速四散飘飞，缓速飘落淡出 0.55s
+            const int burstParticleCount = 32;
+            for (int i = 0; i < burstParticleCount; i++)
+            {
+                float angle = Mathf.Tau * i / burstParticleCount + (i % 2 == 0 ? 0.06f : -0.05f);
+                Vector2 dir = new(Mathf.Cos(angle), Mathf.Sin(angle));
+                int kind = i % 3;
+                string texture = SilksongAssetPaths.BossVfxTexture(
+                    "pollen_shriek",
+                    kind == 0
+                        ? "pollen_particle.png"
+                        : kind == 1 ? "pollen_particle_mid.png" : "pollen_particle_single.png");
+                float scale = kind == 0
+                    ? 0.10f + 0.06f * ((i / 3) % 3) / 2f
+                    : kind == 1 ? 0.35f + 0.22f * ((i / 3) % 3) / 2f : 1.25f + 0.60f * ((i / 3) % 3) / 2f;
+                Color color = i % 4 < 2
+                    ? new Color(1f, 0.95f, 0.58f, 0.90f)
+                    : new Color(0.62f, 0.96f, 0.45f, 0.88f);
+                Sprite2D? particle = SpawnBossSprite(
+                    enemyCenter + dir * 18f,
+                    texture,
+                    scale: scale,
+                    modulate: color,
+                    additive: true,
+                    lifetime: 0.78f);
+                if (particle == null)
+                {
+                    continue;
+                }
+
+                float distance = 210f + (i % 6) * 42f;
+                float fall = 44f + (i * 7 % 5) * 12f;
+                Vector2 destination = enemyCenter + dir * distance + new Vector2(0f, fall);
+                Tween tween = particle.CreateTween();
+                tween.SetParallel(true);
+                tween.TweenProperty(particle, "global_position", destination, 0.55f)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.Out);
+                tween.TweenProperty(particle, "rotation", particle.Rotation + (i % 2 == 0 ? 1f : -1f) * 1.2f, 0.55f);
+                tween.TweenProperty(particle, "scale", particle.Scale * 0.82f, 0.55f)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.In);
+                tween.TweenProperty(particle, "modulate:a", 0f, 0.55f)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.In);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayPollenShriekBurst 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>壳王卡汗武魂真身：非 Additive 实色灵体，0.12s 淡入，蓄力张爪切挥臂横斩，末帧停留 0.26s 后微退淡出。</summary>
+    public static void PlayKhannAvatar(Vector2 position)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            LoadedFrames? loaded = GetOrBuildFrames(KhannAvatarFrames, KhannAvatarFps, loop: false);
+            if (loaded == null)
+            {
+                return;
+            }
+
+            var avatar = new AnimatedSprite2D
+            {
+                Name = "HornetKhannAvatar",
+                Centered = true,
+                SpriteFrames = loaded.Frames,
+                Scale = Vector2.One * 0.62f,
+                Modulate = new Color(1.06f, 0.88f, 0.90f, 0f),
+            };
+            container.AddChildSafely(avatar);
+            if (!IsValid(avatar) || avatar.GetParent() == null)
+            {
+                if (IsValid(avatar))
+                {
+                    avatar.QueueFree();
+                }
+
+                return;
+            }
+
+            avatar.GlobalPosition = position;
+            avatar.Play(new StringName(AnimationName));
+            Tween fadeIn = avatar.CreateTween();
+            fadeIn.TweenProperty(avatar, "modulate:a", 0.92f, 0.12f)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.Out);
+
+            float animDuration = loaded.FrameCount / Mathf.Max(1f, KhannAvatarFps);
+            bool outStarted = false;
+            Action startRetreatFade = () =>
+            {
+                if (outStarted || !IsValid(avatar) || avatar.IsQueuedForDeletion())
+                {
+                    return;
+                }
+
+                outStarted = true;
+                Tween fadeOut = avatar.CreateTween();
+                fadeOut.TweenInterval(0.26f);
+                fadeOut.TweenProperty(avatar, "modulate:a", 0f, 0.20f)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.In);
+                fadeOut.Finished += () =>
+                {
+                    if (IsValid(avatar) && !avatar.IsQueuedForDeletion())
+                    {
+                        avatar.QueueFree();
+                    }
+                };
+
+                Tween retreat = avatar.CreateTween();
+                retreat.TweenInterval(0.26f);
+                retreat.TweenProperty(avatar, "global_position", position + new Vector2(-28f, -4f), 0.20f)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.Out);
+            };
+
+            if (loaded.FrameCount <= 1)
+            {
+                avatar.Animation = new StringName(AnimationName);
+                avatar.Frame = 0;
+                startRetreatFade();
+            }
+            else
+            {
+                avatar.AnimationFinished += startRetreatFade;
+                ScheduleAfter(avatar, animDuration + 0.02f, startRetreatFade);
+            }
+
+            ScheduleSafetyFree(avatar, animDuration + 0.26f + 0.20f + 1.20f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayKhannAvatar 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>卡汗珊瑚矛前摇：贯穿敌阵的双层发光赤红预警束，脉动闪烁后迅速向起点收束。</summary>
+    public static void PlayCoralSpearAntic(Vector2 startPos, Vector2 endPos, float duration)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            float safeDuration = Mathf.Max(0.10f, duration);
+            Vector2 delta = endPos - startPos;
+            SpawnCoralAnticLine(
+                container,
+                "HornetCoralSpearAnticOuter",
+                26f,
+                new Color(1f, 0.16f, 0.28f, 0.55f),
+                startPos,
+                delta,
+                safeDuration);
+            SpawnCoralAnticLine(
+                container,
+                "HornetCoralSpearAnticCore",
+                7f,
+                new Color(1f, 0.85f, 0.88f, 0.95f),
+                startPos,
+                delta,
+                safeDuration);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayCoralSpearAntic 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    private static void SpawnCoralAnticLine(
+        Control container,
+        string name,
+        float width,
+        Color color,
+        Vector2 startPos,
+        Vector2 delta,
+        float safeDuration)
+    {
+        try
+        {
+            Line2D line = CreateBeamLine(name, width, color, delta);
+            line.Material = CreateAdditiveMaterial();
+            line.Modulate = new Color(1f, 1f, 1f, 0.58f);
+            container.AddChildSafely(line);
+            if (!IsValid(line) || line.GetParent() == null)
+            {
+                if (IsValid(line))
+                {
+                    line.QueueFree();
+                }
+
+                return;
+            }
+
+            line.GlobalPosition = startPos;
+            Tween pulse = line.CreateTween();
+            pulse.TweenProperty(line, "modulate:a", 1f, safeDuration * 0.18f)
+                .SetTrans(Tween.TransitionType.Sine)
+                .SetEase(Tween.EaseType.InOut);
+            pulse.TweenProperty(line, "modulate:a", 0.48f, safeDuration * 0.17f)
+                .SetTrans(Tween.TransitionType.Sine)
+                .SetEase(Tween.EaseType.InOut);
+            pulse.TweenProperty(line, "modulate:a", 1f, safeDuration * 0.17f)
+                .SetTrans(Tween.TransitionType.Sine)
+                .SetEase(Tween.EaseType.InOut);
+            pulse.TweenProperty(line, "modulate:a", 0f, safeDuration * 0.48f)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.In);
+            pulse.Finished += () =>
+            {
+                if (IsValid(line) && !line.IsQueuedForDeletion())
+                {
+                    line.QueueFree();
+                }
+            };
+
+            Tween shrink = line.CreateTween();
+            shrink.TweenInterval(safeDuration * 0.58f);
+            shrink.TweenProperty(line, "scale:x", 0.05f, safeDuration * 0.42f)
+                .SetTrans(Tween.TransitionType.Cubic)
+                .SetEase(Tween.EaseType.In);
+            ScheduleSafetyFree(line, safeDuration + 0.60f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnCoralAnticLine 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>卡汗横向珊瑚巨柱贯穿：7 节大尺寸紧密咬合依次刺出，完全形态停留震颤 0.26s 后淡出。</summary>
+    public static void PlayCoralSpearRush(Vector2 startPos, Vector2 endPos)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            var timerRoot = new Node2D { Name = "HornetCoralSpearRushTimer" };
+            container.AddChildSafely(timerRoot);
+            if (!IsValid(timerRoot) || timerRoot.GetParent() == null)
+            {
+                if (IsValid(timerRoot))
+                {
+                    timerRoot.QueueFree();
+                }
+
+                return;
+            }
+
+            int sectionCount = CoralSpearRushSectionCount;
+            for (int i = 0; i < sectionCount; i++)
+            {
+                int index = i;
+                float delay = i * 0.026f;
+                float fraction = 0.06f + i * (0.98f - 0.06f) / (sectionCount - 1);
+                Vector2 position = startPos.Lerp(endPos, fraction) + new Vector2(0f, CoralSpearRushYOffsets[i]);
+                int set = CoralSpearRushSetOrder[i];
+                float scale = CoralSpearRushScales[i];
+                Action spawn = () => SpawnCoralSpearSection(
+                    position,
+                    CoralSpearFrameSets[set],
+                    scale,
+                    Mathf.Pi * 0.5f);
+                if (delay <= 0.001f)
+                {
+                    spawn();
+                }
+                else
+                {
+                    ScheduleAfter(timerRoot, delay, spawn);
+                }
+            }
+
+            ScheduleSafetyFree(timerRoot, 1.80f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayCoralSpearRush 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    private static void SpawnCoralSpearSection(Vector2 position, Func<int, string> frames, float scale, float rotationRadians)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            LoadedFrames? loaded = GetOrBuildFrames(frames, CoralSpearFps, loop: false);
+            if (loaded == null)
+            {
+                return;
+            }
+
+            var sprite = new AnimatedSprite2D
+            {
+                Name = "HornetCoralSpearSection",
+                Centered = true,
+                SpriteFrames = loaded.Frames,
+                Rotation = rotationRadians,
+                Scale = Vector2.One * scale,
+            };
+            container.AddChildSafely(sprite);
+            if (!IsValid(sprite) || sprite.GetParent() == null)
+            {
+                if (IsValid(sprite))
+                {
+                    sprite.QueueFree();
+                }
+
+                return;
+            }
+
+            sprite.GlobalPosition = position;
+            CanvasItem? khannAvatar = container.GetNodeOrNull<CanvasItem>("HornetKhannAvatar");
+            if (khannAvatar != null && IsValid(khannAvatar))
+            {
+                khannAvatar.MoveToFront();
+            }
+
+            float animDuration = loaded.FrameCount / Mathf.Max(1f, CoralSpearFps);
+            bool holdStarted = false;
+            Action startHoldFade = () =>
+            {
+                if (holdStarted || !IsValid(sprite) || sprite.IsQueuedForDeletion())
+                {
+                    return;
+                }
+
+                holdStarted = true;
+                const float holdSeconds = 0.26f;
+                const float fadeSeconds = 0.10f;
+                const float shakeAmplitude = 5f;
+                const int shakeSteps = 8;
+                Vector2 basePosition = position;
+                float stepSeconds = holdSeconds / (shakeSteps + 1);
+                Tween tween = sprite.CreateTween();
+                for (int k = 0; k < shakeSteps; k++)
+                {
+                    float sign = k % 2 == 0 ? 1f : -1f;
+                    float amplitude = shakeAmplitude * (0.65f + 0.35f * ((k % 3) / 2f));
+                    Vector2 offset = new(sign * amplitude, (k % 2 == 0 ? -1f : 1f) * shakeAmplitude * 0.45f);
+                    tween.TweenProperty(sprite, "global_position", basePosition + offset, stepSeconds)
+                        .SetTrans(Tween.TransitionType.Quad)
+                        .SetEase(Tween.EaseType.InOut);
+                }
+
+                tween.TweenProperty(sprite, "global_position", basePosition, stepSeconds)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.Out);
+                tween.TweenProperty(sprite, "modulate:a", 0f, fadeSeconds)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.In);
+                tween.Finished += () =>
+                {
+                    if (IsValid(sprite) && !sprite.IsQueuedForDeletion())
+                    {
+                        sprite.QueueFree();
+                    }
+                };
+            };
+
+            if (loaded.FrameCount <= 1)
+            {
+                sprite.Animation = new StringName(AnimationName);
+                sprite.Frame = 0;
+                startHoldFade();
+            }
+            else
+            {
+                sprite.AnimationFinished += startHoldFade;
+                sprite.Play(new StringName(AnimationName));
+                ScheduleAfter(sprite, animDuration + 0.02f, startHoldFade);
+            }
+
+            ScheduleSafetyFree(sprite, animDuration + 0.26f + 0.10f + 1.20f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnCoralSpearSection 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>卡汗珊瑚柱碎裂：沿贯穿线 30% / 60% / 90% 三处共 12 枚碎块旋转抛射、重力回落并淡出。</summary>
+    public static void PlayCoralSpearBreak(Vector2 startPos, Vector2 endPos)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            string chunkPath = SilksongAssetPaths.BossVfxTexture("coral_impact", "spear_break_chunk.png");
+            string giantPath = SilksongAssetPaths.BossVfxTexture("coral_impact", "giant_chunk_particle.png");
+            float[] fractions = [0.30f, 0.60f, 0.90f];
+            int emitted = 0;
+            for (int node = 0; node < fractions.Length; node++)
+            {
+                Vector2 basePos = startPos.Lerp(endPos, fractions[node]);
+                for (int k = 0; k < 4; k++)
+                {
+                    int idx = emitted++;
+                    float angleDeg = -152f + k * 39f + (node - 1) * 9f;
+                    float angle = Mathf.DegToRad(angleDeg);
+                    Vector2 dir = new(Mathf.Cos(angle), Mathf.Sin(angle));
+                    float distance = 170f + (idx * 7 % 5) * 18f;
+                    float scale = 0.45f + (idx * 5 % 12) / 11f * 0.33f;
+                    string texture = idx % 2 == 0 ? chunkPath : giantPath;
+                    Vector2 startPoint = basePos + new Vector2((k - 1.5f) * 8f, (node - 1) * 4f);
+                    Sprite2D? sprite = SpawnBossSprite(
+                        startPoint,
+                        texture,
+                        scale: scale,
+                        modulate: new Color(1f, 1f, 1f, 1f),
+                        additive: false,
+                        lifetime: 0.85f);
+                    if (sprite == null)
+                    {
+                        continue;
+                    }
+
+                    sprite.Rotation = angle + Mathf.Pi * 0.5f;
+                    float spin = (idx % 2 == 0 ? 1f : -1f) * (2.0f + 0.25f * (idx % 3));
+                    Vector2 apex = startPoint + dir * (distance * 0.62f) + new Vector2(0f, -18f);
+                    Vector2 endPoint = startPoint + new Vector2(dir.X * distance, dir.Y * distance + 88f);
+
+                    Tween outTween = sprite.CreateTween();
+                    outTween.TweenProperty(sprite, "global_position", apex, 0.20f)
+                        .SetTrans(Tween.TransitionType.Quad)
+                        .SetEase(Tween.EaseType.Out);
+
+                    Tween fallTween = sprite.CreateTween();
+                    fallTween.TweenInterval(0.20f);
+                    fallTween.TweenProperty(sprite, "global_position", endPoint, 0.25f)
+                        .SetTrans(Tween.TransitionType.Quad)
+                        .SetEase(Tween.EaseType.In);
+
+                    Tween spinTween = sprite.CreateTween();
+                    spinTween.TweenProperty(sprite, "rotation", sprite.Rotation + spin, 0.45f);
+
+                    Tween fadeTween = sprite.CreateTween();
+                    fadeTween.TweenProperty(sprite, "modulate:a", 0f, 0.45f)
+                        .SetTrans(Tween.TransitionType.Quad)
+                        .SetEase(Tween.EaseType.In);
+                    fadeTween.Finished += () =>
+                    {
+                        if (IsValid(sprite) && !sprite.IsQueuedForDeletion())
+                        {
+                            sprite.QueueFree();
+                        }
+                    };
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayCoralSpearBreak 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>刃舞俯冲锯轮：11 帧实色高对比度循环旋转的猩红锯轮节点（非 Additive，由卡牌控制位移与释放）。</summary>
+    public static AnimatedSprite2D? SpawnBladeDiveWheel(Vector2 position)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            LoadedFrames? loaded = GetOrBuildFrames(BladeDiveSpinFrames, BladeDiveSpinFps, loop: true);
+            if (loaded == null)
+            {
+                return null;
+            }
+
+            var wheel = new AnimatedSprite2D
+            {
+                Name = "HornetBladeDiveWheel",
+                Centered = true,
+                SpriteFrames = loaded.Frames,
+                Scale = Vector2.One * 0.98f,
+            };
+            container.AddChildSafely(wheel);
+            if (!IsValid(wheel) || wheel.GetParent() == null)
+            {
+                if (IsValid(wheel))
+                {
+                    wheel.QueueFree();
+                }
+
+                return null;
+            }
+
+            wheel.GlobalPosition = position;
+            wheel.Play(new StringName(AnimationName));
+            ScheduleSafetyFree(wheel, 3.0f);
+            return wheel;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnBladeDiveWheel 失败（已忽略）: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>卡梅莉塔斜向俯冲：dive_beam 沿俯冲线拉长覆盖全程（绯红 + 纯白内核 Additive），并沿 25%/55%/80% 生成 3 枚实色渐隐锯轮残影。</summary>
+    public static void PlayBladeDiveTrail(Vector2 startPos, Vector2 endPos)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            Texture2D? beamTexture = GetOrLoadSingleTexture(SilksongAssetPaths.BossVfxTexture("blade_dive", "dive_beam.png"));
+            Vector2 delta = endPos - startPos;
+            float distance = Mathf.Max(1f, delta.Length());
+            Vector2 mid = (startPos + endPos) * 0.5f;
+            float rotation = delta.Angle() - Mathf.Pi * 0.5f;
+            float lengthScale = Mathf.Clamp((distance + 40f) / 327f, 0.80f, 2.40f);
+            if (beamTexture != null)
+            {
+                SpawnBladeDiveBeam(
+                    container,
+                    beamTexture,
+                    mid,
+                    rotation,
+                    lengthScale,
+                    3.2f,
+                    new Color(1f, 0.35f, 0.42f, 0.95f));
+                SpawnBladeDiveBeam(
+                    container,
+                    beamTexture,
+                    mid,
+                    rotation,
+                    lengthScale * 0.98f,
+                    1.25f,
+                    new Color(1f, 1f, 1f, 1f));
+            }
+
+            string afterimagePath = SilksongAssetPaths.BossVfxTexture("blade_dive", "spin_04.png");
+            float[] fractions = [0.25f, 0.55f, 0.80f];
+            float diveAngle = delta.Angle();
+            for (int i = 0; i < fractions.Length; i++)
+            {
+                Vector2 position = startPos.Lerp(endPos, fractions[i]);
+                Sprite2D? afterimage = SpawnBossSprite(
+                    position,
+                    afterimagePath,
+                    scale: 0.32f,
+                    modulate: new Color(1f, 0.78f, 0.82f, 0.65f),
+                    additive: false,
+                    lifetime: 0.32f);
+                if (afterimage == null)
+                {
+                    continue;
+                }
+
+                afterimage.Rotation = diveAngle + i * 0.55f;
+                Tween tween = afterimage.CreateTween();
+                tween.SetParallel(true);
+                tween.TweenProperty(afterimage, "modulate:a", 0f, 0.18f)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.Out);
+                tween.TweenProperty(afterimage, "scale", afterimage.Scale * 1.06f, 0.18f)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.Out);
+                tween.Finished += () =>
+                {
+                    if (IsValid(afterimage) && !afterimage.IsQueuedForDeletion())
+                    {
+                        afterimage.QueueFree();
+                    }
+                };
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayBladeDiveTrail 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    private static void SpawnBladeDiveBeam(
+        Control container,
+        Texture2D texture,
+        Vector2 center,
+        float rotation,
+        float lengthScale,
+        float widthScale,
+        Color color)
+    {
+        try
+        {
+            var beam = new Sprite2D
+            {
+                Name = "HornetBladeDiveBeam",
+                Texture = texture,
+                Centered = true,
+                Rotation = rotation,
+                Scale = new Vector2(widthScale, lengthScale),
+                Modulate = color,
+                Material = CreateAdditiveMaterial(),
+            };
+            container.AddChildSafely(beam);
+            if (!IsValid(beam) || beam.GetParent() == null)
+            {
+                if (IsValid(beam))
+                {
+                    beam.QueueFree();
+                }
+
+                return;
+            }
+
+            beam.GlobalPosition = center;
+            Tween tween = beam.CreateTween();
+            tween.TweenInterval(0.10f);
+            tween.TweenProperty(beam, "modulate:a", 0f, 0.20f)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.In);
+            tween.Finished += () =>
+            {
+                if (IsValid(beam) && !beam.IsQueuedForDeletion())
+                {
+                    beam.QueueFree();
+                }
+            };
+            ScheduleSafetyFree(beam, 1.10f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnBladeDiveBeam 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>卡梅莉塔重砸落地：impact 4 帧（1.35× @18 FPS）+ 两侧 0.95× 地刺从 y+60 顶出至 y+18，停留 0.24s 后淡出。</summary>
+    public static void PlayBladeDiveImpact(Vector2 center)
+    {
+        PlayAtPosition(
+            center,
+            BladeDiveImpactFrames,
+            fps: BladeDiveImpactFps,
+            scale: 1.35f,
+            loops: 1,
+            additive: true);
+
+        SpawnBladeDiveGroundSpear(
+            center,
+            SilksongAssetPaths.BossVfxTexture("blade_dive", "ground_spear_00.png"),
+            offsetX: -94f,
+            rotationDegrees: -8f);
+        SpawnBladeDiveGroundSpear(
+            center,
+            SilksongAssetPaths.BossVfxTexture("blade_dive", "ground_spear_01.png"),
+            offsetX: 94f,
+            rotationDegrees: 8f);
+    }
+
+    private static void SpawnBladeDiveGroundSpear(Vector2 center, string texturePath, float offsetX, float rotationDegrees)
+    {
+        Sprite2D? spear = SpawnBossSprite(
+            center + new Vector2(offsetX, 60f),
+            texturePath,
+            scale: 0.95f,
+            modulate: new Color(1f, 1f, 1f, 1f),
+            additive: false,
+            lifetime: 0.62f);
+        if (spear == null)
+        {
+            return;
+        }
+
+        spear.Rotation = Mathf.DegToRad(rotationDegrees);
+        Tween tween = spear.CreateTween();
+        tween.TweenProperty(spear, "global_position", center + new Vector2(offsetX, 18f), 0.08f)
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.Out);
+        tween.TweenInterval(0.24f);
+        tween.TweenProperty(spear, "modulate:a", 0f, 0.16f)
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.In);
+        tween.Finished += () =>
+        {
+            if (IsValid(spear) && !spear.IsQueuedForDeletion())
+            {
+                spear.QueueFree();
+            }
+        };
+    }
+
+    private static Sprite2D? SpawnBossSprite(
+        Vector2 position,
+        string texturePath,
+        float scale,
+        Color modulate,
+        bool additive,
+        float lifetime)
+    {
+        Control? container = GetCombatVfxContainer();
+        Texture2D? texture = GetOrLoadSingleTexture(texturePath);
+        if (container == null || texture == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var sprite = new Sprite2D
+            {
+                Name = "HornetBossVfxSprite",
+                Texture = texture,
+                Centered = true,
+                Scale = Vector2.One * scale,
+                Modulate = modulate,
+            };
+            if (additive)
+            {
+                sprite.Material = CreateAdditiveMaterial();
+            }
+
+            container.AddChildSafely(sprite);
+            if (!IsValid(sprite) || sprite.GetParent() == null)
+            {
+                if (IsValid(sprite))
+                {
+                    sprite.QueueFree();
+                }
+
+                return null;
+            }
+
+            sprite.GlobalPosition = position;
+            ScheduleSafetyFree(sprite, Mathf.Max(0.1f, lifetime) + 0.35f);
+            return sprite;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnBossSprite 失败（已忽略）: {ex.Message}");
+            return null;
+        }
+    }
+
+    // ===== 技能牌扩容：7 大角色 / Boss 武魂真身与招式特效 =====
+
+    /// <summary>
+    /// 统一武魂真身生成器：实色高对比度（非 Additive）、0.09~0.12s 快速淡入至 0.94、
+    /// 播放至招牌峰值帧后停顿 <paramref name="holdSeconds"/>（0.22~0.28s），再于 <paramref name="fadeOutSeconds"/>
+    /// 内平滑淡出销毁；全部使用节点自身 Tween 调度，不残留全局计时器。
+    /// </summary>
+    private static AnimatedSprite2D? SpawnBossAvatarSprite(
+        Control container,
+        Vector2 position,
+        LoadedFrames loaded,
+        float fps,
+        float scale,
+        bool flipH,
+        Color tint,
+        float holdSeconds,
+        float fadeOutSeconds,
+        int peakFrameIndex = -1,
+        float fadeInSeconds = 0.10f,
+        string name = "HornetBossAvatar")
+    {
+        try
+        {
+            if (!IsValid(container) || !IsValid(container.GetTree().Root))
+            {
+                return null;
+            }
+
+            int lastFrame = Mathf.Max(0, loaded.FrameCount - 1);
+            int peak = peakFrameIndex >= 0 && peakFrameIndex <= lastFrame ? peakFrameIndex : lastFrame;
+            float playDuration = Mathf.Max(0.01f, peak / Mathf.Max(1f, fps));
+            float safeHold = Mathf.Max(0f, holdSeconds);
+            float safeFadeOut = Mathf.Max(0.05f, fadeOutSeconds);
+            float safeFadeIn = Mathf.Max(0.02f, fadeInSeconds);
+
+            var avatar = new AnimatedSprite2D
+            {
+                Name = name,
+                Centered = true,
+                SpriteFrames = loaded.Frames,
+                FlipH = flipH,
+                Scale = Vector2.One * scale,
+                Modulate = new Color(tint.R, tint.G, tint.B, 0f),
+            };
+            container.AddChildSafely(avatar);
+            if (!IsValid(avatar) || avatar.GetParent() == null)
+            {
+                if (IsValid(avatar))
+                {
+                    avatar.QueueFree();
+                }
+
+                return null;
+            }
+
+            avatar.GlobalPosition = position;
+            avatar.Play(new StringName(AnimationName));
+            Tween fadeIn = avatar.CreateTween();
+            fadeIn.TweenProperty(avatar, "modulate:a", 0.94f, safeFadeIn)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.Out);
+
+            Action holdAtPeak = () =>
+            {
+                if (!IsValid(avatar) || avatar.IsQueuedForDeletion())
+                {
+                    return;
+                }
+
+                avatar.Stop();
+                avatar.Frame = peak;
+                avatar.FrameProgress = 0f;
+            };
+
+            bool outStarted = false;
+            Action startFadeOut = () =>
+            {
+                if (outStarted || !IsValid(avatar) || avatar.IsQueuedForDeletion())
+                {
+                    return;
+                }
+
+                outStarted = true;
+                Tween fadeOut = avatar.CreateTween();
+                fadeOut.TweenProperty(avatar, "modulate:a", 0f, safeFadeOut)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.In);
+                fadeOut.Finished += () =>
+                {
+                    if (IsValid(avatar) && !avatar.IsQueuedForDeletion())
+                    {
+                        avatar.QueueFree();
+                    }
+                };
+            };
+
+            if (peak <= 0)
+            {
+                holdAtPeak();
+            }
+            else
+            {
+                ScheduleAfter(avatar, playDuration, holdAtPeak);
+            }
+
+            ScheduleAfter(avatar, playDuration + safeHold, startFadeOut);
+            ScheduleSafetyFree(avatar, playDuration + safeHold + safeFadeOut + 1.2f);
+            return avatar;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnBossAvatarSprite 失败（已忽略）: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>向外扩散的 Boss 技能光/声波环（Line2D 逐帧重算半径，Additive 发光，播放完自毁）。</summary>
+    private static void SpawnBossRingWave(
+        Vector2 center,
+        float startRadius,
+        float endRadius,
+        float startWidth,
+        float endWidth,
+        float duration,
+        Color color,
+        bool additive = true,
+        string name = "HornetBossRingWave",
+        int segments = 48)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            float safeDuration = Mathf.Max(0.05f, duration);
+            Line2D ring = CreateClosedCircleLine(name, startWidth, color, Mathf.Max(1f, startRadius), segments);
+            if (additive)
+            {
+                ring.Material = CreateAdditiveMaterial();
+            }
+
+            container.AddChildSafely(ring);
+            if (!IsValid(ring) || ring.GetParent() == null)
+            {
+                if (IsValid(ring))
+                {
+                    ring.QueueFree();
+                }
+
+                return;
+            }
+
+            ring.GlobalPosition = center;
+            Tween tween = ring.CreateTween();
+            tween.SetParallel(true);
+            tween.TweenMethod(
+                Callable.From<float>(progress =>
+                {
+                    if (!IsValid(ring) || ring.IsQueuedForDeletion())
+                    {
+                        return;
+                    }
+
+                    float p = Mathf.Clamp(progress, 0f, 1f);
+                    float eased = 1f - (1f - p) * (1f - p);
+                    float radius = Mathf.Lerp(startRadius, endRadius, eased);
+                    float width = Mathf.Lerp(startWidth, endWidth, p);
+                    SetCircleLineRadius(ring, radius, segments);
+                    ring.Width = width;
+                }),
+                0f,
+                1f,
+                safeDuration);
+            tween.TweenProperty(ring, "modulate:a", 0f, safeDuration)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.In);
+            tween.Finished += () =>
+            {
+                if (IsValid(ring) && !ring.IsQueuedForDeletion())
+                {
+                    ring.QueueFree();
+                }
+            };
+            ScheduleSafetyFree(ring, safeDuration + 0.8f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnBossRingWave 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>柔和圆形灵光（Additive 多边形圆，轻微膨胀并淡出）。</summary>
+    private static void SpawnBossGlowAura(
+        Vector2 center,
+        float radius,
+        Color color,
+        float duration,
+        string name = "HornetBossGlowAura")
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            float safeDuration = Mathf.Max(0.05f, duration);
+            var aura = new Polygon2D
+            {
+                Name = name,
+                Polygon = BuildCirclePoints(Mathf.Max(1f, radius), 48),
+                Color = color,
+                Antialiased = true,
+                Material = CreateAdditiveMaterial(),
+            };
+            container.AddChildSafely(aura);
+            if (!IsValid(aura) || aura.GetParent() == null)
+            {
+                if (IsValid(aura))
+                {
+                    aura.QueueFree();
+                }
+
+                return;
+            }
+
+            aura.GlobalPosition = center;
+            aura.Scale = Vector2.One * 0.62f;
+            Tween tween = aura.CreateTween();
+            tween.SetParallel(true);
+            tween.TweenProperty(aura, "scale", Vector2.One * 1.12f, safeDuration)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(aura, "modulate:a", 0f, safeDuration)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.In);
+            tween.Finished += () =>
+            {
+                if (IsValid(aura) && !aura.IsQueuedForDeletion())
+                {
+                    aura.QueueFree();
+                }
+            };
+            ScheduleSafetyFree(aura, safeDuration + 0.7f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnBossGlowAura 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>金色轨迹弧线（Additive Line2D 圆弧，自转 + 淡出）。</summary>
+    private static void SpawnBossArcTrail(
+        Vector2 center,
+        float radius,
+        float startAngle,
+        float sweep,
+        float width,
+        Color color,
+        float duration,
+        float spinRadians,
+        string name = "HornetBossArcTrail")
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            float safeDuration = Mathf.Max(0.05f, duration);
+            const int pointCount = 28;
+            var line = new Line2D
+            {
+                Name = name,
+                Width = width,
+                DefaultColor = color,
+                Antialiased = true,
+                JointMode = Line2D.LineJointMode.Round,
+                BeginCapMode = Line2D.LineCapMode.Round,
+                EndCapMode = Line2D.LineCapMode.Round,
+                Material = CreateAdditiveMaterial(),
+            };
+            for (int i = 0; i <= pointCount; i++)
+            {
+                float t = i / (float)pointCount;
+                float angle = startAngle + sweep * t;
+                line.AddPoint(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius);
+            }
+
+            container.AddChildSafely(line);
+            if (!IsValid(line) || line.GetParent() == null)
+            {
+                if (IsValid(line))
+                {
+                    line.QueueFree();
+                }
+
+                return;
+            }
+
+            line.GlobalPosition = center;
+            Tween tween = line.CreateTween();
+            tween.SetParallel(true);
+            tween.TweenProperty(line, "rotation", spinRadians, safeDuration)
+                .SetTrans(Tween.TransitionType.Sine)
+                .SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(line, "modulate:a", 0f, safeDuration)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.In);
+            tween.Finished += () =>
+            {
+                if (IsValid(line) && !line.IsQueuedForDeletion())
+                {
+                    line.QueueFree();
+                }
+            };
+            ScheduleSafetyFree(line, safeDuration + 0.6f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnBossArcTrail 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>舞台十字强光束（Additive Line2D 双向光束，迅速拉开并淡出）。</summary>
+    private static void SpawnBossBeam(
+        Vector2 center,
+        float halfLength,
+        float rotationRadians,
+        float duration,
+        Color color,
+        float width = 26f,
+        string name = "HornetBossBeam")
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            float safeDuration = Mathf.Max(0.05f, duration);
+            var beam = new Line2D
+            {
+                Name = name,
+                Width = width,
+                DefaultColor = color,
+                Antialiased = true,
+                JointMode = Line2D.LineJointMode.Round,
+                BeginCapMode = Line2D.LineCapMode.Round,
+                EndCapMode = Line2D.LineCapMode.Round,
+                Material = CreateAdditiveMaterial(),
+            };
+            beam.AddPoint(new Vector2(-halfLength, 0f));
+            beam.AddPoint(new Vector2(halfLength, 0f));
+            container.AddChildSafely(beam);
+            if (!IsValid(beam) || beam.GetParent() == null)
+            {
+                if (IsValid(beam))
+                {
+                    beam.QueueFree();
+                }
+
+                return;
+            }
+
+            beam.GlobalPosition = center;
+            beam.Rotation = rotationRadians;
+            beam.Scale = new Vector2(0.25f, 1f);
+            Tween tween = beam.CreateTween();
+            tween.SetParallel(true);
+            tween.TweenProperty(beam, "scale", new Vector2(1.08f, 0.25f), safeDuration)
+                .SetTrans(Tween.TransitionType.Cubic)
+                .SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(beam, "modulate:a", 0f, safeDuration)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.In);
+            tween.Finished += () =>
+            {
+                if (IsValid(beam) && !beam.IsQueuedForDeletion())
+                {
+                    beam.QueueFree();
+                }
+            };
+            ScheduleSafetyFree(beam, safeDuration + 0.6f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnBossBeam 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>虚空浪潮紫黑波浪光带（Additive 正弦折线，横向铺开并上涌淡出）。</summary>
+    private static void SpawnBossWaveBand(
+        Vector2 center,
+        float halfWidth,
+        float amplitude,
+        float cycles,
+        float phase,
+        float width,
+        Color color,
+        float duration,
+        string name = "HornetBossWaveBand")
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            float safeDuration = Mathf.Max(0.05f, duration);
+            const int pointCount = 56;
+            var line = new Line2D
+            {
+                Name = name,
+                Width = width,
+                DefaultColor = color,
+                Antialiased = true,
+                JointMode = Line2D.LineJointMode.Round,
+                BeginCapMode = Line2D.LineCapMode.Round,
+                EndCapMode = Line2D.LineCapMode.Round,
+                Material = CreateAdditiveMaterial(),
+            };
+            for (int i = 0; i <= pointCount; i++)
+            {
+                float t = i / (float)pointCount;
+                float x = Mathf.Lerp(-halfWidth, halfWidth, t);
+                float y = Mathf.Sin(t * Mathf.Tau * cycles + phase) * amplitude;
+                line.AddPoint(new Vector2(x, y));
+            }
+
+            container.AddChildSafely(line);
+            if (!IsValid(line) || line.GetParent() == null)
+            {
+                if (IsValid(line))
+                {
+                    line.QueueFree();
+                }
+
+                return;
+            }
+
+            line.GlobalPosition = center;
+            line.Scale = new Vector2(0.82f, 0.35f);
+            Tween tween = line.CreateTween();
+            tween.SetParallel(true);
+            tween.TweenProperty(line, "scale", new Vector2(1.04f, 1.18f), safeDuration)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(line, "global_position", center + new Vector2(0f, -28f), safeDuration)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(line, "modulate:a", 0f, safeDuration)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.In);
+            tween.Finished += () =>
+            {
+                if (IsValid(line) && !line.IsQueuedForDeletion())
+                {
+                    line.QueueFree();
+                }
+            };
+            ScheduleSafetyFree(line, safeDuration + 0.7f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnBossWaveBand 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>金环瞬步：沙克拉武魂真身亮相（停留 0.22s）→ 金环瞬步残影掠过 + 两枚旋转金环 + 淡青光晕。</summary>
+    public static void PlayShakraAvatarAndRings(Creature owner, ICombatState? combatState)
+    {
+        if (owner == null)
+        {
+            return;
+        }
+
+        Control? container = GetCombatVfxContainer();
+        Vector2? ownerCenterOpt = GetCreatureCenter(owner);
+        if (container == null || !ownerCenterOpt.HasValue)
+        {
+            return;
+        }
+
+        try
+        {
+            Vector2 ownerCenter = ownerCenterOpt.Value;
+            Vector2 enemyCenter = GetEnemySideCenter(combatState) ?? ownerCenter + new Vector2(520f, -20f);
+            LoadedFrames? avatarFrames = GetOrBuildFrames(ShakraAvatarFrames, ShakraAvatarFps, loop: false);
+            if (avatarFrames != null)
+            {
+                SpawnBossAvatarSprite(
+                    container,
+                    ownerCenter + new Vector2(92f, -48f),
+                    avatarFrames,
+                    ShakraAvatarFps,
+                    0.68f,
+                    flipH: false,
+                    tint: new Color(1.06f, 1.02f, 0.92f, 1f),
+                    holdSeconds: 0.22f,
+                    fadeOutSeconds: 0.20f,
+                    peakFrameIndex: 2,
+                    fadeInSeconds: 0.10f,
+                    name: "HornetShakraAvatar");
+            }
+
+            HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.ShakraThrowSfx);
+            var timer = new Node2D { Name = "HornetShakraStepTimer" };
+            container.AddChildSafely(timer);
+            if (!IsValid(timer) || timer.GetParent() == null)
+            {
+                if (IsValid(timer))
+                {
+                    timer.QueueFree();
+                }
+
+                return;
+            }
+
+            ScheduleAfter(timer, 0.15f, () =>
+            {
+                if (!IsValid(timer) || timer.IsQueuedForDeletion())
+                {
+                    return;
+                }
+
+                HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.ShakraDashSfx);
+                SpawnShakraTeleportDash(ownerCenter + new Vector2(60f, -64f), enemyCenter + new Vector2(-86f, -12f), 0.72f, 0.62f);
+                SpawnShakraTeleportDash(ownerCenter + new Vector2(24f, -88f), enemyCenter + new Vector2(-150f, -34f), 0.60f, 0.36f);
+
+                PlayShakraShineRing(ownerCenter + new Vector2(150f, -148f), 0.68f, 0f);
+                PlayShakraShineRing(enemyCenter + new Vector2(18f, -74f), 0.82f, Mathf.Pi * 0.5f);
+                HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.ShakraRingSfx);
+                SpawnBossRingWave(
+                    ownerCenter + new Vector2(92f, -40f),
+                    36f,
+                    185f,
+                    8f,
+                    2f,
+                    0.36f,
+                    new Color(0.62f, 1f, 0.96f, 0.52f),
+                    additive: true,
+                    name: "HornetShakraCyanHalo");
+            });
+            ScheduleSafetyFree(timer, 1.25f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayShakraAvatarAndRings 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    private static void SpawnShakraTeleportDash(Vector2 start, Vector2 end, float scale, float alpha)
+    {
+        Control? container = GetCombatVfxContainer();
+        LoadedFrames? loaded = GetOrBuildFrames(ShakraTeleportFrames, ShakraTeleportFps, loop: false);
+        if (container == null || loaded == null)
+        {
+            return;
+        }
+
+        try
+        {
+            var sprite = new AnimatedSprite2D
+            {
+                Name = "HornetShakraTeleportDash",
+                Centered = true,
+                SpriteFrames = loaded.Frames,
+                Scale = Vector2.One * scale,
+                Modulate = new Color(0.66f, 1f, 0.96f, alpha),
+            };
+            container.AddChildSafely(sprite);
+            if (!IsValid(sprite) || sprite.GetParent() == null)
+            {
+                if (IsValid(sprite))
+                {
+                    sprite.QueueFree();
+                }
+
+                return;
+            }
+
+            sprite.GlobalPosition = start;
+            sprite.Play(new StringName(AnimationName));
+            Tween tween = sprite.CreateTween();
+            tween.SetParallel(true);
+            tween.TweenProperty(sprite, "global_position", end, 0.22f)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(sprite, "modulate:a", 0f, 0.26f)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.In);
+            tween.Finished += () =>
+            {
+                if (IsValid(sprite) && !sprite.IsQueuedForDeletion())
+                {
+                    sprite.QueueFree();
+                }
+            };
+            ScheduleSafetyFree(sprite, 0.9f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnShakraTeleportDash 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    private static void PlayShakraShineRing(Vector2 position, float scale, float startRotation)
+    {
+        AnimatedSprite2D? ring = PlayAtPosition(
+            position,
+            ShakraRingFrames,
+            fps: ShakraRingFps,
+            scale: scale,
+            rotationRadians: startRotation,
+            loops: 3,
+            additive: true,
+            pollipTint: false);
+        if (ring == null || !IsValid(ring))
+        {
+            return;
+        }
+
+        ring.Modulate = new Color(1f, 0.84f, 0.38f, 0.92f);
+        Tween tween = ring.CreateTween();
+        tween.SetParallel(true);
+        tween.TweenProperty(ring, "rotation", startRotation + Mathf.Pi * 1.6f, 0.46f)
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(ring, "scale", Vector2.One * (scale * 1.16f), 0.46f)
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.Out);
+    }
+
+    /// <summary>征骑号令：加蒙德与扎扎武魂真身战吼（停留 0.26s）+ 2 道暖金声波环 + 护盾金光。</summary>
+    public static void PlayGarmondRallyAvatar(Creature owner, ICombatState? combatState)
+    {
+        if (owner == null)
+        {
+            return;
+        }
+
+        Control? container = GetCombatVfxContainer();
+        Vector2? ownerCenterOpt = GetCreatureCenter(owner);
+        if (container == null || !ownerCenterOpt.HasValue)
+        {
+            return;
+        }
+
+        try
+        {
+            Vector2 ownerCenter = ownerCenterOpt.Value;
+            LoadedFrames? avatarFrames = GetOrBuildFrames(GarmondAvatarFrames, GarmondAvatarFps, loop: false);
+            if (avatarFrames != null)
+            {
+                AnimatedSprite2D? avatar = SpawnBossAvatarSprite(
+                    container,
+                    ownerCenter + new Vector2(96f, -88f),
+                    avatarFrames,
+                    GarmondAvatarFps,
+                    0.70f,
+                    flipH: true,
+                    tint: new Color(1.05f, 0.96f, 0.82f, 1f),
+                    holdSeconds: 0.26f,
+                    fadeOutSeconds: 0.20f,
+                    peakFrameIndex: 1,
+                    fadeInSeconds: 0.11f,
+                    name: "HornetGarmondAvatar");
+                _ = avatar;
+            }
+
+            HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.GarmondChargeSfx);
+            LoadedFrames? chargeFrames = GetOrBuildFrames(GarmondChargeFrames, GarmondChargeFps, loop: false);
+            if (chargeFrames != null)
+            {
+                AnimatedSprite2D? charge = PlayAtPosition(
+                    ownerCenter + new Vector2(60f, -40f),
+                    GarmondChargeFrames,
+                    fps: GarmondChargeFps,
+                    scale: 0.72f,
+                    loops: 1,
+                    additive: true,
+                    pollipTint: false);
+                if (charge != null && IsValid(charge))
+                {
+                    charge.Modulate = new Color(1f, 0.82f, 0.42f, 0.72f);
+                }
+            }
+
+            var timer = new Node2D { Name = "HornetGarmondRoarTimer" };
+            container.AddChildSafely(timer);
+            if (!IsValid(timer) || timer.GetParent() == null)
+            {
+                if (IsValid(timer))
+                {
+                    timer.QueueFree();
+                }
+
+                return;
+            }
+
+            ScheduleAfter(timer, 0.18f, () =>
+            {
+                if (!IsValid(timer) || timer.IsQueuedForDeletion())
+                {
+                    return;
+                }
+
+                HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.GarmondRoarSfx);
+                Vector2 roarCenter = ownerCenter + new Vector2(26f, -34f);
+                SpawnBossRingWave(
+                    roarCenter,
+                    54f,
+                    255f,
+                    13f,
+                    3f,
+                    0.42f,
+                    new Color(1f, 0.78f, 0.34f, 0.68f),
+                    additive: true,
+                    name: "HornetGarmondRoarWaveOuter");
+                SpawnBossRingWave(
+                    roarCenter,
+                    30f,
+                    188f,
+                    9f,
+                    2f,
+                    0.34f,
+                    new Color(1f, 0.90f, 0.58f, 0.76f),
+                    additive: true,
+                    name: "HornetGarmondRoarWaveInner");
+                SpawnBossGlowAura(
+                    ownerCenter + new Vector2(0f, 16f),
+                    115f,
+                    new Color(1f, 0.80f, 0.36f, 0.38f),
+                    0.52f,
+                    "HornetGarmondShieldGlow");
+                SpawnBossGlowAura(
+                    roarCenter,
+                    90f,
+                    new Color(1f, 0.92f, 0.64f, 0.30f),
+                    0.42f,
+                    "HornetGarmondRallyGlow");
+            });
+            ScheduleSafetyFree(timer, 1.4f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayGarmondRallyAvatar 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>烟闪：特罗比奥展翼武魂真身 → 十字绯红强光 + 18 枚粉红/绯红闪光烟雾粒子铺满敌阵后遁隐。</summary>
+    public static void PlayTrobbioSmokeFlashAvatar(Creature owner, ICombatState? combatState)
+    {
+        if (owner == null)
+        {
+            return;
+        }
+
+        Control? container = GetCombatVfxContainer();
+        Vector2? ownerCenterOpt = GetCreatureCenter(owner);
+        if (container == null || !ownerCenterOpt.HasValue)
+        {
+            return;
+        }
+
+        try
+        {
+            Vector2 ownerCenter = ownerCenterOpt.Value;
+            Vector2 enemyCenter = GetEnemySideCenter(combatState) ?? ownerCenter + new Vector2(520f, -26f);
+            LoadedFrames? avatarFrames = GetOrBuildFrames(TrobbioAvatarFrames, TrobbioAvatarFps, loop: false);
+            if (avatarFrames != null)
+            {
+                SpawnBossAvatarSprite(
+                    container,
+                    enemyCenter + new Vector2(0f, -76f),
+                    avatarFrames,
+                    TrobbioAvatarFps,
+                    0.72f,
+                    flipH: false,
+                    tint: new Color(1.06f, 0.95f, 1.0f, 1f),
+                    holdSeconds: 0.24f,
+                    fadeOutSeconds: 0.20f,
+                    peakFrameIndex: 3,
+                    fadeInSeconds: 0.09f,
+                    name: "HornetTrobbioAvatar");
+            }
+
+            HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.TrobbioBurstSfx);
+            var timer = new Node2D { Name = "HornetTrobbioBurstTimer" };
+            container.AddChildSafely(timer);
+            if (!IsValid(timer) || timer.GetParent() == null)
+            {
+                if (IsValid(timer))
+                {
+                    timer.QueueFree();
+                }
+
+                return;
+            }
+
+            ScheduleAfter(timer, 0.13f, () =>
+            {
+                if (!IsValid(timer) || timer.IsQueuedForDeletion())
+                {
+                    return;
+                }
+
+                HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.TrobbioExplodeSfx);
+                PlayAtPosition(
+                    enemyCenter,
+                    TrobbioBlastFrames,
+                    fps: TrobbioBlastFps,
+                    scale: 1.28f,
+                    rotationRadians: 0f,
+                    loops: 1,
+                    additive: true,
+                    pollipTint: false);
+                PlayAtPosition(
+                    enemyCenter,
+                    TrobbioBlastFrames,
+                    fps: TrobbioBlastFps,
+                    scale: 1.28f,
+                    rotationRadians: Mathf.Pi * 0.5f,
+                    loops: 1,
+                    additive: true,
+                    pollipTint: false);
+                SpawnBossBeam(enemyCenter, 310f, 0f, 0.30f, new Color(1f, 0.26f, 0.44f, 0.62f), 28f, "HornetTrobbioHorizontalBeam");
+                SpawnBossBeam(enemyCenter, 250f, Mathf.Pi * 0.5f, 0.30f, new Color(1f, 0.50f, 0.66f, 0.52f), 22f, "HornetTrobbioVerticalBeam");
+                SpawnBossGlowAura(enemyCenter, 185f, new Color(1f, 0.30f, 0.48f, 0.32f), 0.38f, "HornetTrobbioCrimsonGlow");
+
+                // 18 枚粉红 / 绯红闪光烟雾粒子铺满敌阵（全部固定角度与偏移，不使用任何随机数）。
+                string particlePath = SilksongAssetPaths.BossVfxFrame("smoke_flash", "trobbio_blast", 3);
+                const int particleCount = 18;
+                for (int i = 0; i < particleCount; i++)
+                {
+                    int idx = i;
+                    float angle = Mathf.Tau * i / particleCount + ((i % 2 == 0) ? 0.08f : -0.08f);
+                    float startRadius = 36f + (i * 37 % 150);
+                    Vector2 start = enemyCenter + new Vector2(
+                        Mathf.Cos(angle) * startRadius * 0.55f,
+                        -34f + Mathf.Sin(angle) * startRadius * 0.42f);
+                    float travel = 150f + (i * 29 % 130);
+                    Vector2 destination = enemyCenter + new Vector2(
+                        Mathf.Cos(angle) * travel,
+                        34f + Mathf.Sin(angle) * (travel * 0.62f));
+                    Color particleColor = i % 2 == 0
+                        ? new Color(1f, 0.44f, 0.66f, 0.90f)
+                        : new Color(0.96f, 0.20f, 0.34f, 0.90f);
+                    Sprite2D? particle = SpawnBossSprite(
+                        start,
+                        particlePath,
+                        scale: 0.16f + (i % 4) * 0.045f,
+                        modulate: particleColor,
+                        additive: true,
+                        lifetime: 0.86f);
+                    if (particle == null)
+                    {
+                        continue;
+                    }
+
+                    particle.FlipH = idx % 2 == 0;
+                    particle.Rotation = angle;
+                    Tween tween = particle.CreateTween();
+                    tween.SetParallel(true);
+                    tween.TweenProperty(particle, "global_position", destination, 0.46f)
+                        .SetTrans(Tween.TransitionType.Cubic)
+                        .SetEase(Tween.EaseType.Out);
+                    tween.TweenProperty(particle, "rotation", angle + (idx % 2 == 0 ? 1.25f : -1.25f), 0.46f)
+                        .SetTrans(Tween.TransitionType.Quad)
+                        .SetEase(Tween.EaseType.Out);
+                    tween.TweenProperty(particle, "modulate:a", 0f, 0.34f)
+                        .SetDelay(0.12f)
+                        .SetTrans(Tween.TransitionType.Quad)
+                        .SetEase(Tween.EaseType.In);
+                }
+
+                // 遁隐残影消散。
+                LoadedFrames? evadeFrames = GetOrBuildFrames(TrobbioEvadeFrames, TrobbioEvadeFps, loop: false);
+                if (evadeFrames != null)
+                {
+                    AnimatedSprite2D? evade = SpawnBossAvatarSprite(
+                        container,
+                        enemyCenter + new Vector2(34f, -28f),
+                        evadeFrames,
+                        TrobbioEvadeFps,
+                        0.62f,
+                        flipH: true,
+                        tint: new Color(1f, 0.88f, 0.94f, 1f),
+                        holdSeconds: 0.10f,
+                        fadeOutSeconds: 0.18f,
+                        peakFrameIndex: 2,
+                        fadeInSeconds: 0.07f,
+                        name: "HornetTrobbioEvade");
+                    if (evade != null && IsValid(evade))
+                    {
+                        Tween move = evade.CreateTween();
+                        move.SetParallel(true);
+                        move.TweenProperty(evade, "global_position", enemyCenter + new Vector2(158f, -64f), 0.38f)
+                            .SetTrans(Tween.TransitionType.Quad)
+                            .SetEase(Tween.EaseType.Out);
+                        move.TweenProperty(evade, "modulate:a", 0f, 0.30f)
+                            .SetDelay(0.06f)
+                            .SetTrans(Tween.TransitionType.Quad)
+                            .SetEase(Tween.EaseType.In);
+                    }
+                }
+            });
+            ScheduleSafetyFree(timer, 1.7f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayTrobbioSmokeFlashAvatar 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>双生之心：机枢舞者双人武魂真身相拥旋舞 + 双层暖金共鸣光环 + 交错金色轨迹线。</summary>
+    public static void PlayDancersTwinHeartsAvatar(Creature owner, ICombatState? combatState)
+    {
+        if (owner == null)
+        {
+            return;
+        }
+
+        Control? container = GetCombatVfxContainer();
+        Vector2? ownerCenterOpt = GetCreatureCenter(owner);
+        if (container == null || !ownerCenterOpt.HasValue)
+        {
+            return;
+        }
+
+        try
+        {
+            Vector2 ownerCenter = ownerCenterOpt.Value;
+            Vector2 enemyCenter = GetEnemySideCenter(combatState) ?? ownerCenter + new Vector2(520f, -24f);
+            Vector2 avatarPos = new(
+                Mathf.Lerp(ownerCenter.X, enemyCenter.X, 0.34f),
+                Mathf.Lerp(ownerCenter.Y, enemyCenter.Y, 0.32f) - 36f);
+            LoadedFrames? avatarFrames = GetOrBuildFrames(DancersAvatarFrames, DancersAvatarFps, loop: false);
+            if (avatarFrames != null)
+            {
+                AnimatedSprite2D? avatar = SpawnBossAvatarSprite(
+                    container,
+                    avatarPos,
+                    avatarFrames,
+                    DancersAvatarFps,
+                    0.60f,
+                    flipH: false,
+                    tint: new Color(1.05f, 0.98f, 0.84f, 1f),
+                    holdSeconds: 0.26f,
+                    fadeOutSeconds: 0.21f,
+                    peakFrameIndex: 2,
+                    fadeInSeconds: 0.10f,
+                    name: "HornetDancersAvatar");
+                if (avatar != null && IsValid(avatar))
+                {
+                    Tween sway = avatar.CreateTween();
+                    sway.TweenProperty(avatar, "rotation", 0.055f, 0.24f)
+                        .SetTrans(Tween.TransitionType.Sine)
+                        .SetEase(Tween.EaseType.InOut);
+                    sway.TweenProperty(avatar, "rotation", -0.045f, 0.30f)
+                        .SetTrans(Tween.TransitionType.Sine)
+                        .SetEase(Tween.EaseType.InOut);
+                    sway.TweenProperty(avatar, "rotation", 0f, 0.24f)
+                        .SetTrans(Tween.TransitionType.Sine)
+                        .SetEase(Tween.EaseType.InOut);
+                }
+            }
+
+            HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.DancersHaloSfx);
+            // 双层暖金共鸣光环（Additive，反向旋转交错）。
+            SpawnDancersHalo(avatarPos + new Vector2(-18f, -8f), 1.05f, 0f, 1.55f, new Color(1f, 0.878f, 0.51f, 0.88f));
+            SpawnDancersHalo(avatarPos + new Vector2(18f, 12f), 0.82f, Mathf.Pi * 0.5f, -1.45f, new Color(1f, 0.93f, 0.66f, 0.78f));
+            SpawnBossArcTrail(
+                avatarPos,
+                138f,
+                -0.35f,
+                2.1f,
+                5.5f,
+                new Color(1f, 0.86f, 0.42f, 0.78f),
+                0.62f,
+                1.45f,
+                "HornetDancersGoldTrailA");
+            SpawnBossArcTrail(
+                avatarPos,
+                118f,
+                2.0f,
+                1.8f,
+                4.5f,
+                new Color(1f, 0.93f, 0.64f, 0.66f),
+                0.58f,
+                -1.55f,
+                "HornetDancersGoldTrailB");
+            SpawnBossGlowAura(avatarPos, 128f, new Color(1f, 0.84f, 0.46f, 0.28f), 0.55f, "HornetDancersWarmGlow");
+
+            var timer = new Node2D { Name = "HornetDancersClashTimer" };
+            container.AddChildSafely(timer);
+            if (IsValid(timer) && timer.GetParent() != null)
+            {
+                ScheduleAfter(timer, 0.14f, () =>
+                {
+                    HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.DancersClashSfx);
+                    SpawnBossRingWave(
+                        avatarPos,
+                        40f,
+                        205f,
+                        7f,
+                        2f,
+                        0.44f,
+                        new Color(1f, 0.88f, 0.52f, 0.62f),
+                        additive: true,
+                        name: "HornetDancersResonanceRing");
+                });
+                ScheduleSafetyFree(timer, 1.25f);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayDancersTwinHeartsAvatar 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    private static void SpawnDancersHalo(Vector2 position, float scale, float startRotation, float spinRadians, Color tint)
+    {
+        Control? container = GetCombatVfxContainer();
+        LoadedFrames? loaded = GetOrBuildFrames(DancersHaloFrames, DancersHaloFps, loop: true);
+        if (container == null || loaded == null)
+        {
+            return;
+        }
+
+        try
+        {
+            var halo = new AnimatedSprite2D
+            {
+                Name = "HornetDancersHalo",
+                Centered = true,
+                SpriteFrames = loaded.Frames,
+                Scale = Vector2.One * scale,
+                Rotation = startRotation,
+                Modulate = tint,
+                Material = CreateAdditiveMaterial(),
+            };
+            container.AddChildSafely(halo);
+            if (!IsValid(halo) || halo.GetParent() == null)
+            {
+                if (IsValid(halo))
+                {
+                    halo.QueueFree();
+                }
+
+                return;
+            }
+
+            halo.GlobalPosition = position;
+            halo.Play(new StringName(AnimationName));
+            Tween tween = halo.CreateTween();
+            tween.SetParallel(true);
+            tween.TweenProperty(halo, "rotation", startRotation + spinRadians, 0.66f)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(halo, "scale", Vector2.One * (scale * 1.18f), 0.66f)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(halo, "modulate:a", 0f, 0.62f)
+                .SetDelay(0.06f)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.In);
+            tween.Finished += () =>
+            {
+                if (IsValid(halo) && !halo.IsQueuedForDeletion())
+                {
+                    halo.QueueFree();
+                }
+            };
+            ScheduleSafetyFree(halo, 1.3f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnDancersHalo 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>借我点丝：苍白之母高大圣洁武魂真身 + 米字纯白丝网强光 + 24 条白色涌丝粒子流向大黄蜂与灵丝计数器。</summary>
+    public static void PlaySilkMotherAvatar(Creature owner, ICombatState? combatState)
+    {
+        if (owner == null)
+        {
+            return;
+        }
+
+        Control? container = GetCombatVfxContainer();
+        Vector2? ownerCenterOpt = GetCreatureCenter(owner);
+        if (container == null || !ownerCenterOpt.HasValue)
+        {
+            return;
+        }
+
+        try
+        {
+            Vector2 ownerCenter = ownerCenterOpt.Value;
+            Vector2 enemyCenter = GetEnemySideCenter(combatState) ?? ownerCenter + new Vector2(520f, -30f);
+            Vector2 avatarPos = ownerCenter + new Vector2(34f, -170f);
+            LoadedFrames? avatarFrames = GetOrBuildFrames(SilkMotherAvatarFrames, SilkMotherAvatarFps, loop: false);
+            if (avatarFrames != null)
+            {
+                SpawnBossAvatarSprite(
+                    container,
+                    avatarPos,
+                    avatarFrames,
+                    SilkMotherAvatarFps,
+                    0.50f,
+                    flipH: true,
+                    tint: new Color(1.02f, 1.04f, 1.06f, 1f),
+                    holdSeconds: 0.25f,
+                    fadeOutSeconds: 0.22f,
+                    peakFrameIndex: 2,
+                    fadeInSeconds: 0.12f,
+                    name: "HornetSilkMotherAvatar");
+            }
+
+            HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.SilkMotherBuildupSfx);
+            var timer = new Node2D { Name = "HornetSilkMotherBurstTimer" };
+            container.AddChildSafely(timer);
+            if (!IsValid(timer) || timer.GetParent() == null)
+            {
+                if (IsValid(timer))
+                {
+                    timer.QueueFree();
+                }
+
+                return;
+            }
+
+            ScheduleAfter(timer, 0.22f, () =>
+            {
+                if (!IsValid(timer) || timer.IsQueuedForDeletion())
+                {
+                    return;
+                }
+
+                HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.SilkMotherBurstSfx);
+                Vector2 netCenter = ownerCenter.Lerp(enemyCenter, 0.55f);
+                // 米字交错全屏纯白发光丝网：silkboss_flash_effect 4 个角度叠播（Additive）。
+                for (int i = 0; i < 4; i++)
+                {
+                    PlayAtPosition(
+                        netCenter,
+                        SilkMotherFlashFrames,
+                        fps: SilkMotherFlashFps,
+                        scale: 1.65f,
+                        rotationRadians: i * Mathf.Pi * 0.25f,
+                        loops: 1,
+                        additive: true,
+                        pollipTint: false);
+                }
+
+                SpawnBossGlowAura(netCenter, 230f, new Color(1f, 1f, 1f, 0.26f), 0.38f, "HornetSilkMotherWebGlow");
+                SpawnBossRingWave(
+                    avatarPos,
+                    44f,
+                    260f,
+                    9f,
+                    2f,
+                    0.42f,
+                    new Color(1f, 1f, 1f, 0.50f),
+                    additive: true,
+                    name: "HornetSilkMotherHaloWave");
+
+                // 24 条白色涌丝粒子流向大黄蜂与左下灵丝计数器。
+                Vector2? counterCenter = SilksongMod.Characters.HornetSilkCounter.TryGetCounterGlobalCenter();
+                Vector2 ownerTarget = ownerCenter + new Vector2(0f, -32f);
+                const int silkCount = 24;
+                for (int i = 0; i < silkCount; i++)
+                {
+                    int idx = i;
+                    float angle = Mathf.Tau * i / silkCount + (i % 3) * 0.11f;
+                    float radiusX = 240f + (i * 43 % 170);
+                    float radiusY = 130f + (i * 31 % 120);
+                    Vector2 start = ownerCenter + new Vector2(
+                        Mathf.Cos(angle) * radiusX,
+                        -50f + Mathf.Sin(angle) * radiusY);
+                    bool toCounter = i % 3 == 0 && counterCenter.HasValue;
+                    Vector2 target = toCounter ? counterCenter!.Value : ownerTarget;
+                    Sprite2D? thread = SpawnBossSprite(
+                        start,
+                        SilksongAssetPaths.BossVfxFrame("lend_me_your_silk", "silk_mother_flash", i % 4),
+                        scale: 0.34f + (i % 3) * 0.08f,
+                        modulate: new Color(1f, 1f, 1f, 0.90f),
+                        additive: true,
+                        lifetime: 0.95f);
+                    if (thread == null)
+                    {
+                        continue;
+                    }
+
+                    thread.FlipH = idx % 2 == 0;
+                    thread.Rotation = angle;
+                    float delay = (i % 6) * 0.025f;
+                    Tween stream = thread.CreateTween();
+                    stream.SetParallel(true);
+                    stream.TweenProperty(thread, "global_position", target, 0.44f)
+                        .SetDelay(delay)
+                        .SetTrans(Tween.TransitionType.Cubic)
+                        .SetEase(Tween.EaseType.In);
+                    stream.TweenProperty(thread, "scale", Vector2.One * 0.14f, 0.44f)
+                        .SetDelay(delay)
+                        .SetTrans(Tween.TransitionType.Quad)
+                        .SetEase(Tween.EaseType.In);
+                    stream.TweenProperty(thread, "modulate:a", 0f, 0.20f)
+                        .SetDelay(delay + 0.28f)
+                        .SetTrans(Tween.TransitionType.Quad)
+                        .SetEase(Tween.EaseType.In);
+                }
+            });
+            ScheduleSafetyFree(timer, 1.8f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlaySilkMotherAvatar 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>大黄蜂脚下深渊黑池地面坐标（供深潜入水/破土水花对齐）。</summary>
+    public static Vector2? GetAbyssPoolGroundPoint(Creature? owner)
+    {
+        Vector2? center = GetCreatureCenter(owner);
+        return center.HasValue ? center.Value + AbyssPoolGroundOffset : null;
+    }
+
+    /// <summary>
+    /// 地面锚定序列帧生成器：所有帧按「底部中心」贴在 groundPosition 上（无 Additive，实色），
+    /// 逐帧自动重算 Offset，避免源帧画布尺寸不一致造成上下抖动。
+    /// </summary>
+    private static HornetGroundedSequenceSprite? SpawnGroundedSequenceSprite(
+        Vector2 groundPosition,
+        LoadedFrames loaded,
+        float scale,
+        float rotationRadians,
+        Color modulate,
+        string name,
+        bool loop)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var sprite = new HornetGroundedSequenceSprite
+            {
+                Name = name,
+                Centered = false,
+                SpriteFrames = loaded.Frames,
+                Scale = Vector2.One * Mathf.Max(0.05f, scale),
+                Rotation = rotationRadians,
+                Modulate = modulate,
+            };
+            container.AddChildSafely(sprite);
+            if (!IsValid(sprite) || sprite.GetParent() == null)
+            {
+                if (IsValid(sprite))
+                {
+                    sprite.QueueFree();
+                }
+
+                return null;
+            }
+
+            sprite.GlobalPosition = groundPosition;
+            sprite.PlayGrounded(AnimationName, loop);
+            return sprite;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnGroundedSequenceSprite 失败（已忽略）: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>临时翻涌深渊黑池（循环 abyss_pool，停留后淡出销毁；用于虚空浪潮敌阵场地）。</summary>
+    private static void SpawnTemporaryAbyssPool(Vector2 groundPosition, float scale, float lifetimeSeconds)
+    {
+        LoadedFrames? loaded = GetOrBuildFrames(AbyssPoolFrames, AbyssPoolFps, loop: true);
+        if (loaded == null)
+        {
+            return;
+        }
+
+        try
+        {
+            HornetGroundedSequenceSprite? pool = SpawnGroundedSequenceSprite(
+                groundPosition,
+                loaded,
+                scale,
+                rotationRadians: 0f,
+                modulate: new Color(0.94f, 0.86f, 1f, 1f),
+                name: "HornetAbyssTempPool",
+                loop: true);
+            if (pool == null || !IsValid(pool))
+            {
+                return;
+            }
+
+            float safeLifetime = Mathf.Max(0.25f, lifetimeSeconds);
+            float hold = safeLifetime * 0.62f;
+            float fade = Mathf.Max(0.10f, safeLifetime * 0.38f);
+            Tween fadeTween = pool.CreateTween();
+            fadeTween.TweenInterval(hold);
+            fadeTween.TweenProperty(pool, "modulate:a", 0f, fade)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.In);
+            fadeTween.Finished += () =>
+            {
+                if (IsValid(pool) && !pool.IsQueuedForDeletion())
+                {
+                    pool.QueueFree();
+                }
+            };
+            ScheduleSafetyFree(pool, safeLifetime + 0.7f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnTemporaryAbyssPool 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 黑水水花（地面锚定）：<paramref name="outward"/> = false 使用 splash_in（深潜入水向两侧炸开），
+    /// true 使用 splash_out（破土冲天炸裂）。源图白色水珠染为深紫黑 / 黑水高亮边（非 Additive）。
+    /// </summary>
+    public static void PlayAbyssSplash(Vector2 groundCenter, bool outward, float scale = 1.9f)
+    {
+        if (!IsValid(GetCombatVfxContainer()))
+        {
+            return;
+        }
+
+        try
+        {
+            Func<int, string> frames = outward ? AbyssSplashOutFrames : AbyssSplashInFrames;
+            float fps = outward ? AbyssSplashOutFps : AbyssSplashInFps;
+            Color tint = outward
+                ? new Color(0.55f, 0.32f, 0.88f, 1f)
+                : new Color(0.42f, 0.20f, 0.68f, 1f);
+            LoadedFrames? loaded = GetOrBuildFrames(frames, fps, loop: false);
+            if (loaded != null)
+            {
+                HornetGroundedSequenceSprite? splash = SpawnGroundedSequenceSprite(
+                    groundCenter,
+                    loaded,
+                    scale,
+                    rotationRadians: 0f,
+                    modulate: tint,
+                    name: outward ? "HornetAbyssSplashOut" : "HornetAbyssSplashIn",
+                    loop: false);
+                if (splash != null && IsValid(splash))
+                {
+                    float duration = loaded.FrameCount / Mathf.Max(1f, fps);
+                    Tween fade = splash.CreateTween();
+                    fade.TweenInterval(Mathf.Max(0.06f, duration - 0.05f));
+                    fade.TweenProperty(splash, "modulate:a", 0f, 0.12f)
+                        .SetTrans(Tween.TransitionType.Quad)
+                        .SetEase(Tween.EaseType.In);
+                    fade.Finished += () =>
+                    {
+                        if (IsValid(splash) && !splash.IsQueuedForDeletion())
+                        {
+                            splash.QueueFree();
+                        }
+                    };
+                    ScheduleSafetyFree(splash, duration + 0.7f);
+                }
+            }
+
+            float glowRadius = outward ? 175f : 112f;
+            Color glowColor = outward
+                ? new Color(0.44f, 0.16f, 0.78f, 0.52f)
+                : new Color(0.34f, 0.12f, 0.58f, 0.48f);
+            SpawnBossGlowAura(groundCenter + new Vector2(0f, -18f), glowRadius, glowColor, outward ? 0.42f : 0.32f, "HornetAbyssSplashGlow");
+            SpawnBossRingWave(
+                groundCenter + new Vector2(0f, -4f),
+                outward ? 28f : 20f,
+                outward ? 235f : 125f,
+                outward ? 12f : 7f,
+                outward ? 2.5f : 1.5f,
+                outward ? 0.42f : 0.28f,
+                new Color(0.62f, 0.34f, 1f, 0.68f),
+                additive: true,
+                name: outward ? "HornetAbyssSplashOutRing" : "HornetAbyssSplashInRing");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayAbyssSplash 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 目标敌人身上/脚下斜向抽出 2 根漆黑尖刺虚空触须（tendril_whip_a 倾角 -22°、tendril_whip_b 倾角 +26°），
+    /// 实色漆黑非 Additive（底部锚定于地面），外围叠一层短促暗紫冲击闪光 new Color(0.55, 0.20, 0.90, 0.85)。
+    /// 绝不播放失心蕾丝人物本体。每次抽击只负责表现，不触碰战斗数值。
+    /// </summary>
+    private static void PlayAbyssTendrilPairCore(Vector2 targetCenter, bool counterMode)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            Vector2 groundPoint = targetCenter + AbyssEnemyGroundOffset;
+            LoadedFrames? loadedA = GetOrBuildFrames(AbyssTendrilWhipAFrames, AbyssTendrilWhipFps, loop: false);
+            LoadedFrames? loadedB = GetOrBuildFrames(AbyssTendrilWhipBFrames, AbyssTendrilWhipFps, loop: false);
+            Color blackTint = new(0.88f, 0.78f, 1f, 1f);
+            float scaleA = counterMode ? 0.95f : 0.88f;
+            float scaleB = counterMode ? 1.04f : 1.00f;
+
+            SpawnTendrilWhipSprite(groundPoint, loadedA, -22f, scaleA, blackTint, "HornetAbyssTendrilWhipA");
+            SpawnTendrilWhipSprite(groundPoint, loadedB, 26f, scaleB, blackTint, "HornetAbyssTendrilWhipB");
+
+            // 短促暗紫冲击闪光 + 暗紫地面冲击环。
+            Vector2 flashCenter = targetCenter + new Vector2(0f, 34f);
+            SpawnBossGlowAura(
+                flashCenter,
+                counterMode ? 128f : 112f,
+                new Color(0.55f, 0.20f, 0.90f, 0.85f),
+                0.26f,
+                "HornetAbyssTendrilPurpleFlash");
+            SpawnBossRingWave(
+                groundPoint + new Vector2(0f, -6f),
+                24f,
+                counterMode ? 188f : 158f,
+                counterMode ? 8f : 6f,
+                1.5f,
+                0.28f,
+                new Color(0.55f, 0.20f, 0.90f, 0.55f),
+                additive: true,
+                name: "HornetAbyssTendrilImpactRing");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayAbyssTendrilPairCore 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    private static void SpawnTendrilWhipSprite(
+        Vector2 groundPoint,
+        LoadedFrames? loaded,
+        float rotationDegrees,
+        float scale,
+        Color tint,
+        string name)
+    {
+        if (loaded == null)
+        {
+            return;
+        }
+
+        HornetGroundedSequenceSprite? tendril = SpawnGroundedSequenceSprite(
+            groundPoint,
+            loaded,
+            scale,
+            Mathf.DegToRad(rotationDegrees),
+            tint,
+            name,
+            loop: false);
+        if (tendril == null || !IsValid(tendril))
+        {
+            return;
+        }
+
+        float animDuration = loaded.FrameCount / AbyssTendrilWhipFps;
+        Tween fade = tendril.CreateTween();
+        fade.TweenInterval(Mathf.Max(0.08f, animDuration * 0.86f));
+        fade.TweenProperty(tendril, "modulate:a", 0f, 0.12f)
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.In);
+        fade.Finished += () =>
+        {
+            if (IsValid(tendril) && !tendril.IsQueuedForDeletion())
+            {
+                tendril.QueueFree();
+            }
+        };
+        ScheduleSafetyFree(tendril, animDuration + 0.7f);
+    }
+
+    /// <summary>暗紫黑横向浪光带：从敌阵左侧扫向右侧，横扫整个敌阵。</summary>
+    private static void SpawnAbyssSweepWave(Vector2 center, float halfSpan, float duration)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            float safeDuration = Mathf.Max(0.16f, duration);
+            const float waveWidth = 360f;
+            var root = new Node2D { Name = "HornetAbyssSweepWave" };
+            (float offsetY, float amplitude, float cycles, float phase, float width, Color color, bool additive)[] layers =
+            [
+                ( 0f, 26f, 1.45f, 0.20f, 28f, new Color(0.18f, 0.06f, 0.30f, 0.78f), false),
+                (-8f, 20f, 1.90f, 1.10f, 13f, new Color(0.48f, 0.20f, 0.82f, 0.66f), true),
+                (-16f, 13f, 2.40f, 2.20f, 5f, new Color(0.82f, 0.58f, 1f, 0.58f), true),
+            ];
+            for (int layer = 0; layer < layers.Length; layer++)
+            {
+                var spec = layers[layer];
+                var line = new Line2D
+                {
+                    Name = $"HornetAbyssSweepLayer{layer}",
+                    Width = spec.width,
+                    DefaultColor = spec.color,
+                    Antialiased = true,
+                    JointMode = Line2D.LineJointMode.Round,
+                    BeginCapMode = Line2D.LineCapMode.Round,
+                    EndCapMode = Line2D.LineCapMode.Round,
+                };
+                if (spec.additive)
+                {
+                    line.Material = CreateAdditiveMaterial();
+                }
+
+                const int pointCount = 42;
+                for (int i = 0; i <= pointCount; i++)
+                {
+                    float t = i / (float)pointCount;
+                    float x = Mathf.Lerp(-waveWidth * 0.5f, waveWidth * 0.5f, t);
+                    float y = spec.offsetY + Mathf.Sin(t * Mathf.Tau * spec.cycles + spec.phase) * spec.amplitude;
+                    line.AddPoint(new Vector2(x, y));
+                }
+
+                root.AddChild(line);
+            }
+
+            container.AddChildSafely(root);
+            if (!IsValid(root) || root.GetParent() == null)
+            {
+                if (IsValid(root))
+                {
+                    root.QueueFree();
+                }
+
+                return;
+            }
+
+            root.GlobalPosition = center + new Vector2(-halfSpan, 26f);
+            Tween sweep = root.CreateTween();
+            sweep.SetParallel(true);
+            sweep.TweenProperty(root, "global_position", center + new Vector2(halfSpan, 10f), safeDuration)
+                .SetTrans(Tween.TransitionType.Cubic)
+                .SetEase(Tween.EaseType.Out);
+            sweep.TweenProperty(root, "modulate:a", 0f, safeDuration)
+                .SetTrans(Tween.TransitionType.Quad)
+                .SetEase(Tween.EaseType.In);
+            sweep.Finished += () =>
+            {
+                if (IsValid(root) && !root.IsQueuedForDeletion())
+                {
+                    root.QueueFree();
+                }
+            };
+            ScheduleSafetyFree(root, safeDuration + 0.7f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnAbyssSweepWave 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 虚空浪潮施放：失心蕾丝武魂真身（实色非 Additive、面向右侧、峰值停留 0.24s）浮现于大黄蜂身前，
+    /// 同时在敌方阵地脚下横向铺开 2~3 团翻涌的 abyss_pool 黑潮 + 一道从左向右横扫敌阵的暗紫黑浪光带。
+    /// </summary>
+    public static void PlayLostLaceVoidTideAvatar(Vector2? casterCenter, ICombatState? combatState)
+    {
+        if (!casterCenter.HasValue)
+        {
+            return;
+        }
+
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            Vector2 selfPos = casterCenter.Value;
+            Vector2? sideCenter = GetEnemySideCenter(combatState);
+            Vector2 fieldCenter = sideCenter ?? selfPos + new Vector2(520f, -24f);
+
+            // 1) 大黄蜂身前失心蕾丝武魂真身（LL_attack_tendrils_ground）。
+            Vector2 avatarPos = selfPos + new Vector2(172f, -42f);
+            LoadedFrames? loaded = GetOrBuildFrames(LostLaceTendrilFrames, LostLaceAvatarFps, loop: false);
+            if (loaded != null)
+            {
+                SpawnBossAvatarSprite(
+                    container,
+                    avatarPos,
+                    loaded,
+                    LostLaceAvatarFps,
+                    0.70f,
+                    flipH: true,
+                    tint: new Color(0.94f, 0.86f, 1f, 1f),
+                    holdSeconds: 0.24f,
+                    fadeOutSeconds: 0.20f,
+                    peakFrameIndex: 4,
+                    fadeInSeconds: 0.10f,
+                    name: "HornetLostLaceVoidTideAvatar");
+            }
+
+            // 2) 敌方阵地脚下横向铺开 2~3 团 abyss_pool。
+            List<Vector2> enemyGrounds = [];
+            IReadOnlyList<Creature>? hittable = combatState?.HittableEnemies;
+            if (hittable != null)
+            {
+                for (int i = 0; i < hittable.Count; i++)
+                {
+                    Creature? enemy = hittable[i];
+                    if (enemy == null || enemy.IsDead)
+                    {
+                        continue;
+                    }
+
+                    Vector2? center = GetCreatureCenter(enemy);
+                    if (center.HasValue)
+                    {
+                        enemyGrounds.Add(center.Value + AbyssEnemyGroundOffset);
+                    }
+                }
+            }
+
+            List<Vector2> poolPoints = [];
+            if (enemyGrounds.Count == 0)
+            {
+                Vector2 baseGround = fieldCenter + AbyssEnemyGroundOffset;
+                poolPoints.Add(baseGround + new Vector2(-185f, 0f));
+                poolPoints.Add(baseGround + new Vector2(0f, 4f));
+                poolPoints.Add(baseGround + new Vector2(188f, -2f));
+            }
+            else if (enemyGrounds.Count == 1)
+            {
+                Vector2 only = enemyGrounds[0];
+                poolPoints.Add(only + new Vector2(-142f, 0f));
+                poolPoints.Add(only);
+                poolPoints.Add(only + new Vector2(142f, -4f));
+            }
+            else if (enemyGrounds.Count == 2)
+            {
+                Vector2 a = enemyGrounds[0];
+                Vector2 b = enemyGrounds[1];
+                if (a.X > b.X)
+                {
+                    (a, b) = (b, a);
+                }
+
+                poolPoints.Add(a);
+                poolPoints.Add((a + b) * 0.5f + new Vector2(0f, 8f));
+                poolPoints.Add(b);
+            }
+            else
+            {
+                enemyGrounds.Sort((a, b) => a.X.CompareTo(b.X));
+                poolPoints.Add(enemyGrounds[0]);
+                poolPoints.Add(enemyGrounds[enemyGrounds.Count / 2]);
+                poolPoints.Add(enemyGrounds[^1]);
+            }
+
+            for (int i = 0; i < poolPoints.Count && i < 3; i++)
+            {
+                float poolScale = i == 1 ? 0.60f : 0.54f;
+                SpawnTemporaryAbyssPool(poolPoints[i], poolScale, lifetimeSeconds: 0.86f);
+            }
+
+            // 3) 一道从左向右横扫整个敌阵的暗紫黑浪光带。
+            SpawnAbyssSweepWave(fieldCenter, halfSpan: 430f, duration: 0.60f);
+            SpawnBossGlowAura(fieldCenter + new Vector2(0f, 26f), 230f, new Color(0.34f, 0.10f, 0.58f, 0.30f), 0.55f, "HornetVoidTideFieldGlow");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayLostLaceVoidTideAvatar 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 虚空浪潮每次出牌触发：在随机目标敌人身上斜向抽出 2 根漆黑尖刺虚空触须 + 暗紫闪光 + 轻微屏震。
+    /// 绝不播放失心蕾丝人物本体。
+    /// </summary>
+    public static void PlayLostLaceTendrilStrike(Vector2 targetCenter)
+    {
+        PlayAbyssTendrilPairCore(targetCenter, counterMode: false);
+        NGame.Instance?.ScreenShake(ShakeStrength.Weak, ShakeDuration.Short);
+    }
+
+    /// <summary>
+    /// 深潜突袭 Phase 1 演出：在大黄蜂脚下生成常驻翻涌深渊黑池（abyss_pool 循环，含上升暗紫微粒），
+    /// 并在大黄蜂身前播放失心蕾丝 LL_dive_in_grounded 武魂真身向下扎入黑池。
+    /// 大黄蜂本体下沉与 splash_in 水花由卡牌通过 HornetCreatureVisuals.PlayAbyssalSubmerge / PlayAbyssSplash 触发。
+    /// </summary>
+    public static void PlayLostLaceAbyssalDiveAvatar(Vector2 selfCenter, Vector2? enemyCenter)
+    {
+        _ = enemyCenter;
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            LoadedFrames? loaded = GetOrBuildFrames(AbyssalDiveInFrames, AbyssalDiveInFps, loop: false);
+            if (loaded != null)
+            {
+                SpawnBossAvatarSprite(
+                    container,
+                    selfCenter + new Vector2(108f, -20f),
+                    loaded,
+                    AbyssalDiveInFps,
+                    0.74f,
+                    flipH: true,
+                    tint: new Color(0.93f, 0.85f, 1f, 1f),
+                    holdSeconds: 0.22f,
+                    fadeOutSeconds: 0.20f,
+                    peakFrameIndex: 5,
+                    fadeInSeconds: 0.09f,
+                    name: "HornetLostLaceDiveInAvatar");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayLostLaceAbyssalDiveAvatar 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>深潜突袭 Phase 2：每个存活敌人脚下破土抽出 2 根尖刺黑虚空触须 + 暗紫闪光（不放蕾丝本体）。</summary>
+    public static void PlayLostLaceAbyssalCounter(Vector2 enemyCenter)
+    {
+        PlayAbyssTendrilPairCore(enemyCenter, counterMode: true);
+    }
+
+    /// <summary>
+    /// 深潜突袭 Phase 3：破土而出——脚下黑池炸开 splash_out 冲天黑水花 + 失心蕾丝 LL_dive_out_grounded 武魂破土 +
+    /// 暗紫冲击波环 + ShakeStrength.Medium 屏震；大黄蜂本体弹射与黑池销毁由 Power 协调。
+    /// </summary>
+    public static void PlayLostLaceAbyssalEmerge(Vector2 ownerCenter, Vector2? enemyCenter)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null)
+        {
+            return;
+        }
+
+        try
+        {
+            Vector2 groundPoint = ownerCenter + AbyssPoolGroundOffset;
+            PlayAbyssSplash(groundPoint, outward: true, scale: 2.15f);
+
+            LoadedFrames? loaded = GetOrBuildFrames(AbyssalDiveOutFrames, AbyssalDiveOutFps, loop: false);
+            if (loaded != null)
+            {
+                SpawnBossAvatarSprite(
+                    container,
+                    ownerCenter + new Vector2(26f, -18f),
+                    loaded,
+                    AbyssalDiveOutFps,
+                    0.76f,
+                    flipH: true,
+                    tint: new Color(0.94f, 0.86f, 1f, 1f),
+                    holdSeconds: 0.22f,
+                    fadeOutSeconds: 0.18f,
+                    peakFrameIndex: 8,
+                    fadeInSeconds: 0.07f,
+                    name: "HornetLostLaceDiveOutAvatar");
+            }
+
+            NGame.Instance?.ScreenShake(ShakeStrength.Medium, ShakeDuration.Short);
+            SpawnBossGlowAura(groundPoint + new Vector2(0f, -34f), 190f, new Color(0.46f, 0.18f, 0.76f, 0.48f), 0.48f, "HornetAbyssalEmergeGlow");
+            SpawnBossRingWave(
+                groundPoint + new Vector2(0f, -12f),
+                42f,
+                340f,
+                17f,
+                3f,
+                0.46f,
+                new Color(0.68f, 0.34f, 1f, 0.82f),
+                additive: true,
+                name: "HornetAbyssalEmergeShockwave");
+            SpawnBossRingWave(
+                groundPoint + new Vector2(0f, -12f),
+                24f,
+                235f,
+                9f,
+                2f,
+                0.36f,
+                new Color(0.88f, 0.66f, 1f, 0.68f),
+                additive: true,
+                name: "HornetAbyssalEmergeShockwaveInner");
+            _ = enemyCenter;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayLostLaceAbyssalEmerge 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>生成/替换指定大黄蜂脚下的常驻深渊黑池（深潜潜伏期间留场；目标死亡或战斗结束自动销毁）。</summary>
+    public static HornetAbyssPoolVfx? SpawnAbyssDivePool(Creature owner, float scale = 0.85f)
+    {
+        if (owner == null || owner.IsDead || TestMode.IsOn)
+        {
+            return null;
+        }
+
+        Control? container = GetCombatVfxContainer();
+        Vector2? groundPoint = GetAbyssPoolGroundPoint(owner);
+        if (container == null || !groundPoint.HasValue)
+        {
+            return null;
+        }
+
+        try
+        {
+            RemoveAbyssDivePool(owner);
+            LoadedFrames? loaded = GetOrBuildFrames(AbyssPoolFrames, AbyssPoolFps, loop: true);
+            if (loaded == null)
+            {
+                return null;
+            }
+
+            var pool = new HornetAbyssPoolVfx
+            {
+                Name = "HornetAbyssPoolVfx",
+                TargetCreature = owner,
+                GroundOffset = AbyssPoolGroundOffset,
+            };
+            container.AddChildSafely(pool);
+            if (!IsValid(pool) || pool.GetParent() == null)
+            {
+                if (IsValid(pool))
+                {
+                    pool.QueueFree();
+                }
+
+                return null;
+            }
+
+            pool.GlobalPosition = groundPoint.Value;
+            pool.Configure(loaded.Frames, scale);
+            AbyssPools[owner] = pool;
+            return pool;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnAbyssDivePool 失败（已忽略）: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>无条件销毁指定大黄蜂脚下的深渊黑池节点（破土 / 死亡 / Power 移除 / 战斗结束时调用）。</summary>
+    public static void RemoveAbyssDivePool(Creature? owner)
+    {
+        if (owner == null)
+        {
+            return;
+        }
+
+        if (AbyssPools.TryGetValue(owner, out HornetAbyssPoolVfx? pool))
+        {
+            AbyssPools.Remove(owner);
+            if (IsValid(pool) && !pool.IsQueuedForDeletion())
+            {
+                pool.QueueFree();
+            }
+        }
+    }
+
+    internal static void OnAbyssPoolCleaned(Creature? owner, HornetAbyssPoolVfx node)
+    {
+        if (owner != null
+            && AbyssPools.TryGetValue(owner, out HornetAbyssPoolVfx? existing)
+            && ReferenceEquals(existing, node))
+        {
+            AbyssPools.Remove(owner);
+        }
+    }
+
+    // ===== 投线器钓鱼重做：把对应的鱼旋转抛射扔出去 + 对应元素火花/灵光 =====
+
+    private static void PreloadAllFishVfxTextures()
+    {
+        for (int i = 0; i < FishVfxIds.Length; i++)
+        {
+            GetOrLoadSingleTexture(SilksongAssetPaths.FishVfxTexture(FishVfxIds[i]));
+        }
+    }
+
+    private static string NextFishTossThrowAnimName()
+    {
+        int count = ++_fishTossAnimCounter;
+        return (count % 2 == 0) ? "tool_throw_alt" : "tool_throw";
+    }
+
+    /// <summary>
+    /// 衍生鱼牌统一抛鱼演出：大黄蜂播放 ToolThrow Q / Alt Q + fish_toss.ogg；
+    /// 敌方鱼（碎甲鳍 / 酸涎飞蚋幼虫 / 盐海胆）高弧抛物线（中点抬高 140px）高速自转 720° 砸向目标/敌阵中央（0.24s），
+    /// 命中播 fish_splat.ogg + 元素爆发火花 + 微屏震；
+    /// 自身鱼（壳隐士 / 纺鳍 / 飞鳞 / 绿叶虫 / 生质埃拉 / 巨型海凝胶 / 贵妇纱虫）从手部向上高抛旋转划弧（0.24s）并在头顶/身前绽放对应灵光。
+    /// 返回动作时长（0.24s），供卡牌等待落点后结算效果。全程纯表现层，不使用随机数。
+    /// </summary>
+    public static float PlayFishToss(string fishId, bool targetEnemy, Creature owner, Vector2? targetCenter)
+    {
+        const float duration = 0.24f;
+        if (owner == null || string.IsNullOrWhiteSpace(fishId))
+        {
+            return duration;
+        }
+
+        Control? container = GetCombatVfxContainer();
+        Vector2? ownerCenterOpt = GetCreatureCenter(owner);
+        if (container == null || !ownerCenterOpt.HasValue)
+        {
+            return duration;
+        }
+
+        try
+        {
+            Vector2 ownerCenter = ownerCenterOpt.Value;
+            HornetCreatureVisuals.TryPlayForCreature(
+                owner,
+                NextFishTossThrowAnimName(),
+                vfxName: null,
+                sfxPath: null,
+                fps: HornetCreatureVisuals.ToolThrowFps);
+            HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.FishTossSfx);
+
+            Texture2D? texture = GetOrLoadSingleTexture(SilksongAssetPaths.FishVfxTexture(fishId));
+            Vector2 start = ownerCenter + (targetEnemy ? new Vector2(58f, -34f) : new Vector2(42f, -48f));
+            Vector2 dest = targetEnemy
+                ? (targetCenter ?? GetEnemySideCenter(owner.CombatState) ?? ownerCenter + new Vector2(470f, -20f))
+                : ownerCenter + new Vector2(72f, -86f);
+
+            if (texture == null)
+            {
+                // 贴图缺失时仍按时序播放命中/绽放反馈，不阻塞战斗结算。
+                Vector2 fallbackCenter = targetEnemy ? dest : ownerCenter + new Vector2(30f, -110f);
+                ScheduleFishImpactBurst(owner, fishId, fallbackCenter, targetEnemy, ownerCenter, duration);
+                return duration;
+            }
+
+            float baseScale = targetEnemy ? 0.95f : 0.92f;
+            float arcHeight = targetEnemy ? 140f : 172f;
+            Vector2 control = ownerCenter + new Vector2(48f, -246f);
+            var sprite = new Sprite2D
+            {
+                Name = "HornetFishTossSprite",
+                Texture = texture,
+                Centered = true,
+                Scale = Vector2.One * (baseScale * 0.88f),
+                Modulate = new Color(1f, 1f, 1f, 0f),
+            };
+            container.AddChildSafely(sprite);
+            if (!IsValid(sprite) || sprite.GetParent() == null)
+            {
+                if (IsValid(sprite))
+                {
+                    sprite.QueueFree();
+                }
+
+                return duration;
+            }
+
+            sprite.GlobalPosition = start;
+            Tween tween = sprite.CreateTween();
+            tween.TweenMethod(
+                Callable.From<float>(progress =>
+                {
+                    if (!IsValid(sprite) || sprite.IsQueuedForDeletion())
+                    {
+                        return;
+                    }
+
+                    float p = Mathf.Clamp(progress, 0f, 1f);
+                    Vector2 position;
+                    if (targetEnemy)
+                    {
+                        position = start.Lerp(dest, p) + new Vector2(0f, -arcHeight * 4f * p * (1f - p));
+                    }
+                    else
+                    {
+                        float inv = 1f - p;
+                        position = inv * inv * start + 2f * inv * p * control + p * p * dest;
+                    }
+
+                    sprite.GlobalPosition = position;
+                    sprite.Rotation = Mathf.Tau * 2f * p;
+                    float pulse = 0.92f + 0.14f * Mathf.Sin(p * Mathf.Pi);
+                    sprite.Scale = Vector2.One * (baseScale * pulse);
+                    float alpha = p > 0.86f ? Mathf.Clamp((1f - p) / 0.14f, 0f, 1f) : 1f;
+                    sprite.Modulate = new Color(1f, 1f, 1f, alpha);
+                }),
+                0f,
+                1f,
+                duration);
+            tween.Finished += () =>
+            {
+                if (IsValid(sprite) && !sprite.IsQueuedForDeletion())
+                {
+                    sprite.QueueFree();
+                }
+
+                if (targetEnemy)
+                {
+                    HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.FishSplatSfx);
+                    NGame.Instance?.ScreenShake(ShakeStrength.Weak, ShakeDuration.Short);
+                }
+
+                Vector2 burstCenter = targetEnemy ? dest : ownerCenter + new Vector2(30f, -112f);
+                SpawnFishImpactBurst(fishId, burstCenter, targetEnemy, ownerCenter);
+            };
+            ScheduleSafetyFree(sprite, duration + 0.9f);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayFishToss 失败（已忽略）: {ex.Message}");
+        }
+
+        return duration;
+    }
+
+    private static void ScheduleFishImpactBurst(Creature owner, string fishId, Vector2 center, bool targetEnemy, Vector2 ownerCenter, float delay)
+    {
+        try
+        {
+            var timer = new Node2D { Name = "HornetFishImpactTimer" };
+            GetCombatVfxContainer()?.AddChildSafely(timer);
+            if (!IsValid(timer) || timer.GetParent() == null)
+            {
+                if (IsValid(timer))
+                {
+                    timer.QueueFree();
+                }
+
+                return;
+            }
+
+            ScheduleAfter(timer, delay, () =>
+            {
+                if (!IsValid(timer) || timer.IsQueuedForDeletion())
+                {
+                    return;
+                }
+
+                if (targetEnemy)
+                {
+                    HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.FishSplatSfx);
+                    NGame.Instance?.ScreenShake(ShakeStrength.Weak, ShakeDuration.Short);
+                }
+
+                SpawnFishImpactBurst(fishId, center, targetEnemy, ownerCenter);
+            });
+            ScheduleSafetyFree(timer, delay + 0.9f);
+        }
+        catch (Exception)
+        {
+            // 表现层失败忽略。
+        }
+    }
+
+    private static void SpawnFishImpactBurst(string fishId, Vector2 center, bool targetEnemy, Vector2 ownerCenter)
+    {
+        switch (fishId)
+        {
+            case "shell_hermit":
+                SpawnShellHermitShieldFlash(ownerCenter);
+                break;
+            case "shardfin":
+                SpawnShardfinBurst(center);
+                break;
+            case "spindlefin":
+                SpawnSpindlefinBurst(center);
+                break;
+            case "flinnlin":
+                SpawnFlinnlinBurst(center);
+                break;
+            case "greenleaf":
+                SpawnGreenleafBurst(center);
+                break;
+            case "plasmella":
+                SpawnPlasmellaBurst(center);
+                break;
+            case "spit_squittle":
+                SpawnSpitSquittleBurst(center);
+                break;
+            case "salt_urchin":
+                SpawnSaltUrchinBurst(center);
+                break;
+            case "grand_sea_gel":
+                SpawnGrandSeaGelBurst(center);
+                break;
+            case "ladys_veil":
+                SpawnLadysVeilBurst(center);
+                break;
+            default:
+                SpawnFishElementBurst(center, new Color(0.70f, 0.50f, 1f, 0.80f), new Color(0.95f, 0.88f, 1f, 0.75f), 12, 70f, 150f, false);
+                break;
+        }
+    }
+
+    private static void SpawnShellHermitShieldFlash(Vector2 ownerCenter)
+    {
+        Vector2 center = ownerCenter + new Vector2(0f, -18f);
+        Color blueWhite = new(0.58f, 0.82f, 1f, 0.86f);
+        SpawnBossGlowAura(center, 118f, new Color(0.48f, 0.74f, 1f, 0.46f), 0.42f, "HornetFishShellHermitGlow");
+        SpawnBossRingWave(center, 28f, 152f, 10f, 2.5f, 0.42f, blueWhite, additive: true, name: "HornetFishShellHermitShieldRing");
+        SpawnBossRingWave(center, 20f, 108f, 8f, 2f, 0.34f, new Color(0.88f, 0.96f, 1f, 0.86f), additive: true, name: "HornetFishShellHermitInnerRing");
+        SpawnFishSparkParticles(center, blueWhite, new Color(0.90f, 0.96f, 1f, 0.80f), 12, 52f, 125f, false);
+    }
+
+    private static void SpawnShardfinBurst(Vector2 center)
+    {
+        Color icy = new(0.62f, 0.88f, 1f, 0.88f);
+        Color iceWhite = new(0.92f, 0.97f, 1f, 0.82f);
+        SpawnBossGlowAura(center, 108f, new Color(0.42f, 0.72f, 1f, 0.44f), 0.34f, "HornetFishShardfinGlow");
+        SpawnBossRingWave(center, 24f, 142f, 8f, 2f, 0.32f, icy, additive: true, name: "HornetFishShardfinRing");
+        SpawnFishSparkParticles(center, icy, iceWhite, 14, 56f, 145f, true);
+        SpawnFishSparkParticles(center, iceWhite, icy, 6, 32f, 88f, true);
+    }
+
+    private static void SpawnSpindlefinBurst(Vector2 center)
+    {
+        Color white = new(0.97f, 0.98f, 1f, 0.90f);
+        SpawnBossGlowAura(center, 125f, new Color(0.95f, 0.96f, 1f, 0.42f), 0.44f, "HornetFishSpindlefinGlow");
+        SpawnBossRingWave(center, 24f, 150f, 8f, 2f, 0.42f, white, additive: true, name: "HornetFishSpindlefinRing");
+        SpawnBossArcTrail(center, 78f, -0.4f, 4.4f, 5.5f, white, 0.62f, 2.4f, "HornetFishSpindlefinSilkA");
+        SpawnBossArcTrail(center, 52f, 2.4f, 3.4f, 4f, new Color(0.95f, 0.95f, 1f, 0.82f), 0.54f, -2.2f, "HornetFishSpindlefinSilkB");
+        SpawnFishSparkParticles(center, white, new Color(0.84f, 0.84f, 1f, 0.78f), 10, 46f, 118f, false);
+    }
+
+    private static void SpawnFlinnlinBurst(Vector2 center)
+    {
+        Color cyan = new(0.54f, 0.93f, 0.96f, 0.82f);
+        Color pale = new(0.82f, 0.98f, 1f, 0.72f);
+        SpawnBossGlowAura(center, 122f, new Color(0.42f, 0.82f, 0.90f, 0.38f), 0.40f, "HornetFishFlinnlinGlow");
+        SpawnBossRingWave(center, 22f, 150f, 7f, 2f, 0.38f, cyan, additive: true, name: "HornetFishFlinnlinRing");
+        SpawnBossArcTrail(center, 86f, -2.5f, 1.5f, 5f, cyan, 0.44f, 1.2f, "HornetFishFlinnlinWindA");
+        SpawnBossArcTrail(center, 64f, -0.6f, 1.4f, 4f, pale, 0.40f, 1.4f, "HornetFishFlinnlinWindB");
+        SpawnFishSparkParticles(center, cyan, pale, 12, 50f, 130f, false);
+    }
+
+    private static void SpawnGreenleafBurst(Vector2 center)
+    {
+        Color leaf = new(0.48f, 0.92f, 0.48f, 0.86f);
+        Color paleLeaf = new(0.82f, 1f, 0.64f, 0.80f);
+        SpawnBossGlowAura(center, 132f, new Color(0.32f, 0.80f, 0.38f, 0.44f), 0.46f, "HornetFishGreenleafGlow");
+        SpawnBossRingWave(center, 24f, 162f, 9f, 2f, 0.44f, leaf, additive: true, name: "HornetFishGreenleafRing");
+        SpawnBossRingWave(center, 16f, 112f, 7f, 1.5f, 0.36f, paleLeaf, additive: true, name: "HornetFishGreenleafRingInner");
+        SpawnBossArcTrail(center, 80f, 0.1f, 2.6f, 4.5f, leaf, 0.54f, 2.0f, "HornetFishGreenleafArcA");
+        SpawnBossArcTrail(center, 58f, 2.6f, 2.0f, 3.5f, paleLeaf, 0.48f, -1.9f, "HornetFishGreenleafArcB");
+        SpawnFishSparkParticles(center, leaf, paleLeaf, 14, 44f, 118f, false);
+    }
+
+    private static void SpawnPlasmellaBurst(Vector2 center)
+    {
+        Color blue = new(0.42f, 0.78f, 1f, 0.88f);
+        Color whiteBlue = new(0.86f, 0.95f, 1f, 0.82f);
+        SpawnBossGlowAura(center, 120f, new Color(0.28f, 0.64f, 1f, 0.44f), 0.40f, "HornetFishPlasmellaGlow");
+        SpawnBossRingWave(center, 22f, 148f, 8f, 2f, 0.38f, blue, additive: true, name: "HornetFishPlasmellaRing");
+        SpawnFishSparkParticles(center, blue, whiteBlue, 12, 36f, 96f, false);
+        SpawnFishSparkParticles(center, whiteBlue, blue, 8, 24f, 70f, false);
+    }
+
+    private static void SpawnSpitSquittleBurst(Vector2 center)
+    {
+        Color toxin = new(0.44f, 0.90f, 0.34f, 0.90f);
+        Color acid = new(0.78f, 1f, 0.42f, 0.82f);
+        SpawnBossGlowAura(center, 112f, new Color(0.30f, 0.72f, 0.24f, 0.44f), 0.34f, "HornetFishSpitSquittleGlow");
+        SpawnBossRingWave(center, 22f, 136f, 7f, 2f, 0.32f, toxin, additive: true, name: "HornetFishSpitSquittleRing");
+        SpawnFishSparkParticles(center, toxin, acid, 14, 42f, 112f, false, upBias: 0.25f);
+    }
+
+    private static void SpawnSaltUrchinBurst(Vector2 center)
+    {
+        Color salt = new(0.82f, 0.86f, 0.88f, 0.82f);
+        Color pale = new(0.94f, 0.95f, 0.96f, 0.72f);
+        SpawnBossGlowAura(center, 118f, new Color(0.74f, 0.78f, 0.82f, 0.36f), 0.38f, "HornetFishSaltUrchinGlow");
+        SpawnBossRingWave(center, 22f, 140f, 8f, 2f, 0.36f, salt, additive: true, name: "HornetFishSaltUrchinRing");
+        SpawnFishSparkParticles(center, salt, pale, 16, 40f, 126f, false, upBias: 0.2f);
+        SpawnBossGlowAura(center + new Vector2(-18f, 6f), 72f, new Color(0.86f, 0.88f, 0.90f, 0.26f), 0.45f, "HornetFishSaltUrchinMistA");
+        SpawnBossGlowAura(center + new Vector2(24f, -8f), 58f, new Color(0.86f, 0.88f, 0.90f, 0.24f), 0.42f, "HornetFishSaltUrchinMistB");
+    }
+
+    private static void SpawnGrandSeaGelBurst(Vector2 center)
+    {
+        Color gold = new(1f, 0.84f, 0.42f, 0.90f);
+        Color violet = new(0.72f, 0.46f, 1f, 0.82f);
+        SpawnBossGlowAura(center, 185f, new Color(1f, 0.76f, 0.34f, 0.42f), 0.55f, "HornetFishGrandSeaGelGlowGold");
+        SpawnBossGlowAura(center, 138f, new Color(0.62f, 0.34f, 1f, 0.38f), 0.48f, "HornetFishGrandSeaGelGlowViolet");
+        SpawnBossRingWave(center, 30f, 238f, 14f, 2.5f, 0.52f, gold, additive: true, name: "HornetFishGrandSeaGelRingGold");
+        SpawnBossRingWave(center, 24f, 190f, 10f, 2f, 0.44f, violet, additive: true, name: "HornetFishGrandSeaGelRingViolet");
+        SpawnBossArcTrail(center, 106f, 0f, 2.2f, 6f, gold, 0.62f, 2.6f, "HornetFishGrandSeaGelArcGold");
+        SpawnBossArcTrail(center, 84f, 2.2f, 2.0f, 5f, violet, 0.58f, -2.4f, "HornetFishGrandSeaGelArcViolet");
+        SpawnFishSparkParticles(center, gold, violet, 16, 60f, 168f, true);
+    }
+
+    private static void SpawnLadysVeilBurst(Vector2 center)
+    {
+        Color paleCyan = new(0.64f, 0.94f, 0.98f, 0.82f);
+        Color whiteCyan = new(0.88f, 0.98f, 1f, 0.74f);
+        SpawnBossGlowAura(center, 140f, new Color(0.50f, 0.86f, 0.92f, 0.40f), 0.52f, "HornetFishLadysVeilGlow");
+        SpawnBossRingWave(center, 24f, 168f, 9f, 2f, 0.48f, paleCyan, additive: true, name: "HornetFishLadysVeilRingA");
+        SpawnBossRingWave(center, 16f, 124f, 7f, 1.5f, 0.40f, whiteCyan, additive: true, name: "HornetFishLadysVeilRingB");
+        SpawnBossArcTrail(center, 92f, 0.4f, 2.8f, 4f, paleCyan, 0.55f, 1.8f, "HornetFishLadysVeilArcA");
+        SpawnBossArcTrail(center, 66f, 2.8f, 2.2f, 3f, whiteCyan, 0.50f, -1.9f, "HornetFishLadysVeilArcB");
+        SpawnFishSparkParticles(center, paleCyan, whiteCyan, 12, 48f, 128f, false);
+    }
+
+    private static void SpawnFishElementBurst(Vector2 center, Color colorA, Color colorB, int count, float minDist, float maxDist, bool diamonds)
+    {
+        SpawnBossGlowAura(center, maxDist * 0.92f, colorA, 0.36f, "HornetFishElementGlow");
+        SpawnBossRingWave(center, 22f, maxDist, 8f, 2f, 0.34f, colorA, additive: true, name: "HornetFishElementRing");
+        SpawnFishSparkParticles(center, colorA, colorB, count, minDist, maxDist, diamonds);
+    }
+
+    /// <summary>已渲染抛鱼落点/绽放：对应元素火花 / 灵光粒子向四周飞散（确定性角度，无随机）。</summary>
+    private static void SpawnFishSparkParticles(
+        Vector2 center,
+        Color colorA,
+        Color colorB,
+        int count,
+        float minDistance,
+        float maxDistance,
+        bool diamonds,
+        float upBias = 0f)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null || count <= 0)
+        {
+            return;
+        }
+
+        try
+        {
+            for (int i = 0; i < count; i++)
+            {
+                float angle = Mathf.Tau * i / count + (i % 3) * 0.19f;
+                Vector2 dir = new(Mathf.Cos(angle), Mathf.Sin(angle) - upBias);
+                if (dir.LengthSquared() < 0.001f)
+                {
+                    dir = Vector2.Up;
+                }
+
+                dir = dir.Normalized();
+                float distance = Mathf.Lerp(minDistance, maxDistance, (i % 5) / 4f);
+                float radius = 3.6f + (i % 3) * 1.7f;
+                Color color = i % 2 == 0 ? colorA : colorB;
+                Polygon2D particle;
+                if (diamonds)
+                {
+                    particle = new Polygon2D
+                    {
+                        Name = "HornetFishCrystalShard",
+                        Polygon = new Vector2[]
+                        {
+                            new(0f, -radius * 2.1f),
+                            new(radius * 0.82f, 0f),
+                            new(0f, radius * 2.1f),
+                            new(-radius * 0.82f, 0f),
+                        },
+                        Color = color,
+                        Antialiased = true,
+                        Rotation = angle,
+                        Scale = Vector2.One * 0.66f,
+                        Material = CreateAdditiveMaterial(),
+                    };
+                }
+                else
+                {
+                    particle = new Polygon2D
+                    {
+                        Name = "HornetFishSpark",
+                        Polygon = BuildCirclePoints(radius, 8),
+                        Color = color,
+                        Antialiased = true,
+                        Scale = Vector2.One * 0.68f,
+                        Material = CreateAdditiveMaterial(),
+                    };
+                }
+
+                container.AddChildSafely(particle);
+                if (!IsValid(particle) || particle.GetParent() == null)
+                {
+                    if (IsValid(particle))
+                    {
+                        particle.QueueFree();
+                    }
+
+                    continue;
+                }
+
+                particle.GlobalPosition = center;
+                Vector2 dest = center + dir * distance;
+                float duration = 0.36f + (i % 4) * 0.045f;
+                Tween tween = particle.CreateTween();
+                tween.SetParallel(true);
+                tween.TweenProperty(particle, "global_position", dest, duration)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.Out);
+                tween.TweenProperty(particle, "scale", Vector2.One * (diamonds ? 0.94f : 1.08f), duration)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.Out);
+                tween.TweenProperty(particle, "modulate:a", 0f, duration * 0.78f)
+                    .SetDelay(duration * 0.22f)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.In);
+                if (diamonds)
+                {
+                    tween.TweenProperty(particle, "rotation", particle.Rotation + ((i % 2 == 0) ? 1.1f : -1.1f), duration)
+                        .SetTrans(Tween.TransitionType.Quad)
+                        .SetEase(Tween.EaseType.Out);
+                }
+
+                tween.Finished += () =>
+                {
+                    if (IsValid(particle) && !particle.IsQueuedForDeletion())
+                    {
+                        particle.QueueFree();
+                    }
+                };
+                ScheduleSafetyFree(particle, duration + 0.6f);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnFishSparkParticles 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    private static void SpawnFishEmbers(Vector2 center, Color colorA, Color colorB, int count)
+    {
+        Control? container = GetCombatVfxContainer();
+        if (container == null || count <= 0)
+        {
+            return;
+        }
+
+        try
+        {
+            for (int i = 0; i < count; i++)
+            {
+                float x = ((i * 47 % 180) - 90f);
+                float y = 20f + (i * 31 % 40);
+                float r = 4f + (i % 3) * 1.8f;
+                var ember = new Polygon2D
+                {
+                    Name = "HornetFishLavaEmber",
+                    Polygon = BuildCirclePoints(r, 8),
+                    Color = i % 2 == 0 ? colorA : colorB,
+                    Antialiased = true,
+                    Scale = Vector2.One * 0.8f,
+                    Material = CreateAdditiveMaterial(),
+                };
+                container.AddChildSafely(ember);
+                if (!IsValid(ember) || ember.GetParent() == null)
+                {
+                    continue;
+                }
+
+                ember.GlobalPosition = center + new Vector2(x, y);
+                Vector2 dest = ember.GlobalPosition + new Vector2(x * 0.34f, -(110f + (i % 4) * 24f));
+                float duration = 0.48f + (i % 3) * 0.06f;
+                Tween tween = ember.CreateTween();
+                tween.SetParallel(true);
+                tween.TweenProperty(ember, "global_position", dest, duration)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.Out);
+                tween.TweenProperty(ember, "scale", Vector2.One * 0.25f, duration)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.In);
+                tween.TweenProperty(ember, "modulate:a", 0f, duration * 0.7f)
+                    .SetDelay(duration * 0.3f)
+                    .SetTrans(Tween.TransitionType.Quad)
+                    .SetEase(Tween.EaseType.In);
+                tween.Finished += () =>
+                {
+                    if (IsValid(ember) && !ember.IsQueuedForDeletion())
+                    {
+                        ember.QueueFree();
+                    }
+                };
+                ScheduleSafetyFree(ember, duration + 0.6f);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] SpawnFishEmbers 失败（已忽略）: {ex.Message}");
+        }
+    }
+
+    /// <summary>投线器珍稀档（6%）钓出鱼牌时的额外金色星芒闪光反馈。</summary>
+    public static void PlayFishingRareCatchFlash(Creature? owner)
+    {
+        Control? container = GetCombatVfxContainer();
+        Vector2? centerOpt = GetCreatureCenter(owner);
+        if (container == null || !centerOpt.HasValue)
+        {
+            return;
+        }
+
+        try
+        {
+            Vector2 center = centerOpt.Value + new Vector2(6f, -10f);
+            Color gold = new(1f, 0.84f, 0.36f, 0.92f);
+            Color paleGold = new(1f, 0.96f, 0.72f, 0.86f);
+            SpawnBossGlowAura(center, 126f, new Color(1f, 0.78f, 0.28f, 0.46f), 0.44f, "HornetFishingRareCatchGlow");
+            SpawnBossRingWave(center, 24f, 178f, 9f, 2f, 0.46f, gold, additive: true, name: "HornetFishingRareCatchRing");
+            SpawnBossArcTrail(center, 82f, 0f, 2.2f, 4.5f, paleGold, 0.52f, 2.2f, "HornetFishingRareCatchArcA");
+            SpawnBossArcTrail(center, 62f, 2.5f, 1.8f, 3.5f, gold, 0.48f, -2.1f, "HornetFishingRareCatchArcB");
+            SpawnFishSparkParticles(center, gold, paleGold, 12, 44f, 118f, true);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] PlayFishingRareCatchFlash 失败（已忽略）: {ex.Message}");
+        }
+    }
+
     private static void PreloadSequence(string dir, string prefix, float fps, bool loop)
     {
         GetOrBuildFrames(idx => SilksongMod.Assets.SilksongAssetPaths.SpellVfxFrame(dir, prefix, idx), fps, loop);
@@ -4953,6 +8881,17 @@ public static class HornetCombatVfx
 
         PersistentMarkers.Clear();
 
+        // 同步销毁全部深潜突袭常驻深渊黑池节点，零残留。
+        foreach (HornetAbyssPoolVfx pool in AbyssPools.Values)
+        {
+            if (pool != null && IsValid(pool) && !pool.IsQueuedForDeletion())
+            {
+                pool.QueueFree();
+            }
+        }
+
+        AbyssPools.Clear();
+
         // 同步彻底销毁全部工具持续粒子光环（火刀火星 / 跳蚤秘酿气泡），零残留。
         foreach (HornetToolParticleHaloVfx halo in ParticleHalos.Values)
         {
@@ -6034,3 +9973,254 @@ public partial class HornetToolLineHookVfx : Node2D
         line.AddPoint(Vector2.Zero);
     }
 }
+
+/// <summary>
+/// 底部中心锚定序列帧精灵：Centered=false 时逐帧根据当前帧纹理尺寸重算 Offset，
+/// 使所有画布规格不一的源帧（触须 / 黑池 / 水花）底部中心始终钉在节点原点上，无上下抖动。
+/// </summary>
+public partial class HornetGroundedSequenceSprite : AnimatedSprite2D
+{
+    private int _lastSyncedFrame = -1;
+    private StringName _lastSyncedAnimation = new();
+
+    public void PlayGrounded(string animationName = "play", bool loop = false)
+    {
+        if (SpriteFrames == null)
+        {
+            return;
+        }
+
+        StringName anim = new(animationName);
+        if (!SpriteFrames.HasAnimation(anim))
+        {
+            return;
+        }
+
+        Centered = false;
+        SpriteFrames.SetAnimationLoop(anim, loop);
+        Play(anim);
+        Frame = 0;
+        FrameProgress = 0f;
+        SyncGroundAnchor(force: true);
+    }
+
+    public override void _Process(double delta)
+    {
+        SyncGroundAnchor(force: false);
+    }
+
+    public void SyncGroundAnchor(bool force = false)
+    {
+        SpriteFrames? frames = SpriteFrames;
+        if (frames == null || !frames.HasAnimation(Animation))
+        {
+            return;
+        }
+
+        int frame = Frame;
+        if (!force && frame == _lastSyncedFrame && Animation == _lastSyncedAnimation)
+        {
+            return;
+        }
+
+        Texture2D? texture;
+        try
+        {
+            texture = frames.GetFrameTexture(Animation, frame);
+        }
+        catch (Exception)
+        {
+            return;
+        }
+
+        if (texture == null || !GodotObject.IsInstanceValid(texture))
+        {
+            return;
+        }
+
+        _lastSyncedFrame = frame;
+        _lastSyncedAnimation = Animation;
+        Vector2 targetOffset = new(-texture.GetWidth() * 0.5f, -texture.GetHeight());
+        if (Offset != targetOffset)
+        {
+            Offset = targetOffset;
+        }
+    }
+}
+
+/// <summary>
+/// 深潜突袭常驻深渊黑池节点：跟随目标生物脚下地面，循环播放 abyss_pool（双层黑池）+ 持续上升的暗紫虚空微粒；
+/// 目标死亡、战斗结束、节点失效时自动销毁并通知 HornetCombatVfx 清理注册表。
+/// </summary>
+public partial class HornetAbyssPoolVfx : Node2D
+{
+    public Creature? TargetCreature { get; set; }
+
+    public Vector2 GroundOffset { get; set; }
+
+    private bool _configured;
+    private bool _cleaned;
+    private float _moteAccum;
+    private int _moteCounter;
+
+    public void Configure(SpriteFrames frames, float scale)
+    {
+        if (_configured || frames == null || !GodotObject.IsInstanceValid(frames))
+        {
+            return;
+        }
+
+        _configured = true;
+        float safeScale = Mathf.Max(0.2f, scale);
+
+        var mainPool = new HornetGroundedSequenceSprite
+        {
+            Name = "AbyssPoolMain",
+            Centered = false,
+            SpriteFrames = frames,
+            Scale = Vector2.One * safeScale,
+            Position = Vector2.Zero,
+            Modulate = new Color(0.95f, 0.88f, 1f, 1f),
+        };
+        AddChild(mainPool);
+        mainPool.PlayGrounded("play", loop: true);
+
+        var sidePool = new HornetGroundedSequenceSprite
+        {
+            Name = "AbyssPoolSide",
+            Centered = false,
+            SpriteFrames = frames,
+            Scale = Vector2.One * (safeScale * 0.68f),
+            Position = new Vector2(-54f, 8f),
+            Modulate = new Color(0.88f, 0.78f, 1f, 0.95f),
+        };
+        AddChild(sidePool);
+        sidePool.PlayGrounded("play", loop: true);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (TargetCreature == null || TargetCreature.IsDead)
+        {
+            Cleanup();
+            return;
+        }
+
+        bool combatInProgress;
+        try
+        {
+            combatInProgress = CombatManager.Instance.IsInProgress && !CombatManager.Instance.IsOverOrEnding;
+        }
+        catch (Exception)
+        {
+            combatInProgress = true;
+        }
+
+        if (!combatInProgress)
+        {
+            Cleanup();
+            return;
+        }
+
+        Vector2? center = HornetCombatVfx.GetCreatureCenter(TargetCreature);
+        if (!center.HasValue)
+        {
+            Cleanup();
+            return;
+        }
+
+        GlobalPosition = center.Value + GroundOffset;
+        if (!_configured)
+        {
+            return;
+        }
+
+        _moteAccum += (float)delta;
+        int guard = 0;
+        while (_moteAccum >= 0.16f && guard < 3)
+        {
+            _moteAccum -= 0.16f;
+            guard++;
+            SpawnRisingMote();
+        }
+    }
+
+    private void SpawnRisingMote()
+    {
+        int index = _moteCounter++;
+        float angle = index * 2.399963f;
+        float radius = 26f + (index * 19 % 64);
+        float x = Mathf.Cos(angle) * radius;
+        float y = -6f - (index % 3) * 5f;
+        float dotRadius = 4.5f + (index % 3) * 1.4f;
+        Color color = index % 2 == 0
+            ? new Color(0.64f, 0.34f, 1f, 0.82f)
+            : new Color(0.47f, 0.20f, 0.86f, 0.76f);
+
+        var mote = new Polygon2D
+        {
+            Name = "HornetAbyssMote",
+            Polygon = BuildMotePolygon(dotRadius, 8),
+            Color = color,
+            Position = new Vector2(x, y),
+            Scale = Vector2.One * 0.70f,
+        };
+        AddChild(mote);
+
+        float drift = Mathf.Sin(angle) * 22f;
+        Vector2 dest = new(x + drift, y - 92f - (index % 4) * 18f);
+        Tween tween = mote.CreateTween();
+        tween.SetParallel(true);
+        tween.TweenProperty(mote, "position", dest, 1.15f)
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(mote, "scale", Vector2.One * 1.15f, 1.15f)
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(mote, "modulate:a", 0f, 0.55f)
+            .SetDelay(0.60f)
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.In);
+        tween.Finished += () =>
+        {
+            if (GodotObject.IsInstanceValid(mote) && !mote.IsQueuedForDeletion())
+            {
+                mote.QueueFree();
+            }
+        };
+    }
+
+    private static Vector2[] BuildMotePolygon(float radius, int segments)
+    {
+        int safeSegments = Mathf.Max(3, segments);
+        Vector2[] points = new Vector2[safeSegments];
+        for (int i = 0; i < safeSegments; i++)
+        {
+            float angle = Mathf.Tau * i / safeSegments;
+            points[i] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+        }
+
+        return points;
+    }
+
+    public override void _ExitTree()
+    {
+        HornetCombatVfx.OnAbyssPoolCleaned(TargetCreature, this);
+    }
+
+    private void Cleanup()
+    {
+        if (_cleaned)
+        {
+            return;
+        }
+
+        _cleaned = true;
+        HornetCombatVfx.OnAbyssPoolCleaned(TargetCreature, this);
+        if (GodotObject.IsInstanceValid(this) && !IsQueuedForDeletion())
+        {
+            QueueFree();
+        }
+    }
+}
+

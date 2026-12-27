@@ -1,29 +1,38 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
+using SilksongMod.Cards;
+using SilksongMod.Mechanics;
 using STS2RitsuLib.Scaffolding.Content;
 
 namespace SilksongMod.Powers;
 
 /// <summary>
 /// 大黄蜂黄色工具【碎壳挂坠】状态（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Counter"/>）：
-/// - <see cref="PowerModel.Amount"/> = 每次触发获得的能量数 1(2)（多张叠加累加）；
-/// - 反编译核实 <c>AbstractModel.AfterDeath</c> 与 <c>AbstractModel.AfterBlockBroken</c> 均为原版战斗钩子：
-///   1. <see cref="AfterDeath"/>：当敌人死亡且未被防死效果阻止（<c>creature.Side == CombatSide.Enemy &amp;&amp; !wasRemovalPrevented</c>）
-///      时回复 <see cref="Amount"/> 点能量（<c>PlayerCmd.GainEnergy</c>）；
-///   2. <see cref="AfterBlockBroken"/>（由 <c>CreatureCmd.Damage</c> 的 <c>WasBlockBroken</c> 与 <c>CreatureCmd.LoseBlock</c>
-///      清空格挡时触发）：当目标是存活敌人（<c>target.Side == CombatSide.Enemy &amp;&amp; target.IsAlive</c>）、
-///      且由玩家方生物击破（<c>breaker != null &amp;&amp; breaker.Side == Owner.Side</c>）时回复能量；
-///      因 <c>IsAlive</c> 排除了同一击同时破盾并击杀的情况，避免与 <see cref="AfterDeath"/> 重复双触发。
+/// 本回合有效，我方回合结束时（<see cref="AfterSideTurnEnd"/>）自动移除；
+/// 内部 Data 记录本回合每次触发的灵丝与升级额外格挡，同回合多次打出可叠加。
 /// </summary>
 public sealed class HornetShardPendantPower : ModPowerTemplate
 {
+    private sealed class Data
+    {
+        /// <summary>本回合每打出 1 张红色工具获得的灵丝（每张碎壳挂坠 +1）。</summary>
+        public int SilkPerRedTool;
+
+        /// <summary>本回合每打出 1 张红色工具额外获得的格挡（升级版每张 +2）。</summary>
+        public int BlockPerRedTool;
+    }
+
     public override PowerType Type => PowerType.Buff;
 
     public override PowerStackType StackType => PowerStackType.Counter;
@@ -36,67 +45,95 @@ public sealed class HornetShardPendantPower : ModPowerTemplate
             SilksongAssetPaths.HornetShardPendantPowerIcon(),
             SilksongAssetPaths.VanillaHornetShardPendantPowerIconPlaceholder));
 
-    /// <summary>敌人死亡（未被防死阻断）时获得能量。</summary>
-    public override async Task AfterDeath(
-        PlayerChoiceContext choiceContext,
-        Creature creature,
-        CardModel? source,
-        bool wasRemovalPrevented,
-        float deathAnimLength)
+    protected override object InitInternalData()
     {
-        Creature? owner = base.Owner;
-        if (owner == null || owner.IsDead || Amount <= 0)
-        {
-            return;
-        }
-
-        if (creature == null
-            || wasRemovalPrevented
-            || ReferenceEquals(creature, owner)
-            || creature.Side != CombatSide.Enemy)
-        {
-            return;
-        }
-
-        Player? player = owner.Player;
-        if (player == null)
-        {
-            return;
-        }
-
-        Flash();
-        await PlayerCmd.GainEnergy(Amount, player);
+        return new Data();
     }
 
-    /// <summary>存活敌人的格挡被玩家方击破时获得能量（击杀同击已由 AfterDeath 结算，避免重复）。</summary>
-    public override async Task AfterBlockBroken(
+    private int DisplaySilk => base.IsMutable ? GetInternalData<Data>().SilkPerRedTool : 1;
+
+    private int DisplayBlock => base.IsMutable ? GetInternalData<Data>().BlockPerRedTool : 0;
+
+    public override LocString Description
+    {
+        get
+        {
+            LocString description = new(
+                "powers",
+                base.Id.Entry + (DisplayBlock > 0 ? ".description_upgraded" : ".description"));
+            description.Add("Silk", DisplaySilk);
+            description.Add("Block", DisplayBlock);
+            return description;
+        }
+    }
+
+    /// <summary>施加/叠加 1 张碎壳挂坠的本回合效果（升级版同时追加每张红工具 +2 格挡）。</summary>
+    public static async Task ApplyShardPendantAsync(
         PlayerChoiceContext choiceContext,
         Creature target,
-        Creature? breaker)
+        bool upgraded,
+        CardModel? cardSource)
+    {
+        if (target == null || target.IsDead || !target.CanReceivePowers)
+        {
+            return;
+        }
+
+        HornetShardPendantPower? power = await PowerCmd.Apply<HornetShardPendantPower>(
+            choiceContext,
+            target,
+            1m,
+            target,
+            cardSource);
+        if (power == null)
+        {
+            return;
+        }
+
+        Data data = power.GetInternalData<Data>();
+        data.SilkPerRedTool += 1;
+        if (upgraded)
+        {
+            data.BlockPerRedTool += 2;
+        }
+    }
+
+    /// <summary>本回合每打出 1 张红色工具（含重放）触发一次灵丝与升级额外格挡。</summary>
+    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         Creature? owner = base.Owner;
-        if (owner == null || owner.IsDead || Amount <= 0)
+        if (owner == null
+            || owner.IsDead
+            || Amount <= 0
+            || owner.Player == null
+            || cardPlay?.Card is not HornetRedToolCard
+            || cardPlay.Player != owner.Player)
         {
             return;
         }
 
-        if (target == null
-            || !target.IsAlive
-            || ReferenceEquals(target, owner)
-            || target.Side != CombatSide.Enemy
-            || breaker == null
-            || breaker.Side != owner.Side)
+        Data data = GetInternalData<Data>();
+        Player player = owner.Player;
+        if (data.SilkPerRedTool > 0)
         {
-            return;
+            await SilkResource.GainSilk(player, data.SilkPerRedTool, cardPlay.Card);
         }
 
-        Player? player = owner.Player;
-        if (player == null)
+        if (data.BlockPerRedTool > 0 && !owner.IsDead)
         {
-            return;
+            await CreatureCmd.GainBlock(owner, data.BlockPerRedTool, ValueProp.Unpowered, null);
         }
+    }
 
-        Flash();
-        await PlayerCmd.GainEnergy(Amount, player);
+    /// <summary>我方回合结束时自动移除本 Power（仅本回合有效）。</summary>
+    public override async Task AfterSideTurnEnd(
+        PlayerChoiceContext choiceContext,
+        CombatSide side,
+        IEnumerable<Creature> participants)
+    {
+        if (side == CombatSide.Player)
+        {
+            await PowerCmd.Remove(this);
+        }
     }
 }

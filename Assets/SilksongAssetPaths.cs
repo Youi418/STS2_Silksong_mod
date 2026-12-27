@@ -586,6 +586,14 @@ public static class SilksongAssetPaths
     public const string VanillaHornetParryPowerIconPlaceholder =
         "res://images/powers/guarded_power.png";
 
+    /// <summary>虚化 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_phased_power.png</summary>
+    public static string HornetPhasedPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_phased_power.png";
+
+    /// <summary>虚化 Power 缺图时的原版占位图标（buffer_power）。</summary>
+    public const string VanillaHornetPhasedPowerIconPlaceholder =
+        "res://images/powers/buffer_power.png";
+
     /// <summary>燃烧符文 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_burning_rune_power.png</summary>
     public static string HornetBurningRunePowerIcon() =>
         $"{ModImageRoot}/ui/combat/powers/hornet_burning_rune_power.png";
@@ -763,13 +771,6 @@ public static class SilksongAssetPaths
     /// <summary>伏特丝 · 符文之怒紫电符文引爆音效：res://silksong_mod/audio/sfx/tool_volt_rune.ogg</summary>
     public const string ToolVoltRuneSfx = ModRoot + "/audio/sfx/tool_volt_rune.ogg";
 
-    /// <summary>花毒 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_pollip_poison_power.png</summary>
-    public static string HornetPollipPoisonPowerIcon() =>
-        $"{ModImageRoot}/ui/combat/powers/hornet_pollip_poison_power.png";
-
-    /// <summary>花毒 Power 缺图占位（poison_power）。</summary>
-    public const string VanillaHornetPollipPoisonPowerIconPlaceholder = "res://images/powers/poison_power.png";
-
     /// <summary>花芯囊 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_pollip_pouch_power.png</summary>
     public static string HornetPollipPouchPowerIcon() =>
         $"{ModImageRoot}/ui/combat/powers/hornet_pollip_pouch_power.png";
@@ -916,13 +917,6 @@ public static class SilksongAssetPaths
     /// <summary>记忆晶石 Power 缺图占位（focus_power）。</summary>
     public const string VanillaHornetMemoryCrystalPowerIconPlaceholder = "res://images/powers/focus_power.png";
 
-    /// <summary>撬赃钩 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_snitch_pick_power.png</summary>
-    public static string HornetSnitchPickPowerIcon() =>
-        $"{ModImageRoot}/ui/combat/powers/hornet_snitch_pick_power.png";
-
-    /// <summary>撬赃钩 Power 缺图占位（thorns_power）。</summary>
-    public const string VanillaHornetSnitchPickPowerIconPlaceholder = "res://images/powers/thorns_power.png";
-
     // ---- 黄色工具（Phase 5A）Power 图标 ----
 
     /// <summary>磁石偏转 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_magnetite_deflect_power.png</summary>
@@ -969,6 +963,59 @@ public static class SilksongAssetPaths
     /// <summary>窃贼印记 Power 缺图占位（clarity_power）。</summary>
     public const string VanillaHornetThiefsMarkPowerIconPlaceholder = "res://images/powers/clarity_power.png";
 
+    /// <summary>亡虫囊能量保留 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_conserve_energy_power.png</summary>
+    public static string HornetConserveEnergyPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_conserve_energy_power.png";
+
+    /// <summary>亡虫囊能量保留 Power 缺图占位（focus_power）。</summary>
+    public const string VanillaHornetConserveEnergyPowerIconPlaceholder = "res://images/powers/focus_power.png";
+
+    // ---- 通用攻击牌扩容 / 三 Boss 技能原版音效与特效（Phase 6） ----
+
+    /// <summary>挑战：Garama! 挑衅语音（原版 Garama_silk_with_backing.wav，-13 LUFS）。</summary>
+    public const string ChallengeGaramaSfx = ModRoot + "/audio/sfx/challenge_garama.ogg";
+
+    /// <summary>花粉尖啸：尼莱斯尖啸（原版 flower_scream_long.wav）。</summary>
+    public const string PollenShriekScreamSfx = ModRoot + "/audio/sfx/pollen_shriek_scream.ogg";
+
+    /// <summary>花粉尖啸：花粉预警蓄积循环（原版 Flower_queen_pollen_antic_loop.wav，裁剪 0.45s + 淡出）。</summary>
+    public const string PollenShriekAnticSfx = ModRoot + "/audio/sfx/pollen_shriek_antic.ogg";
+
+    /// <summary>花粉尖啸：花粉圈引爆（原版 Flower_queen_pollen_explode.wav）。</summary>
+    public const string PollenShriekExplodeSfx = ModRoot + "/audio/sfx/pollen_shriek_explode.ogg";
+
+    /// <summary>珊瑚冲击：珊瑚矛预警循环（原版 coral_spear_antic_loop.wav，裁剪 0.25s + 淡出）。</summary>
+    public const string CoralSpearAnticSfx = ModRoot + "/audio/sfx/coral_spear_antic.ogg";
+
+    /// <summary>珊瑚冲击：珊瑚矛贯穿 1（原版 coral_spear_enter_1.wav）。</summary>
+    public const string CoralSpearEnter1Sfx = ModRoot + "/audio/sfx/coral_spear_enter_1.ogg";
+
+    /// <summary>珊瑚冲击：珊瑚矛贯穿 2（原版 coral_spear_enter_2.wav）。</summary>
+    public const string CoralSpearEnter2Sfx = ModRoot + "/audio/sfx/coral_spear_enter_2.ogg";
+
+    /// <summary>珊瑚冲击：珊瑚矛碎裂消散（原版 coral_spear_destroy_1.wav）。</summary>
+    public const string CoralSpearDestroySfx = ModRoot + "/audio/sfx/coral_spear_destroy_1.ogg";
+
+    /// <summary>刃舞俯冲：卡梅莉塔跃起（原版 carmelita_jump.wav）。</summary>
+    public const string CarmelitaJumpSfx = ModRoot + "/audio/sfx/carmelita_jump.ogg";
+
+    /// <summary>刃舞俯冲：空中裙摆旋成锯轮（原版 carmelita_in_air_dress_spin_sharp_ball.wav）。</summary>
+    public const string CarmelitaSpinSfx = ModRoot + "/audio/sfx/carmelita_spin.ogg";
+
+    /// <summary>刃舞俯冲：斜向重砸落地（原版 carmelita_spin_land.wav）。</summary>
+    public const string CarmelitaSpinLandSfx = ModRoot + "/audio/sfx/carmelita_spin_land.ogg";
+
+    /// <summary>刃舞俯冲：骨刺爆起（原版 carmelita_large_spikes_kkck_up.wav）。</summary>
+    public const string CarmelitaSpikesSfx = ModRoot + "/audio/sfx/carmelita_spikes.ogg";
+
+    /// <summary>三 Boss / 通用动作 Boss 级特效序列帧路径：.../images/vfx/bosses/{directory}/{prefix}_{frameIndex:00}.png</summary>
+    public static string BossVfxFrame(string directory, string prefix, int frameIndex) =>
+        $"{ModImageRoot}/vfx/bosses/{directory}/{prefix}_{frameIndex:00}.png";
+
+    /// <summary>Boss 级单张透明底特效贴图：.../images/vfx/bosses/{directory}/{fileName}</summary>
+    public static string BossVfxTexture(string directory, string fileName) =>
+        $"{ModImageRoot}/vfx/bosses/{directory}/{fileName}";
+
     /// <summary>
     /// 爪镜 / 双生爪镜：原版 Trobbio 竖向爆裂序列帧（7 帧 @16 FPS，Additive）：
     /// res://silksong_mod/images/vfx/tools/dazzle_bind/blast_00.png … _06.png
@@ -990,4 +1037,100 @@ public static class SilksongAssetPaths
     /// 避免借用铁甲战士音效，也避免影响其他原版角色。
     /// </summary>
     public const string HornetSelectSfxSentinel = "silksong_mod/audio/hornet_select_sfx";
+
+    // ---- 技能牌扩容（8 张通用基底技能牌）：新增 Power 图标与 7 套武魂真身音效 ----
+
+    /// <summary>借我点丝免耗灵丝 Power 图标（可选，256×256）：.../ui/combat/powers/hornet_free_silk_power.png</summary>
+    public static string HornetFreeSilkPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_free_silk_power.png";
+
+    /// <summary>借我点丝免耗灵丝 Power 缺图占位（focus_power）。</summary>
+    public const string VanillaHornetFreeSilkPowerIconPlaceholder = "res://images/powers/focus_power.png";
+
+    /// <summary>征骑号令 Power 图标（可选，256×256）：.../ui/combat/powers/hornet_rally_call_power.png</summary>
+    public static string HornetRallyCallPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_rally_call_power.png";
+
+    /// <summary>征骑号令 Power 缺图占位（rage_power）。</summary>
+    public const string VanillaHornetRallyCallPowerIconPlaceholder = "res://images/powers/rage_power.png";
+
+    /// <summary>虚空浪潮 Power 图标（可选，256×256）：.../ui/combat/powers/hornet_void_tide_power.png</summary>
+    public static string HornetVoidTidePowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_void_tide_power.png";
+
+    /// <summary>虚空浪潮 Power 缺图占位（poison_power）。</summary>
+    public const string VanillaHornetVoidTidePowerIconPlaceholder = "res://images/powers/poison_power.png";
+
+    /// <summary>深潜突袭 Power 图标（可选，256×256）：.../ui/combat/powers/hornet_abyssal_dive_power.png</summary>
+    public static string HornetAbyssalDivePowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_abyssal_dive_power.png";
+
+    /// <summary>深潜突袭 Power 缺图占位（intangible_power）。</summary>
+    public const string VanillaHornetAbyssalDivePowerIconPlaceholder = "res://images/powers/intangible_power.png";
+
+    /// <summary>金环瞬步：沙克拉掷环（原版 Shakra_attack_throw_01.wav）。</summary>
+    public const string ShakraThrowSfx = ModRoot + "/audio/sfx/boss_skill_shakra_throw.ogg";
+
+    /// <summary>金环瞬步：瞬冲（原版 shakra_dash_punch.wav，裁剪 0.82s + 淡出）。</summary>
+    public const string ShakraDashSfx = ModRoot + "/audio/sfx/boss_skill_shakra_dash.ogg";
+
+    /// <summary>金环瞬步：金环振鸣（原版 shakra_hanging_ring_shake_01.wav）。</summary>
+    public const string ShakraRingSfx = ModRoot + "/audio/sfx/boss_skill_shakra_ring.ogg";
+
+    /// <summary>征骑号令：战吼号令（原版 Garmond_roar_01.wav，裁剪 0.75s + 淡出）。</summary>
+    public const string GarmondRoarSfx = ModRoot + "/audio/sfx/boss_skill_garmond_roar.ogg";
+
+    /// <summary>征骑号令：蓄力（原版 garmond_charge_antic.wav，裁剪 0.56s + 淡出）。</summary>
+    public const string GarmondChargeSfx = ModRoot + "/audio/sfx/boss_skill_garmond_charge.ogg";
+
+    /// <summary>烟闪：烟雾爆闪（原版 trobbios_projectile_explode.wav，裁剪 0.70s + 淡出）。</summary>
+    public const string TrobbioExplodeSfx = ModRoot + "/audio/sfx/boss_skill_trobbio_explode.ogg";
+
+    /// <summary>烟闪：华丽亮相/遁隐（原版 trobbio_fast_spin_burst.wav，裁剪 0.60s + 淡出）。</summary>
+    public const string TrobbioBurstSfx = ModRoot + "/audio/sfx/boss_skill_trobbio_burst.ogg";
+
+    /// <summary>双生之心：金属共鸣环（原版 clockwork_dancers_halo.wav，裁剪 0.78s + 淡出）。</summary>
+    public const string DancersHaloSfx = ModRoot + "/audio/sfx/boss_skill_dancers_halo.ogg";
+
+    /// <summary>双生之心：合奏交鸣（原版 clockwork_dancers_shing_to_add_onto_clash_together.wav，裁剪 0.75s + 淡出）。</summary>
+    public const string DancersClashSfx = ModRoot + "/audio/sfx/boss_skill_dancers_clash.ogg";
+
+    /// <summary>借我点丝：蓄力涌丝（原版 silk_boss_web_attack_buildup.wav，裁剪 0.55s + 淡出）。</summary>
+    public const string SilkMotherBuildupSfx = ModRoot + "/audio/sfx/boss_skill_silk_mother_buildup.ogg";
+
+    /// <summary>借我点丝：终末丝网爆发（原版 silk_boss_web_attack_burst.wav，裁剪 0.85s + 淡出）。</summary>
+    public const string SilkMotherBurstSfx = ModRoot + "/audio/sfx/boss_skill_silk_mother_burst.ogg";
+
+    /// <summary>虚空浪潮：施放虚空浪潮（原版 lost_lace_ground_tendrils_whip_up_1.wav，裁剪 0.75s + 淡出）。</summary>
+    public const string LostLaceTideSfx = ModRoot + "/audio/sfx/boss_skill_lost_lace_tide.ogg";
+
+    /// <summary>虚空浪潮：每次触须抽打（原版 lost_lace_dash_tentacles_1.wav，裁剪 0.78s + 淡出）。</summary>
+    public const string LostLaceTentaclesSfx = ModRoot + "/audio/sfx/boss_skill_lost_lace_tentacles.ogg";
+
+    /// <summary>深潜突袭：潜入虚空（原版 lost_lace_teleport.wav，裁剪 0.70s + 淡出）。</summary>
+    public const string LostLaceDiveInSfx = ModRoot + "/audio/sfx/boss_skill_lost_lace_dive_in.ogg";
+
+    /// <summary>深潜突袭：敌方回合触须反抽（原版 lost_lace_whip_attack.wav，裁剪 0.65s + 淡出）。</summary>
+    public const string LostLaceDiveCounterSfx = ModRoot + "/audio/sfx/boss_skill_lost_lace_counter.ogg";
+
+    /// <summary>深潜突袭：下回合破土而出（原版 lost_lace_2nd_phase_intro_emerge.wav，裁剪 0.85s + 淡出）。</summary>
+    public const string LostLaceDiveEmergeSfx = ModRoot + "/audio/sfx/boss_skill_lost_lace_emerge.ogg";
+
+    // ---- 投线器钓鱼重做：10 条衍生鱼抛射贴图 / 4 段原版钓鱼抛鱼音效 ----
+
+    /// <summary>抛射鱼贴图：res://silksong_mod/images/vfx/fish/{fishId}.png（全部 CacheMode.Reuse 缓存）。</summary>
+    public static string FishVfxTexture(string fishId) =>
+        $"{ModImageRoot}/vfx/fish/{fishId}.png";
+
+    /// <summary>投线器甩竿音效（原版 hornet_fishing_throw.wav，裁剪 0.51s + 淡出）。</summary>
+    public const string FishingThrowSfx = ModRoot + "/audio/sfx/fishing_throw.ogg";
+
+    /// <summary>投线器提竿钓出鱼牌音效（原版 hornet_fishing_pull_fish_out.wav，裁剪 0.57s + 淡出）。</summary>
+    public const string FishingCatchSfx = ModRoot + "/audio/sfx/fishing_catch.ogg";
+
+    /// <summary>衍生鱼牌抛鱼音效（原版 fish_out_of_water_jump_01.wav，裁剪淡出）。</summary>
+    public const string FishTossSfx = ModRoot + "/audio/sfx/fish_toss.ogg";
+
+    /// <summary>衍生鱼牌命中砸击音效（原版 fish_out_of_water_land_01.wav，裁剪淡出）。</summary>
+    public const string FishSplatSfx = ModRoot + "/audio/sfx/fish_splat.ogg";
 }

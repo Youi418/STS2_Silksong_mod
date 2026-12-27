@@ -26,9 +26,11 @@ public sealed class HornetWispfireLantern : HornetBlueToolCard
     }
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HornetHoverTips.Wispfire(),
+            HoverTipFactory.FromKeyword(SilkKeywords.ForcedTrueDamageKeyword));
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

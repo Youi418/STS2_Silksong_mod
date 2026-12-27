@@ -148,7 +148,7 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     }
 
     /// <summary>
-    /// 大黄蜂定稿起步牌组（9 张）：4 张「[猎手]攻击」+ 4 张「丝幕防御」+ 1 张「[猎手]缚丝」。
+    /// 大黄蜂定稿起步牌组（11 张）：4 张「[猎手]攻击」+ 5 张「丝幕防御」+ 1 张「[猎手]缚丝」+ 1 张「[猎手]蓄力斩」。
     /// </summary>
     protected override IEnumerable<CardModel> LocalStartingDeck
     {
@@ -162,7 +162,9 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
             yield return ModelDb.Card<HornetDefend>();
             yield return ModelDb.Card<HornetDefend>();
             yield return ModelDb.Card<HornetDefend>();
+            yield return ModelDb.Card<HornetDefend>();
             yield return ModelDb.Card<HornetHunterBind>();
+            yield return ModelDb.Card<HornetHunterChargeSlash>();
         }
     }
 

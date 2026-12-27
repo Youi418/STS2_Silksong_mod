@@ -18,14 +18,15 @@ namespace SilksongMod.Powers;
 
 /// <summary>
 /// 大黄蜂蓝色工具【护佑钟】状态（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Counter"/>）：
-/// - 层数 = 每次缚丝额外获得的格挡 10(14)；
-/// - 监听统一【缚丝】后置总线 <see cref="IHornetBindExecutedListener"/>：每次缚丝结算完毕后，
+/// - 层数 = 每次打出缚丝牌额外获得的格挡 10(14)；
+/// - 监听统一【缚丝】出牌级总线 <see cref="IHornetBindCardPlayedListener"/>：每次打出 1 张
+///   `[纹章]缚丝` 或 `储备缚丝` 固定只触发 1 次（无论远航者 3 连还是多重缚丝器加次），
 ///   额外获得等同于层数的格挡，并用确定性 <c>RunState.Rng.CombatCardSelection</c> 从自身当前
 ///   <see cref="PowerType.Debuff"/> 中随机挑选 1 个清除 1 层（Counter 减 1 层、Single 直接移除）；
 /// - 触发时在大黄蜂身上播放原版 Additive 金钟护盾 VFX（<c>bell_bind_appear</c>，4 帧 @20 FPS）
 ///   与 <c>tool_warding_bell.ogg</c>。
 /// </summary>
-public sealed class HornetWardingBellPower : ModPowerTemplate, IHornetBindExecutedListener
+public sealed class HornetWardingBellPower : ModPowerTemplate, IHornetBindCardPlayedListener
 {
     public override PowerType Type => PowerType.Buff;
 
@@ -39,7 +40,7 @@ public sealed class HornetWardingBellPower : ModPowerTemplate, IHornetBindExecut
             SilksongAssetPaths.HornetWardingBellPowerIcon(),
             SilksongAssetPaths.VanillaHornetWardingBellPowerIconPlaceholder));
 
-    public async Task OnHornetBindExecutedAsync(
+    public async Task OnHornetBindCardPlayedAsync(
         PlayerChoiceContext choiceContext,
         Player owner,
         CardModel? bindCard)

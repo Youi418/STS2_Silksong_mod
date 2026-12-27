@@ -7,11 +7,10 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
-using SilksongMod.Assets;
-using SilksongMod.Characters;
 using SilksongMod.Mechanics;
 using SilksongMod.Relics;
 
+using MegaCrit.Sts2.Core.HoverTips;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -25,6 +24,11 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetArchitectBind : HornetCrestBindCard, IHornetLockedDeckCard
 {
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            HornetHoverTips.Ammo());
+
     private const int AmmoRefillGoldCost = 20;
     private const int ExtraDrawOnUpgraded = 1;
 
@@ -42,21 +46,19 @@ public sealed class HornetArchitectBind : HornetCrestBindCard, IHornetLockedDeck
 
     public override bool GainsBlock => false;
 
+    protected override bool UsesStandardBindCore => false;
+
+    protected override bool UsesStandardBindHealQuota => false;
+
     protected override IEnumerable<DynamicVar> CanonicalVars => [];
 
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    protected override async Task OnAfterStandardBindAsync(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         Player? owner = base.Owner;
         if (owner == null)
         {
             return;
         }
-
-        HornetCreatureVisuals.TryPlayForCreature(
-            owner.Creature,
-            BindAnimName,
-            BindVfxName,
-            SilksongAssetPaths.HunterBindSfx);
 
         HornetCrestRelic? activeCrest = HornetCrestRules.GetActiveCrest(owner);
         if (activeCrest != null)

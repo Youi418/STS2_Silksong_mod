@@ -12,8 +12,9 @@ namespace SilksongMod.Cards;
 
 /// <summary>
 /// 蓝色工具「针徽」（Pin Badge）：稀有，2(1) 费，能力，自身。
-/// 获得 1 层 <see cref="HornetPinBadgePower"/>：本场战斗中，持有者的所有【蓄力斩】
-/// （<see cref="HornetCrestChargeSlashCard"/>）能量消耗 -1（与蓄力斩自身保留降费叠加，最低 0 费；多层叠加）。
+/// 获得 1 层 <see cref="HornetPinBadgePower"/>：本场战斗中，每当你打出任意【蓄力斩】
+/// （<see cref="HornetCrestChargeSlashCard"/>）后，自动将其从 Play 堆返回手牌
+/// （满手牌时按【佩戴】回手机制将最后获得的非【佩戴】牌送回抽牌堆顶）。
 /// </summary>
 public sealed class HornetPinBadge : HornetBlueToolCard
 {
@@ -26,9 +27,10 @@ public sealed class HornetPinBadge : HornetBlueToolCard
     }
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HornetHoverTips.ChargeSlash());
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

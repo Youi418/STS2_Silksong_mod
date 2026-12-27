@@ -347,6 +347,13 @@ internal static class HornetCardVisuals
             return;
         }
 
+        if (model is IHornetVariableSilkCostCard)
+        {
+            SilkResource.ApplyVariableSilkCostUi(costUi, cardNode);
+            return;
+        }
+
+        costUi.AutoRefresh = true;
         try
         {
             costUi.Refresh(model);
@@ -361,10 +368,7 @@ internal static class HornetCardVisuals
             costUi.Visible = true;
         }
 
-        if (costUi.ZIndex < 1)
-        {
-            costUi.ZIndex = 1;
-        }
+        SilkResource.ApplySilkCostUiLayerOrder(costUi);
     }
 
     private static NSecondaryResourceCardCostUi? FindSilkCostUi(NCard cardNode)
@@ -385,7 +389,9 @@ internal static class HornetCardVisuals
         for (int i = parent.GetChildCount() - 1; i >= 0; i--)
         {
             Node child = parent.GetChild(i);
-            if (child is NSecondaryResourceCardCostUi ui && GodotObject.IsInstanceValid(ui))
+            if (child is NSecondaryResourceCardCostUi ui
+                && GodotObject.IsInstanceValid(ui)
+                && ui.HasMeta(SilkResource.SilkCostUiMetaKey))
             {
                 return ui;
             }
@@ -620,3 +626,57 @@ public sealed class HornetEnergyIconPathPatch : IPatchMethod
         }
     }
 }
+
+/// <summary>
+/// 原版 NCardLibrary 的“状态、诅咒、事件、任务和衍生牌”杂项筛选默认只按
+/// <c>Rarity >= Event</c> 判断（含 Token/Status/Curse/Event/Quest）。
+/// 投线器衍生鱼牌需要保留 Common/Uncommon/Rare 以显示白/蓝/金稀有度横幅并参与稀有度筛选，
+/// 因此在本补丁中给杂项筛选追加 <c>Pool is TokenCardPool</c>，确保 10 张鱼牌在衍生牌分页可查。
+/// </summary>
+public sealed class HornetTokenCardLibraryMiscFilterPatch : IPatchMethod
+{
+    public static string PatchId => "ncard_library_token_pool_misc_filter";
+
+    public static bool IsCritical => false;
+
+    public static string Description => "Include TokenCardPool cards in card library misc pool filter for Linecaster fish tokens";
+
+    public static ModPatchTarget[] GetTargets()
+    {
+        return
+        [
+            new ModPatchTarget(typeof(MegaCrit.Sts2.Core.Nodes.Screens.CardLibrary.NCardLibrary), "_Ready")
+        ];
+    }
+
+    public static void Postfix(MegaCrit.Sts2.Core.Nodes.Screens.CardLibrary.NCardLibrary __instance)
+    {
+        if (__instance == null)
+        {
+            return;
+        }
+
+        try
+        {
+            System.Reflection.FieldInfo? miscField = typeof(MegaCrit.Sts2.Core.Nodes.Screens.CardLibrary.NCardLibrary)
+                .GetField("_miscPoolFilter", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            System.Reflection.FieldInfo? filtersField = typeof(MegaCrit.Sts2.Core.Nodes.Screens.CardLibrary.NCardLibrary)
+                .GetField("_poolFilters", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            object? miscFilter = miscField?.GetValue(__instance);
+            if (miscFilter == null || filtersField?.GetValue(__instance) is not System.Collections.IDictionary poolFilters)
+            {
+                return;
+            }
+
+            poolFilters[miscFilter] = new Func<CardModel, bool>(card =>
+                card != null
+                && (card.Pool is MegaCrit.Sts2.Core.Models.CardPools.TokenCardPool
+                    || (uint)(card.Rarity - 6) <= 4u));
+        }
+        catch (Exception ex)
+        {
+            MegaCrit.Sts2.Core.Logging.Log.Warn($"[SilksongMod] 扩展图鉴衍生牌筛选失败（已忽略）: {ex.Message}");
+        }
+    }
+}
+

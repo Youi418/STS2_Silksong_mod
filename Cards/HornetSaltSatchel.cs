@@ -26,9 +26,11 @@ public sealed class HornetSaltSatchel : HornetBlueToolCard
     }
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HornetHoverTips.ChargeSlash(),
+            HoverTipFactory.FromPower<HornetSaltErosionPower>());
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

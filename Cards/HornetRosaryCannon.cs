@@ -17,9 +17,9 @@ namespace SilksongMod.Cards;
 
 /// <summary>
 /// 红色工具「念珠炮」：稀有，1 费 / 弹药 2（升级不加弹药），攻击 / 单体；
-/// 消耗至多 40(60) 金币（按 5 的整数倍向下取整，<c>PlayerCmd.LoseGold(..., GoldLossType.Spent)</c>），
+/// 每次出牌（含【速射索】重放轮次）消耗至多 40(60) 金币（按 5 的整数倍向下取整，<c>PlayerCmd.LoseGold(..., GoldLossType.Spent)</c>），
 /// 每消耗 5 金币发射 1 发子弹造成 7(8) 点普通伤害（<see cref="ValueProp.Move"/>，走红工具力量抵消机制）；
-/// 金币不足 5 时发射 0 发且不扣金币。
+/// 本轮金币不足 5 时发射 0 发且不扣金币。
 /// 原版表现：Rosary_Cannon_Charge（6 帧 @18 FPS = 0.33s）→ Rosary_Cannon_Shoot（5 帧 @18 FPS）+ tool_rosary_cannon.ogg →
 /// 按 0.07s 间隔连射红金念珠弹 rosary_shot（3 帧 @25 FPS，朝右，1.30×，0.18s 飞行，暖红金微拖尾）→
 /// 每发命中播 rosary_break（2 帧 @15 FPS）碎裂火花并同步结算伤害。
@@ -45,9 +45,6 @@ public sealed class HornetRosaryCannon : HornetRedToolCard
     private const float ShotTravelDuration = 0.18f;
 
     private const float ShotScale = 1.30f;
-
-    /// <summary>本牌本次出牌首轮（PlayIndex == 0）实际发射的发数，供重放轮次直接复用（纯战斗内状态）。</summary>
-    private int _firstPlayShotCount;
 
     public HornetRosaryCannon()
         : base(1, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy, AssetEntry)
@@ -80,23 +77,12 @@ public sealed class HornetRosaryCannon : HornetRedToolCard
             sfxPath: null,
             fps: HornetCreatureVisuals.RosaryCannonFps);
 
-        int spend = 0;
-        int shotCount;
-        bool isReplay = cardPlay.PlayIndex > 0;
-        if (isReplay)
-        {
-            // 重放轮次（如【速射索】）：跳过金币余额校验与金币扣除，
-            // 直接按首次实际发射的发数完整再射一轮，不二次扣金。
-            shotCount = _firstPlayShotCount;
-        }
-        else
-        {
-            int goldCap = (int)base.DynamicVars[GoldCapVarName].BaseValue;
-            int spendable = System.Math.Min(System.Math.Max(0, owner.Gold), System.Math.Max(0, goldCap));
-            spend = (spendable / GoldPerShot) * GoldPerShot;
-            shotCount = spend / GoldPerShot;
-            _firstPlayShotCount = shotCount;
-        }
+        // 每一轮出牌（含【速射索】重放轮次）均正常校验金币并按至多 40(60) 金币消耗：
+        // 首轮扣一次，重放轮次按当前余额再扣一次（余额不足 5 金币时本轮发射 0 发）。
+        int goldCap = (int)base.DynamicVars[GoldCapVarName].BaseValue;
+        int spendable = System.Math.Min(System.Math.Max(0, owner.Gold), System.Math.Max(0, goldCap));
+        int spend = (spendable / GoldPerShot) * GoldPerShot;
+        int shotCount = spend / GoldPerShot;
 
         decimal damage = base.DynamicVars.Damage.BaseValue;
 
@@ -111,16 +97,13 @@ public sealed class HornetRosaryCannon : HornetRedToolCard
             fps: HornetCreatureVisuals.RosaryCannonFps);
         HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.ToolRosaryCannonSfx);
 
-        // 金币不足 5 时只播举炮空响，不发射。
+        // 金币不足 5 时只播举炮空响，不发射也不扣金。
         if (shotCount <= 0)
         {
             return;
         }
 
-        if (!isReplay)
-        {
-            await PlayerCmd.LoseGold(spend, owner, GoldLossType.Spent);
-        }
+        await PlayerCmd.LoseGold(spend, owner, GoldLossType.Spent);
 
         Creature? target = cardPlay.Target;
         if (target == null)

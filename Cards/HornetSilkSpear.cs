@@ -19,7 +19,8 @@ using SilksongMod.Vfx;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 白卡「丝之矛」（Silk Spear）：0 费 / 4 灵丝，攻击，对全体敌人造成 10(14) 点伤害。
+/// 白卡「丝之矛」（Silk Spear）：0 费 / 3 灵丝，攻击，对全体敌人造成 10(14) 点伤害；
+/// 伏特丝追加 1 次 5 点伤害（按每个受击存活敌人各结算 1 次）。
 /// 源码级三段式场景演出（全程 try...finally 必归位）：
 /// - 段 1：NeedleThrow AnticG（5 帧 / 14 fps）+ 原版前摇音效 hornet_silk_spear_antic.wav；
 /// - 段 2：NeedleThrow Throwing（4 帧 / 12 fps）+ hornet_silk_spear.wav + 身前 burst（3 帧 / 16 fps）
@@ -45,7 +46,7 @@ public sealed class HornetSilkSpear : HornetSilkSkillCard
     private static readonly Vector2 BurstOffset = new(64f, 0f);
 
     public HornetSilkSpear()
-        : base(0, CardType.Attack, CardRarity.Common, TargetType.AllEnemies, "silksong_mod_card_hornet_silk_spear")
+        : base(0, CardType.Attack, CardRarity.Common, TargetType.AllEnemies, "silksong_mod_card_hornet_silk_spear", silkCost: 3)
     {
     }
 
@@ -209,7 +210,7 @@ public sealed class HornetSilkSpear : HornetSilkSkillCard
                     choiceContext,
                     ownerCreature,
                     hitTargets,
-                    2,
+                    1,
                     playSfx: false);
             }
 

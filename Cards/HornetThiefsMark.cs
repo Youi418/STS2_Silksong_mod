@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
@@ -11,19 +10,19 @@ using SilksongMod.Powers;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 黄色工具「窃贼印记」（Thief's Mark）：罕见，1 费，能力，自身。
-/// 获得 <see cref="HornetThiefsMarkPower"/>：战斗结束时额外掉落 50 金币；
-/// 本场战斗中每次失去生命时，扣除 8(5) 金币（仅实际掉血扣钱，完全格挡不扣）。
+/// 黄色工具「窃贼印记」（Thief's Mark）：罕见，0 费，技能，自身，无消耗。
+/// 本回合内每打出 1 张攻击牌获得 3(5) 金币（全战共享严格 40 金币封顶）；
+/// 直到下回合开始前若实际失去生命则扣除 15 金币（至多触发 1 次，最低 0 金）。
 /// </summary>
 public sealed class HornetThiefsMark : HornetYellowToolCard
 {
     private const string AssetEntry = "silksong_mod_card_hornet_thiefs_mark";
-    private const string PowerVarName = "HornetThiefsMarkPower";
-    private const int BonusGoldPerCopy = 50;
-    private const decimal UpgradePenaltyReduction = 3m;
+    private const string GoldPerAttackVar = "GoldPerAttack";
+    private const string GoldCapVar = "GoldCap";
+    private const string PenaltyVar = "Penalty";
 
     public HornetThiefsMark()
-        : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self, AssetEntry)
+        : base(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self, AssetEntry)
     {
     }
 
@@ -34,7 +33,9 @@ public sealed class HornetThiefsMark : HornetYellowToolCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new PowerVar<HornetThiefsMarkPower>(8m)
+        new IntVar(GoldPerAttackVar, 3m),
+        new IntVar(GoldCapVar, HornetThiefsMarkPower.MaxCombatGold),
+        new IntVar(PenaltyVar, HornetThiefsMarkPower.PenaltyGold)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -47,13 +48,12 @@ public sealed class HornetThiefsMark : HornetYellowToolCard
         await HornetThiefsMarkPower.ApplyThiefsMarkAsync(
             choiceContext,
             base.Owner.Creature,
-            base.DynamicVars[PowerVarName].BaseValue,
-            BonusGoldPerCopy,
+            base.DynamicVars[GoldPerAttackVar].IntValue,
             this);
     }
 
     protected override void OnUpgrade()
     {
-        base.DynamicVars[PowerVarName].UpgradeValueBy(-UpgradePenaltyReduction);
+        base.DynamicVars[GoldPerAttackVar].UpgradeValueBy(2m);
     }
 }

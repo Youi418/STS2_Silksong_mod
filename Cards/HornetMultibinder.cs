@@ -11,7 +11,9 @@ namespace SilksongMod.Cards;
 
 /// <summary>
 /// 蓝色工具「多重缚丝器」（Multibinder）：稀有，2(1) 费，能力，自身。
-/// 获得 <see cref="HornetMultibinderPower"/>：你的【缚丝】（含纹章特效、护佑钟、锯齿环、注丝套针、爪镜等全部缚丝联动）全部触发两次。
+/// 获得 <see cref="HornetMultibinderPower"/>：每当你打出【缚丝】牌时，本次【缚丝】的执行次数 +1
+/// （至多 +1，多张不叠加）；作用于格挡/回血与纹章特效、爪镜/锯齿环等执行级联动，
+/// 不增加护佑钟/注丝套针等出牌级效果次数，也不额外消耗回血配额。
 /// </summary>
 public sealed class HornetMultibinder : HornetBlueToolCard
 {
@@ -23,9 +25,11 @@ public sealed class HornetMultibinder : HornetBlueToolCard
     }
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HornetHoverTips.Bind(),
+            HoverTipFactory.FromPower<HornetClawMirrorPower>());
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {

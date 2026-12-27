@@ -12,6 +12,9 @@ using SilksongMod.Characters;
 using SilksongMod.Powers;
 using SilksongMod.Vfx;
 
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Models.Powers;
+using SilksongMod.Mechanics;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -26,6 +29,11 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetStingShard : HornetRedToolCard
 {
+    protected override IEnumerable<IHoverTip> ExtraRedToolHoverTips =>
+        HornetHoverTips.Combine(
+            HoverTipFactory.FromPower<HornetStingShardPower>(),
+            HoverTipFactory.FromPower<WeakPower>());
+
     private const string AssetEntry = "silksong_mod_card_hornet_sting_shard";
 
     private static readonly Vector2 FieldPointOffset = new(220f, -18f);

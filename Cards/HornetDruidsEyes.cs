@@ -11,9 +11,9 @@ using SilksongMod.Powers;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 蓝色工具「双瞳」（Druid's Eyes）：罕见，1 费，能力，自身。
+/// 蓝色工具「德鲁伊双瞳」（Druid's Eyes）：罕见，1 费，能力，自身。
 /// 获得 <see cref="HornetDruidsEyesPower"/>：每当你实际失去生命（每段掉血分别生效）时，
-/// 获得 2(3) 点灵丝并抽 1 张牌；多张叠加时灵丝与抽牌张数均累加。
+/// 获得 1(2) 点灵丝并抽 1 张牌；多张叠加时灵丝与抽牌张数均累加。
 /// </summary>
 public sealed class HornetDruidsEyes : HornetBlueToolCard
 {
@@ -33,7 +33,7 @@ public sealed class HornetDruidsEyes : HornetBlueToolCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new PowerVar<HornetDruidsEyesPower>(2m)
+        new PowerVar<HornetDruidsEyesPower>(1m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)

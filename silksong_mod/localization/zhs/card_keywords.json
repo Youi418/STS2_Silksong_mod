@@ -2,5 +2,9 @@
   "SILKSONG_MOD_KEYWORD_NEEDLE.title": "织针",
   "SILKSONG_MOD_KEYWORD_NEEDLE.description": "每打出 1 张带有该词条的攻击牌，获得 1 点[gold]灵丝[/gold]（多段攻击按牌计；被重放时正常产丝）。",
   "SILKSONG_MOD_KEYWORD_FORCED_TRUE_DAMAGE.title": "强制真实伤害",
-  "SILKSONG_MOD_KEYWORD_FORCED_TRUE_DAMAGE.description": "无视[gold]格挡[/gold]、无视一切减伤与无形，强行穿透每回合限伤/锁血机制，直接扣除生命。"
+  "SILKSONG_MOD_KEYWORD_FORCED_TRUE_DAMAGE.description": "无视[gold]格挡[/gold]、无视一切减伤与无形，强行穿透每回合限伤/锁血机制，直接扣除生命。",
+  "SILKSONG_MOD_KEYWORD_WORN.title": "佩戴",
+  "SILKSONG_MOD_KEYWORD_WORN.description": "战斗开始时直接置入手牌，打出后自动返回手牌；因弃置、消耗、洗回抽牌堆等任何效果离开手牌时立即补回。回手时若手牌已达上限（10 张），将手牌中最后获得的非佩戴牌送回抽牌堆顶。",
+  "SILKSONG_MOD_KEYWORD_FORESEE.title": "预见",
+  "SILKSONG_MOD_KEYWORD_FORESEE.description": "查看抽牌堆顶的若干张牌，选 1 张加入手牌，其余按原顺序留在抽牌堆顶。"
 }

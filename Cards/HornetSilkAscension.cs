@@ -13,14 +13,16 @@ using STS2RitsuLib.Scaffolding.Content;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 通用基底牌「灵丝升腾」：普通，1 费，技能，自身；
-/// 获得 3(4) 点灵丝并抽 2 张牌；若打出瞬间灵丝已满，改为获得 2 点能量（仍抽 2 张牌）。
+/// 通用基底牌「灵丝升腾」：普通，1 费（升级保持 1 费），技能，自身；无抽牌效果，基础带【消耗】。
+/// 使你当前的灵丝翻倍；若当前灵丝 ≤ 2，改为获得 3 点灵丝；升级仅追加【保留】。
+/// 所有获得均走 <see cref="SilkResource.GainSilk"/>，溢出部分自动触发【丝轴延展器】溢出抽牌。
 /// </summary>
 public sealed class HornetSilkAscension : ModCardTemplate
 {
     private const string AssetEntry = "silksong_mod_card_hornet_silk_ascension";
     private const string BindAnimName = "hunter_bind";
-    private const string SilkVar = "Silk";
+    private const string FallbackSilkVar = "FallbackSilk";
+    private const int LowSilkThreshold = 2;
 
     public HornetSilkAscension()
         : base(1, CardType.Skill, CardRarity.Common, TargetType.Self, true)
@@ -29,6 +31,11 @@ public sealed class HornetSilkAscension : ModCardTemplate
 
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(AssetEntry);
 
+    public override IEnumerable<CardKeyword> CanonicalKeywords =>
+    [
+        CardKeyword.Exhaust
+    ];
+
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
         SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
@@ -36,9 +43,7 @@ public sealed class HornetSilkAscension : ModCardTemplate
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DynamicVar(SilkVar, 3m),
-        new CardsVar(2),
-        new EnergyVar(2)
+        new DynamicVar(FallbackSilkVar, 3m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -55,24 +60,23 @@ public sealed class HornetSilkAscension : ModCardTemplate
             SilksongAssetPaths.HunterBindSfx,
             sfxGainOffsetDb: -3f);
 
-        bool isSilkFull = SilkResource.GetSilk(base.Owner) >= SilkResource.GetMaxSilk(base.Owner);
-        if (isSilkFull)
+        int current = SilkResource.GetSilk(base.Owner);
+        int fallbackGain = base.DynamicVars[FallbackSilkVar].IntValue;
+        int gain;
+        if (current <= LowSilkThreshold)
         {
-            await PlayerCmd.GainEnergy(base.DynamicVars.Energy.BaseValue, base.Owner);
+            gain = fallbackGain;
         }
         else
         {
-            await SilkResource.GainSilk(
-                base.Owner,
-                (int)base.DynamicVars[SilkVar].BaseValue,
-                this);
+            gain = current;
         }
 
-        await CardPileCmd.Draw(choiceContext, base.DynamicVars.Cards.BaseValue, base.Owner);
+        await SilkResource.GainSilk(base.Owner, gain, this);
     }
 
     protected override void OnUpgrade()
     {
-        base.DynamicVars[SilkVar].UpgradeValueBy(1m);
+        AddKeyword(CardKeyword.Retain);
     }
 }

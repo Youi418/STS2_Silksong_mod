@@ -4,9 +4,12 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
+using SilksongMod.Mechanics;
 using STS2RitsuLib.Scaffolding.Content;
 
 namespace SilksongMod.Powers;
@@ -14,14 +17,14 @@ namespace SilksongMod.Powers;
 /// <summary>
 /// 大黄蜂【生质护甲】（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Counter"/>）：
 /// - 跨回合保留的蓝色临时生命盾，层数 = 剩余护甲值；
-/// - 反编译核实：<c>CreatureCmd.GetDamageResults</c> 先按 <c>Creature.DamageBlockInternal</c> 正常结算格挡，
-///   再在 <c>HpLossHookPhase.AfterOsty</c> 阶段断言 <c>ModifyHpLostAfterOsty</c>（非 Late 阶段，早于
-///   <c>WeaverSpindle.ModifyHpLostAfterOstyLate</c> 的穿盾单段 20 上限），此处按待扣生命值优先扣除等量护甲；
-/// - 预览（timing != <see cref="DamagePreviewTiming.None"/>）只返回减免后的数值，不记录待扣量；
-///   实际结算（timing == None）记录 <c>PendingAbsorb</c>，随后由 <c>AfterModifyingHpLostAfterOsty</c>
-///   统一通过 <c>PowerCmd.ModifyAmount</c> 扣除护甲层数（归零自动移除本 Power，与 BufferPower 同范式）；
-/// - 若护甲吸收全部穿盾伤害，使最终 <c>DamageResult.UnblockedDamage == 0</c>，不会触发「失去生命」惩罚
-///   （例如 WeaverSpindle.AfterDamageReceived 中的猎手专注清零判断）。
+/// - 严格吸收优先级链：普通格挡 → ①【虚化（BeforeOsty）】→ ②【缓冲（AfterOstyLate）】→
+///   ③【生质护甲（AfterOstyLate）】→ ④实际生命值（HP）；
+///   本 Power 在 <see cref="ModifyHpLostAfterOstyLate"/> 阶段扣除蓝血，并在持有者拥有原版
+///   <see cref="BufferPower"/>（Amount &gt; 0）时主动跳过，交由【缓冲】优先抵消；
+/// - 实际结算（timing == None）先记录 <c>PendingAbsorb</c>，随后在
+///   <see cref="AfterModifyingHpLostAfterOsty"/> 中记录本段蓝血吸收并通过 <c>PowerCmd.ModifyAmount</c>
+///   扣除护甲层数（归零自动移除）；被扣除的蓝血经 <see cref="HornetPlasmiumRules.DidLoseHpOrPlasmiumArmor"/>
+///   统一视作「失去生命」。
 /// </summary>
 public sealed class HornetPlasmiumArmorPower : ModPowerTemplate
 {
@@ -48,10 +51,17 @@ public sealed class HornetPlasmiumArmorPower : ModPowerTemplate
         return new Data();
     }
 
+    /// <summary>规范模板悬停预览返回通用规则文案；战斗内保持动态层数描述。</summary>
+    public override LocString Description =>
+        base.IsMutable
+            ? base.Description
+            : new LocString("powers", base.Id.Entry + ".preview");
+
     /// <summary>
-    /// 格挡结算之后、待扣生命值优先由生质护甲吸收；返回剩余实际扣血值。
+    /// 格挡与【虚化】之后、原版【缓冲】同阶段的 Late 钩子：若仍存在待扣生命伤害则由生质护甲吸收；
+    /// 持有【缓冲】时主动跳过，确保「格挡 → 虚化 → 缓冲 → 生质护甲 → 生命值」顺序。
     /// </summary>
-    public override decimal ModifyHpLostAfterOsty(
+    public override decimal ModifyHpLostAfterOstyLate(
         Creature target,
         decimal amount,
         ValueProp props,
@@ -61,9 +71,17 @@ public sealed class HornetPlasmiumArmorPower : ModPowerTemplate
     {
         if (target == null
             || base.Owner == null
-            || !ReferenceEquals(target, base.Owner)
-            || amount <= 0m
-            || Amount <= 0)
+            || !ReferenceEquals(target, base.Owner))
+        {
+            return amount;
+        }
+
+        if (target.GetPower<BufferPower>() is { Amount: > 0 })
+        {
+            return amount;
+        }
+
+        if (amount <= 0m || Amount <= 0)
         {
             return amount;
         }
@@ -82,7 +100,7 @@ public sealed class HornetPlasmiumArmorPower : ModPowerTemplate
         return amount - absorb;
     }
 
-    /// <summary>实际伤害应用前扣除本次吸收掉的生质护甲层数（归零自动移除）。</summary>
+    /// <summary>实际伤害应用前扣除本次吸收掉的生质护甲层数并记录蓝血吸收（归零自动移除）。</summary>
     public override async Task AfterModifyingHpLostAfterOsty()
     {
         Data data = GetInternalData<Data>();
@@ -93,6 +111,7 @@ public sealed class HornetPlasmiumArmorPower : ModPowerTemplate
             return;
         }
 
+        HornetPlasmiumRules.RecordLastHitAbsorbed(base.Owner, absorb);
         Flash();
         await PowerCmd.ModifyAmount(
             new ThrowingPlayerChoiceContext(),

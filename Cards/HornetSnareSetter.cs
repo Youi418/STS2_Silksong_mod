@@ -10,6 +10,8 @@ using SilksongMod.Characters;
 using SilksongMod.Powers;
 using SilksongMod.Vfx;
 
+using MegaCrit.Sts2.Core.HoverTips;
+using SilksongMod.Mechanics;
 namespace SilksongMod.Cards;
 
 /// <summary>
@@ -22,6 +24,10 @@ namespace SilksongMod.Cards;
 /// </summary>
 public sealed class HornetSnareSetter : HornetRedToolCard
 {
+    protected override IEnumerable<IHoverTip> ExtraRedToolHoverTips =>
+        HornetHoverTips.Combine(
+            HoverTipFactory.FromPower<HornetSnarePower>());
+
     private const string AssetEntry = "silksong_mod_card_hornet_snare_setter";
     private const string SnareSetAnimName = "snare_set";
     private const string SnareDamageVarName = "SnareDamage";

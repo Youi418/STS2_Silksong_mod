@@ -1,5 +1,19 @@
 {
   "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.title": "Silk",
-  "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.description": "Current Silk: {Amount} / {MaxAmount} (max 9).\nEach Needle Attack hit that actually resolves a damage instance (including blocked hits) grants 1 [gold]Silk[/gold]; cards that spend Silk cannot be played without enough Silk. Silk is reset to 0 after each combat and does not refill at turn start.",
-  "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.rules": "Silk has a maximum of 9.\nEach Needle Attack hit that actually resolves a damage instance (including blocked hits) grants 1 [gold]Silk[/gold]; cards that spend Silk cannot be played without enough Silk. Silk is reset to 0 after each combat and does not refill at turn start."
+  "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.description": "Current [gold]Silk[/gold]: {Amount} / {MaxAmount}.\nGain 1 [gold]Silk[/gold] when playing an Attack card with the [gold]Needle[/gold] keyword; cards that cost [gold]Silk[/gold] cannot be played without enough [gold]Silk[/gold]. [gold]Silk[/gold] is reset to 0 after each combat.",
+  "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.rules": "Hornet's exclusive resource with a base maximum of 9 (can be increased by [gold]Silk[/gold] Spool Fragment and Spool Extender).\nGain 1 [gold]Silk[/gold] when playing an Attack card with the [gold]Needle[/gold] keyword; cards that cost [gold]Silk[/gold] cannot be played without enough [gold]Silk[/gold]. [gold]Silk[/gold] is reset to 0 after each combat.",
+  "SILKSONG_MOD_TIP_AMMO.title": "Ammo",
+  "SILKSONG_MOD_TIP_AMMO.description": "Red Tools' exclusive uses: each play consumes 1 [gold]Ammo[/gold], and a Red Tool cannot be played at 0 [gold]Ammo[/gold]. [gold]Ammo[/gold] fully reloads after combat. Weaving into a Red slot grants +1 starting [gold]Ammo[/gold] and automatically reloads when reshuffling (except [gold]Flea Brew[/gold]). Red Tool damage is unaffected by [gold]Strength[/gold].",
+  "SILKSONG_MOD_TIP_BIND.title": "Bind",
+  "SILKSONG_MOD_TIP_BIND.description": "Spend [gold]Silk[/gold] to trigger your current Crest's exclusive healing, [gold]Block[/gold], and special benefits. Healing from [gold]Bind[/gold] is limited per combat (1 for normal/event combats, 2 for Elite combats, 4 for Boss combats); excess healing is converted into an equal amount of [gold]Block[/gold].",
+  "SILKSONG_MOD_TIP_CHARGE_SLASH.title": "Charge Slash",
+  "SILKSONG_MOD_TIP_CHARGE_SLASH.description": "Each Crest's exclusive heavy attack card for Hornet (costs 3 initially and has [gold]Retain[/gold]). Its cost is reduced by 1 for each turn it is [gold]Retained[/gold] (minimum 0) and resets to 3 after being played; it does not have the [gold]Needle[/gold] keyword.",
+  "SILKSONG_MOD_TIP_SILK_TIED.title": "Silk-Tied",
+  "SILKSONG_MOD_TIP_SILK_TIED.description": "Two cards bound by [gold]Silk-Tied[/gold] pull on each other for the rest of combat: whenever you draw one of them, the other is automatically pulled from any card pile into your hand (does not trigger if it is already in your hand).",
+  "SILKSONG_MOD_TIP_COGFLY.title": "Cogfly",
+  "SILKSONG_MOD_TIP_COGFLY.description": "Mechanical companions (occupy companion slots, max 4): at the end of each turn, each attacks a random enemy and loses 1 Durability; destroyed when Durability reaches 0.",
+  "SILKSONG_MOD_TIP_SILK_HEART.title": "Silk Heart",
+  "SILKSONG_MOD_TIP_SILK_HEART.description": "Hornet's persistent mechanic: at the start of each turn, if your current [gold]Silk[/gold] is below your [gold]Silk Heart[/gold] stacks, it automatically refills up to that value.",
+  "SILKSONG_MOD_TIP_WISPFIRE.title": "Wispfire",
+  "SILKSONG_MOD_TIP_WISPFIRE.description": "Every 3 [gold]Silk[/gold] spent launches 1 homing fireball that deals 6 damage to a random enemy (unaffected by [gold]Strength[/gold])."
 }

@@ -9,11 +9,12 @@ using MegaCrit.Sts2.Core.HoverTips;
 using SilksongMod.Mechanics;
 using SilksongMod.Powers;
 
+using MegaCrit.Sts2.Core.Models.Powers;
 namespace SilksongMod.Cards;
 
 /// <summary>
 /// 蓝色工具「爪镜」（Claw Mirror）：稀有，1(0) 费，能力，自身。
-/// 获得 1 层 <see cref="HornetClawMirrorPower"/>（每次缚丝对全体敌人造成 5 伤害并施加 1 层虚弱与易伤），
+/// 获得 1 层 <see cref="HornetClawMirrorPower"/>（每次缚丝对全体敌人造成 5 伤害并施加 1 层易伤），
 /// 并向手牌加入 1 张衍生卡【双生爪镜】<see cref="HornetTwinClawMirror"/>；
 /// 若本牌已升级，衍生的【双生爪镜】同步升级为 0 费。
 /// </summary>
@@ -27,9 +28,12 @@ public sealed class HornetClawMirror : HornetBlueToolCard
     }
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null)
-    ];
+        HornetHoverTips.Combine(
+            base.AdditionalHoverTips,
+            SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
+            HoverTipFactory.FromPower<HornetClawMirrorPower>(),
+            HornetHoverTips.Bind(),
+            HoverTipFactory.FromPower<VulnerablePower>());
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
