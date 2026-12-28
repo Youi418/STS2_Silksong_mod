@@ -26,7 +26,7 @@ namespace SilksongMod.Mechanics;
 ///   每只存活齿轮蜂依次冲向随机存活敌人（确定性 <c>RunState.Rng.CombatTargets.NextItem</c>）：
 ///   charge 蓄力 0.15s → dash 高速冲撞 + tool_cogfly_dash.ogg → burst 爆裂火花并造成 5(8) 点
 ///   <see cref="ValueProp.Unpowered"/> 伤害 → 飞回切回 fly 盘旋；
-/// - 每次命中后触发静态事件 <see cref="OnCogflyDamagedEnemy"/>，供 Phase 4【花芯囊】零耦合挂接施加花毒；
+/// - 每次命中后触发静态事件 <see cref="OnCogflyDamagedEnemy"/>，供【花芯囊】零耦合挂接施加原版中毒；
 /// - 战后由 <see cref="ClearForPlayer"/> 按玩家销毁实体，全部玩家清空后由 <see cref="ReleaseCachedAssets"/> 释放帧缓存。
 /// </summary>
 public static class HornetCogflyManager
@@ -58,7 +58,7 @@ public static class HornetCogflyManager
     private static readonly List<Texture2D> CachedTextures = [];
     private static SpriteFrames? _sharedFrames;
 
-    /// <summary>齿轮蜂对敌人造成伤害后触发（PlayerChoiceContext、目标敌人、持有者大黄蜂、本次伤害值）。供【花芯囊】挂接施加花毒。</summary>
+    /// <summary>齿轮蜂对敌人造成伤害后触发（PlayerChoiceContext、目标敌人、持有者大黄蜂、本次伤害值）。供【花芯囊】挂接施加原版中毒。</summary>
     public static event Func<PlayerChoiceContext, Creature, Creature, int, Task>? OnCogflyDamagedEnemy;
 
     /// <summary>当前玩家驻场的齿轮蜂数量。</summary>

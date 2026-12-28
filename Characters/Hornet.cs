@@ -17,7 +17,7 @@ namespace SilksongMod.Characters;
 
 /// <summary>
 /// 可运行角色：新「大黄蜂（Hornet）」白板角色。
-/// 共享小黄蜂的全部美术、音频、卡框、能量球与灵丝 UI，但采用标准 STS2 白板规则：
+/// 使用大黄蜂专属美术、音频、卡框、能量球与灵丝 UI，采用标准 STS2 白板规则：
 /// 50 最大生命、3 初始能量、标准 10 手牌上限，允许格挡与升级，无六身位/朝向/空中限制。
 /// </summary>
 public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPool, HornetPotionPool>, ISilksongHornetCharacter
@@ -174,8 +174,7 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     protected override IReadOnlyList<RelicModel> LocalStartingRelics =>
     [
         ModelDb.Relic<WeaverSpindle>(),
-        ModelDb.Relic<HornetHunterCrest>(),
-        ModelDb.Relic<HornetDebugFullSilkRelic>() // TODO(TEMP-TEST): 仅测试用临时遗物，验收后移除
+        ModelDb.Relic<HornetHunterCrest>()
     ];
 
     /// <summary>

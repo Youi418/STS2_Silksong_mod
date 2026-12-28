@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
@@ -39,6 +40,11 @@ public sealed class HornetMagnetiteDeflectPower : ModPowerTemplate
         SilksongAssetPaths.ExistsOrPlaceholder(
             SilksongAssetPaths.HornetMagnetiteDeflectPowerIcon(),
             SilksongAssetPaths.VanillaHornetMagnetiteDeflectPowerIconPlaceholder));
+
+    public override LocString Description =>
+        !base.IsMutable || base.Owner == null
+            ? new LocString("powers", base.Id.Entry + ".preview")
+            : base.Description;
 
     /// <summary>
     /// 本回合下次受到敌方攻击伤害时，将本次待承受的生命伤害偏转为 1 点（纯只读，兼容伤害预览）。

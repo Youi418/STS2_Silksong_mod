@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using SilksongMod.Assets;
 using SilksongMod.Mechanics;
@@ -41,6 +42,11 @@ public sealed class HornetSpoolExtenderPower : ModPowerTemplate
         SilksongAssetPaths.ExistsOrPlaceholder(
             SilksongAssetPaths.HornetSpoolExtenderPowerIcon(),
             SilksongAssetPaths.VanillaHornetSpoolExtenderPowerIconPlaceholder));
+
+    public override LocString Description =>
+        !base.IsMutable || base.Owner == null
+            ? new LocString("powers", base.Id.Entry + ".preview")
+            : base.Description;
 
     protected override object InitInternalData()
     {

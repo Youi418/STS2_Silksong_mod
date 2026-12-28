@@ -19,7 +19,7 @@ namespace SilksongMod.Powers;
 /// - <see cref="PowerModel.Amount"/> = 每次失去生命获得的灵丝（1(2)，多张叠加累加）；
 /// - 内部 Data 记录每次失去生命抽牌张数（每张双瞳 +1，叠加累加）；
 /// - 每当持有者实际失去生命（<see cref="AfterDamageReceived"/> 中
-///   <see cref="DamageResult.UnblockedDamage"/> &gt; 0；被格挡或生质护甲全挡住不触发，
+///   <see cref="DamageResult.UnblockedDamage"/> &gt; 0 或被扣除【生质护甲】；被格挡完全抵消时不触发，
 ///   多段掉血攻击每段分别生效）时，获得等同于 Amount 的灵丝并抽等同于 DrawCount 的牌。
 /// </summary>
 public sealed class HornetDruidsEyesPower : ModPowerTemplate

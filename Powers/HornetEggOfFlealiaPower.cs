@@ -60,6 +60,11 @@ public sealed class HornetEggOfFlealiaPower : ModPowerTemplate
     {
         get
         {
+            if (!base.IsMutable || base.Owner == null)
+            {
+                return new LocString("powers", base.Id.Entry + ".preview");
+            }
+
             LocString description = new("powers", base.Id.Entry + ".description");
             description.Add("Threshold", ThresholdPercent);
             return description;

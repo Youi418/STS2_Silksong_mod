@@ -22,7 +22,7 @@ internal static class HornetSelectAudio
 
     private static HornetSelectAudioController? _controller;
 
-    /// <summary>判断角色模型是否属于共享大黄蜂选人音频的角色（小黄蜂与新大黄蜂均生效）。</summary>
+    /// <summary>判断角色模型是否属于大黄蜂选人音频的角色。</summary>
     public static bool IsHornet(CharacterModel? character)
     {
         return SilksongCharacterHelpers.UsesHornetVisualsAndAudio(character);

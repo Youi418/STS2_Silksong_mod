@@ -101,6 +101,29 @@ public abstract class HornetCrestBindCard : ModCardTemplate
         bool canHealThisPlay = UsesStandardBindHealQuota
                                && HornetBindRules.TryConsumeBindHealQuotaForPlay(owner);
 
+        await PlayBindPresentationAsync(owner, choiceContext, cardPlay, totalCount, canHealThisPlay);
+
+        if (owner.Creature != null
+            && !owner.Creature.IsDead
+            && !CombatManager.Instance.IsOverOrEnding)
+        {
+            // 出牌级总线固定只触发 1 次（护佑钟 / 注丝套针），无论本次出牌执行了多少段。
+            await HornetBindRules.NotifyBindCardPlayedAsync(choiceContext, owner, this);
+        }
+    }
+
+    /// <summary>
+    /// 缚丝视觉与执行编排入口：默认播放通用原地 hunter_bind 动作/白丝刀光/音效并顺序执行各段结算。
+    /// 女巫等特殊纹章可覆写本方法，在专属演出（突进 / 蓄力 / 爆裂 / 撤回）前后包裹
+    /// <see cref="ExecuteBindSegmentsAsync"/>，同时保持两层监听与回血配额快照语义不变。
+    /// </summary>
+    protected virtual async Task PlayBindPresentationAsync(
+        Player owner,
+        PlayerChoiceContext choiceContext,
+        CardPlay cardPlay,
+        int totalCount,
+        bool canHealThisPlay)
+    {
         // 灵丝已在 RitsuLib SpendResources 阶段自动校验并扣除；整张牌只播一次本体动作/刀光/音效，
         // 多段执行由间隔等待区分，避免重复重启动画导致闪烁糊在一起。
         HornetCreatureVisuals.TryPlayForCreature(
@@ -109,6 +132,20 @@ public abstract class HornetCrestBindCard : ModCardTemplate
             BindVfxName,
             SilksongAssetPaths.HunterBindSfx);
 
+        await ExecuteBindSegmentsAsync(owner, choiceContext, cardPlay, totalCount, canHealThisPlay);
+    }
+
+    /// <summary>
+    /// 执行单次缚丝的 totalCount 段结算与执行级监听（多重缚丝器 / 纹章专属效果 / 钩子），
+    /// 每段之间以短间隔错开；出牌级监听由 <see cref="OnPlay"/> 在表现流程结束后固定触发一次。
+    /// </summary>
+    protected async Task ExecuteBindSegmentsAsync(
+        Player owner,
+        PlayerChoiceContext choiceContext,
+        CardPlay cardPlay,
+        int totalCount,
+        bool canHealThisPlay)
+    {
         for (int i = 0; i < totalCount; i++)
         {
             if (owner.Creature == null
@@ -151,14 +188,6 @@ public abstract class HornetCrestBindCard : ModCardTemplate
             {
                 await Cmd.CustomScaledWait(BindExecutionIntervalFast, BindExecutionIntervalNormal);
             }
-        }
-
-        if (owner.Creature != null
-            && !owner.Creature.IsDead
-            && !CombatManager.Instance.IsOverOrEnding)
-        {
-            // 出牌级总线固定只触发 1 次（护佑钟 / 注丝套针），无论本次出牌执行了多少段。
-            await HornetBindRules.NotifyBindCardPlayedAsync(choiceContext, owner, this);
         }
     }
 

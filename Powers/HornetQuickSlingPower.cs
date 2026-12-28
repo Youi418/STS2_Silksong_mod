@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using SilksongMod.Assets;
 using SilksongMod.Cards;
@@ -45,6 +46,11 @@ public sealed class HornetQuickSlingPower : ModPowerTemplate
         SilksongAssetPaths.ExistsOrPlaceholder(
             SilksongAssetPaths.HornetQuickSlingPowerIcon(),
             SilksongAssetPaths.VanillaHornetQuickSlingPowerIconPlaceholder));
+
+    public override LocString Description =>
+        !base.IsMutable || base.Owner == null
+            ? new LocString("powers", base.Id.Entry + ".preview")
+            : base.Description;
 
     protected override object InitInternalData()
     {

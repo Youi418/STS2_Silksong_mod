@@ -23,7 +23,7 @@ namespace SilksongMod.Cards;
 ///     <c>MerchantInventory.GetDefaultCharacterCardEntries</c>、<c>CardFactory.GetDefaultTransformationOptions</c>
 ///     以及所有战斗生成药水/卡牌均经此入口取池）；
 ///   * 仅由初始牌组 / 切纹章替换 / 入牌库与镜子·控制台获取对齐钩子生成，且保留升级等级与原版附魔；
-/// - 不触发【织针】默认 +1 丝、猎手专注叠层与「疾风步」额外产丝；
+/// - 不触发【织针】默认 +1 丝与「疾风步」额外产丝（可正常触发猎手【专注】增伤与叠层）；
 /// - 默认单体目标，子类可通过构造参数传入其它 <see cref="TargetType"/>（如女巫全体形态）；
 /// - 通用保留降费：每在手牌中保留 1 回合，本场战斗费用 -1，最多减至 0 费（3 → 2 → 1 → 0）。
 /// 通过覆写 <see cref="AbstractModel.AfterFlush"/> 检测本牌是否出现在本回合被保留的牌集合中。
@@ -72,8 +72,12 @@ public abstract class HornetCrestChargeSlashCard : ModCardTemplate
 
     public override IEnumerable<CardKeyword> CanonicalKeywords =>
     [
-        CardKeyword.Retain
+        CardKeyword.Retain,
+        .. ExtraCanonicalKeywords
     ];
+
+    /// <summary>子类附加关键词（例如远航者蓄力斩的【强制真实伤害】），基类已统一提供【保留】。</summary>
+    protected virtual IEnumerable<CardKeyword> ExtraCanonicalKeywords => [];
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
         HornetHoverTips.Combine(

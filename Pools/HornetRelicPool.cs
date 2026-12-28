@@ -7,7 +7,7 @@ using MegaCrit.Sts2.Core.Models;
 namespace SilksongMod.Pools;
 
 /// <summary>
-/// 新「大黄蜂（Hornet）」专属遗物池（独立于小黄蜂遗物池与铁甲战士原版遗物池）：
+/// 新「大黄蜂（Hornet）」专属遗物池（独立于铁甲战士原版遗物池）：
 /// 不再复用铁甲战士遗物池占位；原有遗物与本单新增专属遗物通过 RitsuLib
 /// <c>CreateContentPack.Relic&lt;HornetRelicPool, ...&gt;()</c> 注册（由 <c>ModHelper.ConcatModelsFromMods</c> 并入池中）。
 /// 池内 <see cref="MegaCrit.Sts2.Core.Entities.Relics.RelicRarity.Event"/> / <c>Starter</c> 稀有度遗物

@@ -144,7 +144,13 @@ public sealed class HornetWeaverChapelEvent : ModEventTemplate
                 .WithRelic<HornetBeastCrest>(owner));
         }
 
-        return options.Count > 0 ? options : BuildGuestOptions();
+        if (options.Count == 0)
+        {
+            return BuildGuestOptions();
+        }
+
+        options.Add(new EventOption(this, RestAtAltarAsync, InitialOptionKey("REST_AT_ALTAR")));
+        return options;
     }
 
     private string SubOptionKey(string pageName, string optionName)

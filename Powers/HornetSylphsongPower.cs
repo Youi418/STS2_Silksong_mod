@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
 using SilksongMod.Assets;
 using SilksongMod.Mechanics;
 using STS2RitsuLib.Scaffolding.Content;
@@ -32,6 +33,11 @@ public sealed class HornetSylphsongPower : ModPowerTemplate
         SilksongAssetPaths.ExistsOrPlaceholder(
             SilksongAssetPaths.HornetSylphsongPowerIcon(),
             SilksongAssetPaths.VanillaHornetSylphsongPowerIconPlaceholder));
+
+    public override LocString Description =>
+        !base.IsMutable || base.Owner == null
+            ? new LocString("powers", base.Id.Entry + ".preview")
+            : base.Description;
 
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {

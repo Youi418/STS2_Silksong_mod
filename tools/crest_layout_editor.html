@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>大黄蜂纹章与蜕形纹章 · 实时可视化对齐编辑器</title>
+<style>
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0; padding: 0;
+    background: #0a0b10; color: #efe7d4;
+    font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+    display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+  }
+  header {
+    display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+    background: #12141e; border-bottom: 1px solid #2c2f42; flex-wrap: wrap;
+  }
+  header h1 { margin: 0 12px 0 0; font-size: 15px; color: #f0c674; letter-spacing: 1px; }
+  .tab-btn {
+    background: #1c1f2e; color: #cfc7b4; border: 1px solid #353a52;
+    padding: 6px 12px; border-radius: 5px; cursor: pointer; font-size: 13px;
+  }
+  .tab-btn:hover { background: #262a3d; }
+  .tab-btn.active { background: #3b3322; color: #ffd98a; border-color: #f0c674; font-weight: bold; }
+  .main { display: flex; flex: 1; min-height: 0; }
+  .canvas-wrap {
+    flex: 1; position: relative; overflow: hidden;
+    background: radial-gradient(circle at center, #141620 0%, #090a0f 75%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #stage {
+    position: relative; width: 760px; height: 640px;
+    border: 1px dashed rgba(255,255,255,0.12);
+  }
+  #refImg {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    pointer-events: none; display: none;
+  }
+  #crestBox {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    cursor: move;
+  }
+  #crestBox.selected { outline: 2px dashed #9be8b8; }
+  #crestImg {
+    width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none;
+  }
+  #gridCanvas {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    pointer-events: none;
+  }
+  .slot-node {
+    position: absolute; cursor: grab; display: flex; align-items: center; justify-content: center;
+    transform: translate(-50%, -50%); pointer-events: auto;
+  }
+  .slot-node:active { cursor: grabbing; }
+  .slot-node.selected { outline: 2px dashed #ffd98a; outline-offset: 4px; border-radius: 50%; }
+  .slot-label {
+    position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%);
+    font-size: 11px; white-space: nowrap; color: #ffd98a; background: rgba(0,0,0,0.7);
+    padding: 1px 5px; border-radius: 3px; pointer-events: none;
+  }
+  .vesti-wrap {
+    position: absolute; left: 60px; top: 50%; transform: translateY(-50%);
+    border: 1px dashed rgba(122,222,235,0.22); z-index: 5;
+  }
+  .vesti-item {
+    position: absolute; cursor: grab;
+  }
+  .vesti-item:active { cursor: grabbing; }
+  .vesti-item.selected { outline: 2px dashed #7ADEEB; }
+  .sidebar {
+    width: 340px; background: #12141e; border-left: 1px solid #2c2f42;
+    padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+  }
+  .card {
+    background: #181b28; border: 1px solid #2b2f44; border-radius: 6px; padding: 10px 12px;
+  }
+  .card h3 { margin: 0 0 8px 0; font-size: 13px; color: #f0c674; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; font-size: 12px; }
+  .row input[type="range"] { flex: 1; }
+  .row input[type="number"] {
+    width: 68px; background: #0f111a; color: #efe7d4; border: 1px solid #353a52;
+    border-radius: 4px; padding: 3px 5px; font-size: 12px;
+  }
+  .btn {
+    background: #2b3048; color: #efe7d4; border: 1px solid #475075;
+    padding: 6px 10px; border-radius: 5px; cursor: pointer; font-size: 12px;
+  }
+  .btn:hover { background: #373d5c; }
+  .btn.primary { background: #8a6423; border-color: #f0c674; color: #fff; font-weight: bold; }
+  .btn.primary:hover { background: #a87b2d; }
+  textarea {
+    width: 100%; height: 140px; background: #0b0d14; color: #9be8a8;
+    border: 1px solid #2e334a; border-radius: 4px; font-family: Consolas, monospace;
+    font-size: 11px; padding: 6px; resize: vertical; user-select: text;
+  }
+  .hint { font-size: 11px; color: #9aa0b8; line-height: 1.5; }
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>纹章实时可视化对齐工具</h1>
+  <div id="crestTabs" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+</header>
+
+<div class="main">
+  <div class="canvas-wrap">
+    <div id="stage">
+      <img id="refImg" alt="ref" />
+      <canvas id="gridCanvas" width="760" height="640"></canvas>
+      <div id="vestiContainer" class="vesti-wrap"></div>
+      <div id="crestBox"><img id="crestImg" alt="crest" /></div>
+      <div id="slotsLayer" style="position:absolute;inset:0;pointer-events:none;z-index:10;"></div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="card">
+      <h3>显示与预览模式</h3>
+      <div class="pill-row">
+        <button class="btn" onclick="setMode('mixed')">初始开/锁</button>
+        <button class="btn" onclick="setMode('empty')">全空槽</button>
+        <button class="btn" onclick="setMode('equipped')">全已织入</button>
+        <button class="btn" onclick="setMode('locked')">全锁定</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <label><input type="checkbox" id="chkGrid" checked onchange="render()" /> 中心十字辅助线</label>
+        <label><input type="checkbox" id="chkLabels" checked onchange="render()" /> 显示坐标标签</label>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="chkVesti" checked onchange="render()" /> 显示左侧蜕形纹章</label>
+        <label><input type="checkbox" id="chkMirror" onchange="render()" /> 左右对称拖拽</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>全局尺寸滑块（与 Mod 代码 1:1 同步）</h3>
+      <div class="row"><span>纹章大小</span><input type="range" id="slCrestSize" min="260" max="520" step="2" value="380" oninput="onGlobalSlide()" /><input type="number" id="numCrestSize" value="380" onchange="onGlobalNum()" /></div>
+      <div class="row"><span>槽位基准</span><input type="range" id="slSlotSize" min="60" max="130" step="1" value="90" oninput="onGlobalSlide()" /><input type="number" id="numSlotSize" value="90" onchange="onGlobalNum()" /></div>
+      <div class="row"><span>空槽倍率</span><input type="range" id="slEmptyScale" min="0.8" max="2.2" step="0.02" value="1.52" oninput="onGlobalSlide()" /><input type="number" id="numEmptyScale" step="0.02" value="1.52" onchange="onGlobalNum()" /></div>
+      <div class="row"><span>缩略图倍率</span><input type="range" id="slPortScale" min="0.5" max="1.3" step="0.02" value="0.84" oninput="onGlobalSlide()" /><input type="number" id="numPortScale" step="0.02" value="0.84" onchange="onGlobalNum()" /></div>
+      <div class="row"><span>锁定环倍率</span><input type="range" id="slLockScale" min="0.8" max="2.0" step="0.02" value="1.38" oninput="onGlobalSlide()" /><input type="number" id="numLockScale" step="0.02" value="1.38" onchange="onGlobalNum()" /></div>
+    </div>
+
+    <div class="card" id="selectedCard">
+      <h3>当前选中对象（支持鼠标拖拽、方向键微调、滚轮等比缩放）</h3>
+      <div id="selInfo" class="hint">点击任意槽位、纹章本体或蜕形纹章组件即可拖拽/缩放。</div>
+      <div id="selControls" style="display:none;margin-top:6px;">
+        <div class="row"><span>X</span><input type="number" id="selX" step="0.01" onchange="onSelInput()" /><span>Y</span><input type="number" id="selY" step="0.01" onchange="onSelInput()" /></div>
+        <div class="row" id="selScaleRow"><span>等比缩放</span><input type="range" id="slSelScale" min="0.3" max="2.5" step="0.02" value="1.0" oninput="onSelScaleSlide()" /><input type="number" id="numSelScale" step="0.02" value="1.0" onchange="onSelScaleNum()" /></div>
+        <div class="row" id="selSizeRow" style="display:none;"><span>宽 W</span><input type="number" id="selW" step="1" onchange="onSelInput()" /><span>高 H</span><input type="number" id="selH" step="1" onchange="onSelInput()" /></div>
+        <div class="pill-row" style="margin-top:6px;">
+          <button class="btn" onclick="snapCenterX()">X 居中对齐 (0)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>原版参考图垫底（可缩放与拖拽对齐）</h3>
+      <div class="row">
+        <input type="file" id="refFile" accept="image/*" style="font-size:11px;width:100%;" onchange="loadRefImg(event)" />
+      </div>
+      <div class="row"><span>透明度</span><input type="range" id="slRefAlpha" min="0" max="1" step="0.05" value="0.35" oninput="updateRef()" /><button class="btn" onclick="clearRef()">清除</button></div>
+      <div class="row"><span>缩放</span><input type="range" id="slRefScale" min="0.1" max="3.0" step="0.02" value="0.65" oninput="syncRefScale(true)" /><input type="number" id="numRefScale" step="0.02" value="0.65" onchange="syncRefScale(false)" /></div>
+      <div class="row"><span>偏移 X</span><input type="number" id="refOx" value="0" step="2" onchange="updateRef()" /><span>偏移 Y</span><input type="number" id="refOy" value="0" step="2" onchange="updateRef()" /></div>
+      <div class="row"><label><input type="checkbox" id="chkDragRef" onchange="updateRef()" /> 拖拽模式：直接拖动参考图位置</label></div>
+    </div>
+
+    <div class="card">
+      <h3>导出数据（复制发给架构师即可一键写入 Mod）</h3>
+      <div class="pill-row" style="margin-bottom:6px;">
+        <button class="btn primary" onclick="copyJson()">一键复制 JSON</button>
+        <button class="btn" onclick="resetCurrent()">重置当前纹章</button>
+      </div>
+      <textarea id="outJson" readonly></textarea>
+      <div class="hint" style="margin-top:4px;">提示：方向键每次移动 1px，按住 Shift 移动 5px。调好所有想改的纹章后点「一键复制 JSON」直接粘贴发给我即可。</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = "../silksong_mod/images/ui/crest_menu/";
+const PORTRAIT_BASE = "../silksong_mod/images/packed/card_portraits/hornet/";
+const UNIT_PX = 62;
+
+const COLORS = {
+  White: "#FFFFFF",
+  Red: "#EC837A",
+  Blue: "#7ADEEB",
+  Yellow: "#ECCA7A",
+};
+
+const SLOT_TEX = {
+  White: BASE + "slot_white.png",
+  Red: BASE + "slot_red.png",
+  Blue: BASE + "slot_blue.png",
+  Yellow: BASE + "slot_yellow.png",
+  Locked: BASE + "slot_lock_ring.png",
+};
+
+const SAMPLE_PORTRAIT = {
+  White: PORTRAIT_BASE + "silksong_mod_card_hornet_silk_spear.png",
+  Red: PORTRAIT_BASE + "silksong_mod_card_hornet_threefold_pin.png",
+  Blue: PORTRAIT_BASE + "silksong_mod_card_hornet_longclaw.png",
+  Yellow: PORTRAIT_BASE + "silksong_mod_card_hornet_magnetite_dice.png",
+};
+
+const INITIAL_DATA = {
+  global: {
+    crestBaseSize: 380,
+    slotBaseSize: 90,
+    emptyScale: 1.52,
+    portraitScale: 0.84,
+    lockScale: 1.38,
+  },
+  vesticrest: {
+    width: 120,
+    height: 316,
+    top:    { x: 0,  y: 0,   w: 120, h: 108 },
+    blue:   { x: 18, y: 38,  w: 84,  h: 84  },
+    mid:    { x: 0,  y: 114, w: 120, h: 92  },
+    yellow: { x: 18, y: 162, w: 84,  h: 84  },
+    bot:    { x: 28, y: 244, w: 64,  h: 32  },
+  },
+  crests: {
+    hunter: {
+      name: "猎手", tex: BASE + "crests/crest_hunter.png",
+      slots: [
+        { color: "White",  index: 0, x: -0.01, y: -0.61, unlocked: true  },
+        { color: "Red",    index: 0, x: -0.01, y: +1.16, unlocked: true  },
+        { color: "Red",    index: 1, x: -0.01, y: -2.52, unlocked: false },
+        { color: "Blue",   index: 0, x: -1.50, y: -1.65, unlocked: true  },
+        { color: "Blue",   index: 1, x: -2.62, y: -0.47, unlocked: false },
+        { color: "Yellow", index: 0, x: +1.50, y: -1.65, unlocked: true  },
+        { color: "Yellow", index: 1, x: +2.62, y: -0.47, unlocked: false },
+      ]
+    },
+    reaper: {
+      name: "收割者", tex: BASE + "crests/crest_reaper.png",
+      slots: [
+        { color: "White",  index: 0, x:  0.00, y:  0.00, unlocked: true  },
+        { color: "Red",    index: 0, x:  0.00, y: +1.90, unlocked: true  },
+        { color: "Red",    index: 1, x:  0.00, y: -1.95, unlocked: false },
+        { color: "Blue",   index: 0, x: -1.85, y: +0.75, unlocked: true  },
+        { color: "Blue",   index: 1, x: -1.85, y: -0.85, unlocked: false },
+        { color: "Yellow", index: 0, x: +1.85, y: +0.75, unlocked: true  },
+        { color: "Yellow", index: 1, x: +1.85, y: -0.85, unlocked: false },
+      ]
+    },
+    wanderer: {
+      name: "漫游者", tex: BASE + "crests/crest_wanderer.png",
+      slots: [
+        { color: "White",  index: 0, x:  0.00, y: +0.68, unlocked: true  },
+        { color: "Red",    index: 0, x:  0.00, y: +2.35, unlocked: true  },
+        { color: "Blue",   index: 0, x: -2.15, y: +1.50, unlocked: false },
+        { color: "Blue",   index: 1, x: +2.15, y: +1.50, unlocked: false },
+        { color: "Yellow", index: 0, x: -2.15, y: -0.70, unlocked: true  },
+        { color: "Yellow", index: 1, x: +2.15, y: -0.70, unlocked: true  },
+        { color: "Yellow", index: 2, x:  0.00, y: -1.70, unlocked: false },
+      ]
+    },
+    beast: {
+      name: "野兽", tex: BASE + "crests/crest_beast.png",
+      slots: [
+        { color: "White",  index: 0, x:  0.00, y: +0.04, unlocked: true  },
+        { color: "Red",    index: 0, x:  0.00, y: +1.70, unlocked: true  },
+        { color: "Red",    index: 1, x:  0.00, y: -1.52, unlocked: true  },
+        { color: "Yellow", index: 0, x: -1.68, y: +0.55, unlocked: false },
+        { color: "Yellow", index: 1, x: +1.68, y: +0.55, unlocked: false },
+      ]
+    },
+    witch: {
+      name: "女巫", tex: BASE + "crests/crest_witch.png",
+      slots: [
+        { color: "White",  index: 0, x: +0.22, y: -0.14, unlocked: true  },
+        { color: "Red",    index: 0, x: -0.26, y: +2.07, unlocked: true  },
+        { color: "Red",    index: 1, x: +0.25, y: -2.16, unlocked: false },
+        { color: "Blue",   index: 0, x: +2.05, y: -0.94, unlocked: true  },
+        { color: "Blue",   index: 1, x: -1.97, y: -0.87, unlocked: false },
+        { color: "Blue",   index: 2, x: +1.81, y: +0.88, unlocked: false },
+      ]
+    },
+    architect: {
+      name: "建筑师", tex: BASE + "crests/crest_architect.png",
+      slots: [
+        { color: "Red",    index: 0, x:  0.00, y: +1.52, unlocked: true  },
+        { color: "Red",    index: 1, x:  0.00, y:  0.00, unlocked: true  },
+        { color: "Red",    index: 2, x:  0.00, y: -1.53, unlocked: true  },
+        { color: "Blue",   index: 0, x: -1.44, y: +2.20, unlocked: false },
+        { color: "Blue",   index: 1, x: -2.45, y: +0.92, unlocked: false },
+        { color: "Yellow", index: 0, x: +1.44, y: +2.20, unlocked: false },
+        { color: "Yellow", index: 1, x: +2.45, y: +0.92, unlocked: false },
+      ]
+    },
+    shaman: {
+      name: "萨满", tex: BASE + "crests/crest_shaman.png",
+      slots: [
+        { color: "White", index: 0, x: +0.01, y: +0.03, unlocked: true  },
+        { color: "White", index: 1, x: +0.01, y: +1.74, unlocked: true  },
+        { color: "White", index: 2, x: +0.01, y: -1.77, unlocked: true  },
+        { color: "Blue",  index: 0, x: -1.80, y: +0.03, unlocked: false },
+        { color: "Blue",  index: 1, x: +1.87, y: +0.03, unlocked: false },
+      ]
+    },
+    seafarer: {
+      name: "远航者", tex: BASE + "crests/crest_seafarer.png",
+      slots: [
+        { color: "White",  index: 0, x:  0.00, y: +0.15, unlocked: true  },
+        { color: "Red",    index: 0, x:  0.00, y: +2.12, unlocked: true  },
+        { color: "Red",    index: 1, x:  0.00, y: -2.82, unlocked: false },
+        { color: "Blue",   index: 0, x: +1.32, y: -1.24, unlocked: true  },
+        { color: "Blue",   index: 1, x: -1.32, y: -1.24, unlocked: false },
+        { color: "Yellow", index: 0, x: -1.87, y: +0.27, unlocked: true  },
+        { color: "Yellow", index: 1, x: +1.87, y: +0.27, unlocked: false },
+      ]
+    }
+  }
+};
+
+let state = structuredClone(INITIAL_DATA);
+let activeCrestKey = "hunter";
+let previewMode = "equipped";
+let selected = null; // { kind: 'slot', idx } | { kind: 'vesti', part }
+let dragging = null;
+
+function initTabs() {
+  const wrap = document.getElementById("crestTabs");
+  wrap.innerHTML = "";
+  for (const [k, c] of Object.entries(state.crests)) {
+    const b = document.createElement("button");
+    b.className = "tab-btn" + (k === activeCrestKey ? " active" : "");
+    b.textContent = c.name;
+    b.onclick = () => { activeCrestKey = k; selected = null; initTabs(); render(); };
+    wrap.appendChild(b);
+  }
+}
+
+function setMode(m) { previewMode = m; render(); }
+
+function onGlobalSlide() {
+  state.global.crestBaseSize = +document.getElementById("slCrestSize").value;
+  state.global.slotBaseSize  = +document.getElementById("slSlotSize").value;
+  state.global.emptyScale    = +document.getElementById("slEmptyScale").value;
+  state.global.portraitScale = +document.getElementById("slPortScale").value;
+  state.global.lockScale     = +document.getElementById("slLockScale").value;
+  syncGlobalInputs(); render();
+}
+
+function onGlobalNum() {
+  state.global.crestBaseSize = +document.getElementById("numCrestSize").value;
+  state.global.slotBaseSize  = +document.getElementById("numSlotSize").value;
+  state.global.emptyScale    = +document.getElementById("numEmptyScale").value;
+  state.global.portraitScale = +document.getElementById("numPortScale").value;
+  state.global.lockScale     = +document.getElementById("numLockScale").value;
+  syncGlobalInputs(); render();
+}
+
+function syncGlobalInputs() {
+  const g = state.global;
+  document.getElementById("slCrestSize").value = document.getElementById("numCrestSize").value = g.crestBaseSize;
+  document.getElementById("slSlotSize").value  = document.getElementById("numSlotSize").value  = g.slotBaseSize;
+  document.getElementById("slEmptyScale").value= document.getElementById("numEmptyScale").value= g.emptyScale;
+  document.getElementById("slPortScale").value = document.getElementById("numPortScale").value = g.portraitScale;
+  document.getElementById("slLockScale").value = document.getElementById("numLockScale").value = g.lockScale;
+}
+
+function makeSlotVisual(color, isLocked, sizePx) {
+  const g = state.global;
+  const wrap = document.createElement("div");
+  wrap.style.position = "relative";
+  wrap.style.width = sizePx + "px";
+  wrap.style.height = sizePx + "px";
+  wrap.style.pointerEvents = "none";
+
+  const showEquipped = previewMode === "equipped" || (previewMode === "mixed" && !isLocked && false);
+  const effectiveLocked = previewMode === "locked" || (previewMode === "mixed" && isLocked);
+
+  if (effectiveLocked) {
+    const img = document.createElement("img");
+    img.src = SLOT_TEX.Locked;
+    const s = sizePx * g.lockScale;
+    img.style.cssText = `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:${s}px;height:${s}px;opacity:0.65;filter:grayscale(30%);`;
+    wrap.appendChild(img);
+  } else if (previewMode === "equipped") {
+    const ps = sizePx * g.portraitScale;
+    const p = document.createElement("img");
+    p.src = SAMPLE_PORTRAIT[color];
+    p.style.cssText = `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:${ps}px;height:${ps}px;border-radius:50%;object-fit:cover;border:3px solid ${COLORS[color]};box-shadow:0 0 12px ${COLORS[color]}99;`;
+    wrap.appendChild(p);
+  } else {
+    const img = document.createElement("img");
+    img.src = SLOT_TEX[color];
+    const s = sizePx * g.emptyScale;
+    img.style.cssText = `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:${s}px;height:${s}px;`;
+    // tint approximation via drop-shadow / color overlay
+    wrap.appendChild(img);
+    const ring = document.createElement("div");
+    const rs = sizePx * g.portraitScale;
+    ring.style.cssText = `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:${rs}px;height:${rs}px;border-radius:50%;border:2px solid ${COLORS[color]};opacity:0.85;`;
+    wrap.appendChild(ring);
+  }
+  return wrap;
+}
+
+function drawGrid() {
+  const canvas = document.getElementById("gridCanvas");
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!document.getElementById("chkGrid").checked) return;
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  ctx.strokeStyle = "rgba(255,217,138,0.18)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cx, 0); ctx.lineTo(cx, canvas.height);
+  ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy);
+  ctx.stroke();
+}
+
+function render() {
+  drawGrid();
+  const crest = state.crests[activeCrestKey];
+  const g = state.global;
+  const stage = document.getElementById("stage");
+  const cx = stage.clientWidth / 2;
+  const cy = stage.clientHeight / 2;
+
+  const box = document.getElementById("crestBox");
+  const cSize = crest.size || g.crestBaseSize;
+  const cOx = crest.offsetX || 0;
+  const cOy = crest.offsetY || 0;
+  box.className = (selected && selected.kind === "crest") ? "selected" : "";
+  box.style.width = cSize + "px";
+  box.style.height = cSize + "px";
+  box.style.left = (cx + cOx) + "px";
+  box.style.top  = (cy + cOy) + "px";
+  box.onmousedown = (e) => {
+    e.stopPropagation();
+    selected = { kind: "crest" };
+    dragging = { kind: "crest", startX: e.clientX, startY: e.clientY, origX: cOx, origY: cOy };
+    render();
+  };
+  document.getElementById("crestImg").src = crest.tex;
+
+  const showLabels = document.getElementById("chkLabels").checked;
+  const layer = document.getElementById("slotsLayer");
+  layer.innerHTML = "";
+  crest.slots.forEach((slot, idx) => {
+    const el = document.createElement("div");
+    el.className = "slot-node" + (selected && selected.kind === "slot" && selected.idx === idx ? " selected" : "");
+    el.style.width = g.slotBaseSize + "px";
+    el.style.height = g.slotBaseSize + "px";
+    el.style.left = (cx + slot.x * UNIT_PX) + "px";
+    el.style.top  = (cy - slot.y * UNIT_PX) + "px";
+    el.appendChild(makeSlotVisual(slot.color, !slot.unlocked, g.slotBaseSize));
+    if (showLabels) {
+      const lb = document.createElement("div");
+      lb.className = "slot-label";
+      lb.textContent = `${slot.color[0]}${slot.index} (${slot.x.toFixed(2)}, ${slot.y.toFixed(2)})`;
+      el.appendChild(lb);
+    }
+    el.onmousedown = (e) => {
+      e.stopPropagation();
+      selected = { kind: "slot", idx };
+      dragging = { kind: "slot", idx, startX: e.clientX, startY: e.clientY, origX: slot.x, origY: slot.y };
+      render();
+    };
+    layer.appendChild(el);
+  });
+
+  // Vesticrest
+  const vWrap = document.getElementById("vestiContainer");
+  const showVesti = document.getElementById("chkVesti").checked;
+  vWrap.style.display = showVesti ? "block" : "none";
+  if (showVesti) {
+    const v = state.vesticrest;
+    vWrap.style.width = v.width + "px";
+    vWrap.style.height = v.height + "px";
+    vWrap.innerHTML = "";
+    const parts = [
+      { key: "top",    tex: BASE + "extra_socket_top.png" },
+      { key: "mid",    tex: BASE + "extra_socket_mid.png" },
+      { key: "bot",    tex: BASE + "extra_socket_bot.png" },
+      { key: "blue",   slotColor: "Blue" },
+      { key: "yellow", slotColor: "Yellow" },
+    ];
+    for (const p of parts) {
+      const d = v[p.key];
+      const el = document.createElement("div");
+      el.className = "vesti-item" + (selected && selected.kind === "vesti" && selected.part === p.key ? " selected" : "");
+      el.style.left = d.x + "px"; el.style.top = d.y + "px";
+      el.style.width = d.w + "px"; el.style.height = d.h + "px";
+      if (p.tex) {
+        const img = document.createElement("img");
+        img.src = p.tex;
+        img.style.cssText = "width:100%;height:100%;object-fit:contain;pointer-events:none;";
+        el.appendChild(img);
+      } else {
+        el.appendChild(makeSlotVisual(p.slotColor, false, Math.min(d.w, d.h)));
+      }
+      el.onmousedown = (e) => {
+        e.stopPropagation();
+        selected = { kind: "vesti", part: p.key };
+        dragging = { kind: "vesti", part: p.key, startX: e.clientX, startY: e.clientY, origX: d.x, origY: d.y };
+        render();
+      };
+      vWrap.appendChild(el);
+    }
+  }
+
+  updateSelectedPanel();
+  updateExport();
+}
+
+window.addEventListener("mousemove", (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - dragging.startX;
+  const dy = e.clientY - dragging.startY;
+  if (dragging.kind === "slot") {
+    const slots = state.crests[activeCrestKey].slots;
+    const s = slots[dragging.idx];
+    const oldX = s.x, oldY = s.y;
+    s.x = Math.round((dragging.origX + dx / UNIT_PX) * 100) / 100;
+    s.y = Math.round((dragging.origY - dy / UNIT_PX) * 100) / 100;
+    if (document.getElementById("chkMirror").checked && Math.abs(oldX) > 0.2) {
+      const twin = slots.find((o, i) => i !== dragging.idx && Math.abs(o.x + oldX) < 0.25 && Math.abs(o.y - oldY) < 0.25);
+      if (twin) { twin.x = -s.x; twin.y = s.y; }
+    }
+    render();
+  } else if (dragging.kind === "crest") {
+    const c = state.crests[activeCrestKey];
+    c.offsetX = Math.round(dragging.origX + dx);
+    c.offsetY = Math.round(dragging.origY + dy);
+    render();
+  } else if (dragging.kind === "ref") {
+    document.getElementById("refOx").value = Math.round(dragging.origX + dx);
+    document.getElementById("refOy").value = Math.round(dragging.origY + dy);
+    updateRef();
+  } else if (dragging.kind === "vesti") {
+    const d = state.vesticrest[dragging.part];
+    d.x = Math.round(dragging.origX + dx);
+    d.y = Math.round(dragging.origY + dy);
+    render();
+  }
+});
+window.addEventListener("mouseup", () => { dragging = null; });
+
+window.addEventListener("keydown", (e) => {
+  if (!selected || ["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) return;
+  const stepPx = e.shiftKey ? 5 : 1;
+  let dx = 0, dy = 0;
+  if (e.key === "ArrowLeft") dx = -stepPx;
+  else if (e.key === "ArrowRight") dx = stepPx;
+  else if (e.key === "ArrowUp") dy = -stepPx;
+  else if (e.key === "ArrowDown") dy = stepPx;
+  else return;
+  e.preventDefault();
+  if (selected.kind === "slot") {
+    const s = state.crests[activeCrestKey].slots[selected.idx];
+    s.x = Math.round((s.x + dx / UNIT_PX) * 100) / 100;
+    s.y = Math.round((s.y - dy / UNIT_PX) * 100) / 100;
+  } else if (selected.kind === "crest") {
+    const c = state.crests[activeCrestKey];
+    c.offsetX = (c.offsetX || 0) + dx;
+    c.offsetY = (c.offsetY || 0) + dy;
+  } else {
+    const d = state.vesticrest[selected.part];
+    d.x += dx; d.y += dy;
+  }
+  render();
+});
+
+function getSelScale() {
+  if (!selected) return 1.0;
+  if (selected.kind === "crest") {
+    const c = state.crests[activeCrestKey];
+    return Math.round(((c.size || state.global.crestBaseSize) / 380) * 100) / 100;
+  }
+  if (selected.kind === "vesti") {
+    const base = INITIAL_DATA.vesticrest[selected.part];
+    const d = state.vesticrest[selected.part];
+    return Math.round((d.w / base.w) * 100) / 100;
+  }
+  if (selected.kind === "slot") {
+    return Math.round((state.global.slotBaseSize / 90) * 100) / 100;
+  }
+  return 1.0;
+}
+
+function applySelScale(val) {
+  if (!selected) return;
+  const sc = Math.max(0.2, Math.min(3.0, val));
+  if (selected.kind === "crest") {
+    state.crests[activeCrestKey].size = Math.round(380 * sc);
+  } else if (selected.kind === "vesti") {
+    const base = INITIAL_DATA.vesticrest[selected.part];
+    const d = state.vesticrest[selected.part];
+    const cx = d.x + d.w / 2, cy = d.y + d.h / 2;
+    d.w = Math.round(base.w * sc);
+    d.h = Math.round(base.h * sc);
+    d.x = Math.round(cx - d.w / 2);
+    d.y = Math.round(cy - d.h / 2);
+  } else if (selected.kind === "slot") {
+    state.global.slotBaseSize = Math.round(90 * sc);
+    syncGlobalInputs();
+  }
+  render();
+}
+
+function onSelScaleSlide() {
+  const v = +document.getElementById("slSelScale").value;
+  document.getElementById("numSelScale").value = v;
+  applySelScale(v);
+}
+function onSelScaleNum() {
+  const v = +document.getElementById("numSelScale").value;
+  document.getElementById("slSelScale").value = v;
+  applySelScale(v);
+}
+
+document.getElementById("stage").addEventListener("wheel", (e) => {
+  if (!selected && !document.getElementById("chkDragRef").checked) return;
+  e.preventDefault();
+  const delta = e.deltaY < 0 ? 0.03 : -0.03;
+  if (document.getElementById("chkDragRef").checked) {
+    const next = Math.max(0.1, Math.min(3.0, Math.round((+document.getElementById("slRefScale").value + delta) * 100) / 100));
+    document.getElementById("slRefScale").value = document.getElementById("numRefScale").value = next;
+    updateRef();
+  } else if (selected) {
+    applySelScale(getSelScale() + delta);
+  }
+}, { passive: false });
+
+document.getElementById("stage").addEventListener("mousedown", (e) => {
+  if (!document.getElementById("chkDragRef").checked) return;
+  dragging = {
+    kind: "ref",
+    startX: e.clientX, startY: e.clientY,
+    origX: +document.getElementById("refOx").value || 0,
+    origY: +document.getElementById("refOy").value || 0,
+  };
+});
+
+function updateSelectedPanel() {
+  const info = document.getElementById("selInfo");
+  const ctrl = document.getElementById("selControls");
+  const szRow = document.getElementById("selSizeRow");
+  if (!selected) { info.textContent = "点击任意槽位、纹章本体或蜕形纹章组件即可拖拽/缩放。"; ctrl.style.display = "none"; return; }
+  ctrl.style.display = "block";
+  const sc = getSelScale();
+  document.getElementById("slSelScale").value = sc;
+  document.getElementById("numSelScale").value = sc;
+  if (selected.kind === "slot") {
+    const s = state.crests[activeCrestKey].slots[selected.idx];
+    info.textContent = `纹章槽位：${state.crests[activeCrestKey].name} · ${s.color}[${s.index}]`;
+    document.getElementById("selX").value = s.x;
+    document.getElementById("selY").value = s.y;
+    szRow.style.display = "none";
+  } else if (selected.kind === "crest") {
+    const c = state.crests[activeCrestKey];
+    info.textContent = `纹章本体：${c.name}（可拖拽偏移 & 等比缩放）`;
+    document.getElementById("selX").value = c.offsetX || 0;
+    document.getElementById("selY").value = c.offsetY || 0;
+    document.getElementById("selW").value = c.size || state.global.crestBaseSize;
+    document.getElementById("selH").value = c.size || state.global.crestBaseSize;
+    szRow.style.display = "flex";
+  } else {
+    const d = state.vesticrest[selected.part];
+    info.textContent = `蜕形纹章组件：${selected.part}（可拖拽 & 等比缩放）`;
+    document.getElementById("selX").value = d.x;
+    document.getElementById("selY").value = d.y;
+    document.getElementById("selW").value = d.w;
+    document.getElementById("selH").value = d.h;
+    szRow.style.display = "flex";
+  }
+}
+
+function onSelInput() {
+  if (!selected) return;
+  if (selected.kind === "slot") {
+    const s = state.crests[activeCrestKey].slots[selected.idx];
+    s.x = +document.getElementById("selX").value;
+    s.y = +document.getElementById("selY").value;
+  } else if (selected.kind === "crest") {
+    const c = state.crests[activeCrestKey];
+    c.offsetX = +document.getElementById("selX").value;
+    c.offsetY = +document.getElementById("selY").value;
+    c.size = +document.getElementById("selW").value;
+  } else {
+    const d = state.vesticrest[selected.part];
+    d.x = +document.getElementById("selX").value;
+    d.y = +document.getElementById("selY").value;
+    d.w = +document.getElementById("selW").value;
+    d.h = +document.getElementById("selH").value;
+  }
+  render();
+}
+
+function snapCenterX() {
+  if (!selected) return;
+  if (selected.kind === "slot") state.crests[activeCrestKey].slots[selected.idx].x = 0;
+  else if (selected.kind === "crest") { state.crests[activeCrestKey].offsetX = 0; state.crests[activeCrestKey].offsetY = 0; }
+  else state.vesticrest[selected.part].x = Math.round((state.vesticrest.width - state.vesticrest[selected.part].w) / 2);
+  render();
+}
+
+function loadRefImg(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const img = document.getElementById("refImg");
+  img.src = URL.createObjectURL(f);
+  img.style.display = "block";
+  updateRef();
+}
+function syncRefScale(fromSlider) {
+  if (fromSlider) document.getElementById("numRefScale").value = document.getElementById("slRefScale").value;
+  else document.getElementById("slRefScale").value = document.getElementById("numRefScale").value;
+  updateRef();
+}
+function updateRef() {
+  const img = document.getElementById("refImg");
+  img.style.opacity = document.getElementById("slRefAlpha").value;
+  const sc = +document.getElementById("slRefScale").value;
+  const ox = +document.getElementById("refOx").value || 0;
+  const oy = +document.getElementById("refOy").value || 0;
+  img.style.left = `calc(50% + ${ox}px)`;
+  img.style.top = `calc(50% + ${oy}px)`;
+  img.style.transform = `translate(-50%, -50%) scale(${sc})`;
+  const dragRef = document.getElementById("chkDragRef").checked;
+  document.getElementById("crestBox").style.pointerEvents = dragRef ? "none" : "auto";
+  document.getElementById("vestiContainer").style.pointerEvents = dragRef ? "none" : "auto";
+  document.querySelectorAll(".slot-node").forEach(el => el.style.pointerEvents = dragRef ? "none" : "auto");
+}
+function clearRef() {
+  const img = document.getElementById("refImg");
+  img.style.display = "none"; img.src = "";
+}
+
+function resetCurrent() {
+  state.crests[activeCrestKey] = structuredClone(INITIAL_DATA.crests[activeCrestKey]);
+  selected = null; render();
+}
+
+function updateExport() {
+  const out = {
+    global: state.global,
+    vesticrest: state.vesticrest,
+    crests: {}
+  };
+  for (const [k, c] of Object.entries(state.crests)) {
+    out.crests[k] = {
+      offsetX: c.offsetX || 0,
+      offsetY: c.offsetY || 0,
+      size: c.size || state.global.crestBaseSize,
+      slots: c.slots.map(s => ({ color: s.color, index: s.index, x: s.x, y: s.y }))
+    };
+  }
+  document.getElementById("outJson").value = JSON.stringify(out, null, 2);
+}
+
+function copyJson() {
+  const ta = document.getElementById("outJson");
+  ta.select();
+  navigator.clipboard?.writeText(ta.value).catch(() => document.execCommand("copy"));
+  alert("已复制全部精确布局 JSON！直接粘贴发给架构师即可一键写入 Mod。");
+}
+
+initTabs();
+syncGlobalInputs();
+render();
+</script>
+</body>
+</html>

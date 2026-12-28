@@ -63,6 +63,11 @@ public sealed class HornetBeastBindPower : ModPowerTemplate
     {
         get
         {
+            if (!base.IsMutable || base.Owner == null)
+            {
+                return new LocString("powers", base.Id.Entry + ".preview");
+            }
+
             LocString description = new("powers", base.Id.Entry + ".description");
             Data? data = base.IsMutable ? GetInternalData<Data>() : null;
             description.Add("HealPerHit", (int)(data?.HealPerHit ?? DefaultHealPerHit));

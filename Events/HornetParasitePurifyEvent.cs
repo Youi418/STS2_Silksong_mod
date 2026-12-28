@@ -36,6 +36,7 @@ public sealed class HornetParasitePurifyEvent : ModEventTemplate
 
     private const int GuestGoldReward = 50;
     private const int SurgeryCost = 100;
+    private const decimal ClinicHealAmount = 10m;
 
     public override EventAssetProfile AssetProfile => new(
         InitialPortraitPath: SilksongAssetPaths.ExistsOrPlaceholder(
@@ -108,6 +109,7 @@ public sealed class HornetParasitePurifyEvent : ModEventTemplate
         {
             return
             [
+                new EventOption(this, RestAtClinicAsync, InitialOptionKey("REST_AT_CLINIC")),
                 new EventOption(this, IgnoreHimAsync, InitialOptionKey("IGNORE_HIM"))
             ];
         }
@@ -125,6 +127,7 @@ public sealed class HornetParasitePurifyEvent : ModEventTemplate
         return
         [
             surgeryOption,
+            new EventOption(this, RestAtClinicAsync, InitialOptionKey("REST_AT_CLINIC")),
             new EventOption(this, IgnoreHimAsync, InitialOptionKey("IGNORE_HIM"))
         ];
     }
@@ -134,8 +137,21 @@ public sealed class HornetParasitePurifyEvent : ModEventTemplate
         return
         [
             new EventOption(this, TakeOfferingAsync, InitialOptionKey("TAKE_OFFERING")),
+            new EventOption(this, RestAtClinicAsync, InitialOptionKey("REST_AT_CLINIC")),
             new EventOption(this, LeaveQuietlyAsync, InitialOptionKey("LEAVE_QUIETLY"))
         ];
+    }
+
+    private async Task RestAtClinicAsync()
+    {
+        Player? owner = base.Owner;
+        if (owner == null)
+        {
+            return;
+        }
+
+        await CreatureCmd.Heal(owner.Creature, ClinicHealAmount);
+        SetEventFinished(PageDescription("REST_AT_CLINIC"));
     }
 
     private async Task SurgeryAsync()

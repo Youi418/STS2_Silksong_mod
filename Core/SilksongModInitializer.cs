@@ -215,7 +215,6 @@ public static class SilksongModInitializer
             .Relic<HornetRelicPool, HornetWitchCrest>()
             // 首战可选遗物【畸芽】（Event 稀有度，整局第 1 场战斗后由织者纺锤追加 1 次可选奖励）
             .Relic<HornetRelicPool, HornetTwistedBudRelic>()
-            .Relic<HornetRelicPool, HornetDebugFullSilkRelic>() // TODO(TEMP-TEST): 仅测试用临时遗物，验收后移除
             // 大黄蜂专属遗物池（Phase 6A）：5 件常规/稀有/Boss 遗物 + 3 件战后收集叠加遗物
             .Relic<HornetRelicPool, HornetDriftersCloakRelic>()
             .Relic<HornetRelicPool, HornetPlasmiumGlandRelic>()
@@ -337,6 +336,8 @@ public static class SilksongModInitializer
         hornetRulePatcher.RegisterPatch<HornetLockedDeckCardRemoveGuardPatch>();
         hornetRulePatcher.RegisterPatch<HornetLockedDeckCardTransformGuardPatch>();
         hornetRulePatcher.RegisterPatch<HornetCrestInventorySyncPatch>();
+        hornetRulePatcher.RegisterPatch<HornetCrestRelicHolderRefreshPatch>();
+        hornetRulePatcher.RegisterPatch<HornetCrestRelicNodeReloadPatch>();
         hornetRulePatcher.RegisterPatch<HornetMagmaBellPreventLoseMaxHpPatch>();
         hornetRulePatcher.RegisterPatch<HornetRelicInventoryAnimateRedirectPatch>();
         hornetRulePatcher.RegisterPatch<HornetMerchantShopPatch>();
@@ -370,5 +371,7 @@ public static class SilksongModInitializer
         Characters.HornetCreatureVisuals.ReleaseCachedAssets();
         Audio.HornetCombatAudio.ReleaseCachedStreams();
         Patches.HornetCardVisuals.ReleaseCachedResources();
+        UI.CrestMenu.HornetCrestLayoutData.ReleaseCachedResources();
+        UI.CrestMenu.HornetCrestSlotNode.ReleaseSharedResources();
     }
 }

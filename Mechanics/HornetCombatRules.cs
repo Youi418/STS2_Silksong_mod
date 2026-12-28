@@ -8,7 +8,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 namespace SilksongMod.Mechanics;
 
 /// <summary>
-/// 大黄蜂（Hornet）专属战斗规则底座（严格独立于小黄蜂六身位规则类）：
+/// 大黄蜂（Hornet）专属战斗规则底座：
 /// - 穿盾受击底线：先正常结算格挡，仅对实际穿盾待扣生命值生效；
 ///   单段穿盾掉血封顶 <see cref="MaxUnblockedHpLossPerHit"/>（20）；
 ///   单只敌人的单次行动中，大黄蜂至多承受 <see cref="MaxEnemyUnblockedHitsPerMove"/>（3）段穿盾扣血，

@@ -73,6 +73,15 @@ public static class HornetCombatAudio
         }
     }
 
+    /// <summary>
+    /// 读取当前游戏设置下与 <see cref="PlaySfxIfExists"/> 完全一致的 SFX 音量（dB），
+    /// 供纹章界面等独立 <see cref="AudioStreamPlayer"/> 复用的长生命周期音频使用。
+    /// </summary>
+    public static float GetSfxVolumeDb(float gainOffsetDb = 0f)
+    {
+        return HornetCombatAudioController.ComputeVolumeDb(gainOffsetDb);
+    }
+
     private static HornetCombatAudioController? EnsureController()
     {
         if (_controller != null && GodotObject.IsInstanceValid(_controller) && _controller.IsInsideTree())
@@ -326,7 +335,7 @@ internal partial class HornetCombatAudioController : Node
         return Mathf.Clamp(value / DefaultSliderValue, 0f, 2f);
     }
 
-    private static float ComputeVolumeDb(float gainOffsetDb = 0f)
+    internal static float ComputeVolumeDb(float gainOffsetDb = 0f)
     {
         float master = ReadSetting(static s => s.VolumeMaster);
         float sfx = ReadSetting(static s => s.VolumeSfx);

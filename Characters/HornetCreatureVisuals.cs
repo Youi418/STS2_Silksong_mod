@@ -56,6 +56,12 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
     /// <summary>syringe_inject（生质液瓶）：Syringe_Antic 5 + Hit 3 + End 1 帧 @13 FPS ≈ 0.69s，0.38s 扎入。</summary>
     public const float SyringeInjectFps = 13f;
 
+    /// <summary>女巫纹章缚丝蓄力本体动作：bind_charge_witch（原版 BindCharge_Witch，10 帧 @18 FPS ≈ 0.556s）。</summary>
+    public const string BindChargeWitchAnimName = "bind_charge_witch";
+
+    /// <summary>女巫缚丝蓄力本体动作帧率（10 帧 @18 FPS）。</summary>
+    public const float BindChargeWitchFps = 18f;
+
     private const string SpriteRootPath = "Visuals/SpriteRoot";
     private const string BodySpritePath = SpriteRootPath + "/AnimatedSprite2D";
     private const string IdleAnimation = "Idle";
@@ -186,11 +192,25 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
 
                 PreloadForCard(card);
             }
+
+            // 女巫缚丝专属素材仅在玩家持有女巫纹章时轻预热（覆盖纹章切换/储备缚丝触发的场景）。
+            if (player.GetRelic<SilksongMod.Relics.HornetWitchCrest>() != null)
+            {
+                PreloadWitchBindAssets();
+            }
         }
         catch (Exception ex)
         {
             Log.Warn($"[SilksongMod] 按牌组轻预热大黄蜂战斗素材失败（已忽略）: {ex.Message}");
         }
+    }
+
+    /// <summary>女巫缚丝专属轻预热：蓄力本体 10 帧、原版黑藤甩抽 11 帧与爆裂音效。</summary>
+    private static void PreloadWitchBindAssets()
+    {
+        GetOrLoadBodyFrames(BindChargeWitchAnimName);
+        HornetCombatAudio.PreloadSfx(SilksongAssetPaths.WitchBindVineBurstSfx);
+        SilksongMod.Vfx.HornetCombatVfx.PreloadWitchBindVfx();
     }
 
     private static void PreloadForCard(MegaCrit.Sts2.Core.Models.CardModel card)
@@ -363,6 +383,10 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
             case SilksongMod.Cards.HornetSpiderClimb:
                 GetOrLoadBodyFrames("hornet_defend");
                 HornetCombatAudio.PreloadSfx(SilksongAssetPaths.HornetDefendSfx);
+                break;
+            case SilksongMod.Cards.HornetWitchBind:
+                // 女巫缚丝使用专属 bind_charge_witch 与漆黑藤蔓触须，不加载通用 hunter_bind 白丝；
+                // 专属素材由 PreloadForPlayerDeck 在玩家持有女巫纹章时统一预热。
                 break;
             case SilksongMod.Cards.HornetCrestBindCard:
                 GetOrLoadBodyFrames("hunter_bind");
@@ -984,7 +1008,15 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
             return false;
         }
 
-        return CheckPathExistsCached(SilksongAssetPaths.HornetCombatAnimFrame(animName, 0));
+        return CheckPathExistsCached(GetBodyFramePath(animName, 0));
+    }
+
+    /// <summary>按动作名解析本体序列帧路径（女巫缚丝蓄力使用 characters/hornet/bind_charge_witch/000.png 约定，其余沿用 combat 序列帧）。</summary>
+    private static string GetBodyFramePath(string animName, int frameIndex)
+    {
+        return string.Equals(animName, BindChargeWitchAnimName, StringComparison.Ordinal)
+            ? SilksongAssetPaths.HornetBindChargeWitchFrame(frameIndex)
+            : SilksongAssetPaths.HornetCombatAnimFrame(animName, frameIndex);
     }
 
     /// <summary>磁盘上是否存在指定战斗特效的序列帧（至少 _00；结果缓存避免重复查盘）。</summary>
@@ -1322,7 +1354,7 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
         }
 
         List<Texture2D> loaded = LoadFrameSequence(
-            frameIndex => SilksongAssetPaths.HornetCombatAnimFrame(animName, frameIndex));
+            frameIndex => GetBodyFramePath(animName, frameIndex));
         SharedBodyFrameCache[animName] = loaded;
         return loaded;
     }

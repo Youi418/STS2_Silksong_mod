@@ -1,0 +1,531 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>八大纹章候选高清图总览（点击选中 → 复制清单发给架构师）</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 18px; background: #0a0b10; color: #efe7d4; font-family: "Microsoft YaHei", sans-serif; }
+  h1 { margin: 0 0 8px 0; font-size: 18px; color: #f0c674; }
+  .bar { position: sticky; top: 0; z-index: 10; background: #12141e; border: 1px solid #2c2f42; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .btn { background: #8a6423; color: #fff; border: 1px solid #f0c674; padding: 6px 14px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+  .btn.sec { background: #262a3d; border-color: #464e70; font-weight: normal; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .item { position: relative; background: #141722; border: 2px solid #2b2f44; border-radius: 8px; padding: 10px; cursor: pointer; transition: 0.12s; }
+  .item:hover { border-color: #7ADEEB; }
+  .item.selected { border-color: #f0c674; background: #252016; box-shadow: 0 0 14px rgba(240,198,116,0.35); }
+  .badge { position: absolute; top: 8px; left: 8px; background: #000000cc; color: #f0c674; font-weight: bold; padding: 2px 7px; border-radius: 4px; font-size: 13px; }
+  .tag { position: absolute; top: 8px; right: 8px; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
+  .tag.main { background: #254a3a; color: #9be8b8; }
+  .tag.glow { background: #4a3d1e; color: #ffd98a; }
+  .tag.sil  { background: #2c2f42; color: #a8b0c8; }
+  .img-box { height: 190px; display: flex; align-items: center; justify-content: center; background: #08090d; border-radius: 5px; margin-top: 22px; padding: 8px; }
+  .img-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .name { margin-top: 8px; font-size: 12px; color: #efe7d4; word-break: break-all; }
+  .meta { margin-top: 2px; font-size: 11px; color: #8c93ab; }
+  #pickedText { flex: 1; min-width: 240px; font-size: 12px; color: #9be8b8; }
+</style>
+</head>
+<body>
+  <h1>八大纹章候选高清图总览（已自动过滤 32×32 缩略图，共 66 张）</h1>
+  <div class="bar">
+    <button class="btn" onclick="copyPicked()">一键复制已选清单</button>
+    <button class="btn sec" onclick="clearPicked()">清空选择</button>
+    <button class="btn sec" onclick="filterKind('all')">全部</button>
+    <button class="btn sec" onclick="filterKind('main')">仅看本体</button>
+    <button class="btn sec" onclick="filterKind('glow')">仅看辉光</button>
+    <div id="pickedText">点击任意图片选中（可直接报编号 #X，或点「一键复制已选清单」发给我）</div>
+  </div>
+  <div class="grid" id="grid">
+  <div class="item" onclick="toggleSelect(this, '1', 'Crest__0000_reaper_sil.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0000_reaper_sil.png')">
+    <div class="badge">#1</div>
+    <span class="tag sil">剪影 Sil</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0000_reaper_sil.png" alt="Crest__0000_reaper_sil.png" /></div>
+    <div class="name">Crest__0000_reaper_sil.png</div>
+    <div class="meta">292 × 236 · 10.6 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '2', 'Crest__0000_reaper_sil.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0000_reaper_sil.png')">
+    <div class="badge">#2</div>
+    <span class="tag sil">剪影 Sil</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0000_reaper_sil.png" alt="Crest__0000_reaper_sil.png" /></div>
+    <div class="name">Crest__0000_reaper_sil.png</div>
+    <div class="meta">298 × 246 · 10.7 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '3', 'Crest__0000_warrior_equip_glow.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0000_warrior_equip_glow.png')">
+    <div class="badge">#3</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0000_warrior_equip_glow.png" alt="Crest__0000_warrior_equip_glow.png" /></div>
+    <div class="name">Crest__0000_warrior_equip_glow.png</div>
+    <div class="meta">211 × 209 · 21.7 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '4', 'Crest__0000_warrior_equip_glow.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0000_warrior_equip_glow.png')">
+    <div class="badge">#4</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0000_warrior_equip_glow.png" alt="Crest__0000_warrior_equip_glow.png" /></div>
+    <div class="name">Crest__0000_warrior_equip_glow.png</div>
+    <div class="meta">211 × 201 · 21.6 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '5', 'Crest__0001_reaper_equip_glow.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0001_reaper_equip_glow.png')">
+    <div class="badge">#5</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0001_reaper_equip_glow.png" alt="Crest__0001_reaper_equip_glow.png" /></div>
+    <div class="name">Crest__0001_reaper_equip_glow.png</div>
+    <div class="meta">252 × 210 · 17.3 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '6', 'Crest__0001_reaper_equip_glow.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0001_reaper_equip_glow.png')">
+    <div class="badge">#6</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0001_reaper_equip_glow.png" alt="Crest__0001_reaper_equip_glow.png" /></div>
+    <div class="name">Crest__0001_reaper_equip_glow.png</div>
+    <div class="meta">260 × 219 · 17.5 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '7', 'Crest__0001_wanderer_sil.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0001_wanderer_sil.png')">
+    <div class="badge">#7</div>
+    <span class="tag sil">剪影 Sil</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0001_wanderer_sil.png" alt="Crest__0001_wanderer_sil.png" /></div>
+    <div class="name">Crest__0001_wanderer_sil.png</div>
+    <div class="meta">218 × 307 · 11.3 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '8', 'Crest__0002_wanderer_equip_glow.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0002_wanderer_equip_glow.png')">
+    <div class="badge">#8</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0002_wanderer_equip_glow.png" alt="Crest__0002_wanderer_equip_glow.png" /></div>
+    <div class="name">Crest__0002_wanderer_equip_glow.png</div>
+    <div class="meta">171 × 234 · 16.3 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '9', 'Crest__0002_wanderer_equip_glow.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0002_wanderer_equip_glow.png')">
+    <div class="badge">#9</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0002_wanderer_equip_glow.png" alt="Crest__0002_wanderer_equip_glow.png" /></div>
+    <div class="name">Crest__0002_wanderer_equip_glow.png</div>
+    <div class="meta">178 × 272 · 16.6 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '10', 'Crest__0002_warrior_sil.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0002_warrior_sil.png')">
+    <div class="badge">#10</div>
+    <span class="tag sil">剪影 Sil</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0002_warrior_sil.png" alt="Crest__0002_warrior_sil.png" /></div>
+    <div class="name">Crest__0002_warrior_sil.png</div>
+    <div class="meta">258 × 242 · 12.3 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '11', 'Crest__0003_witch_equip_glow.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0003_witch_equip_glow.png')">
+    <div class="badge">#11</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0003_witch_equip_glow.png" alt="Crest__0003_witch_equip_glow.png" /></div>
+    <div class="name">Crest__0003_witch_equip_glow.png</div>
+    <div class="meta">255 × 271 · 29.9 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '12', 'Crest__0003_witch_equip_glow.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0003_witch_equip_glow.png')">
+    <div class="badge">#12</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0003_witch_equip_glow.png" alt="Crest__0003_witch_equip_glow.png" /></div>
+    <div class="name">Crest__0003_witch_equip_glow.png</div>
+    <div class="meta">251 × 261 · 29.7 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '13', 'Crest__0004_reaper.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0004_reaper.png')">
+    <div class="badge">#13</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0004_reaper.png" alt="Crest__0004_reaper.png" /></div>
+    <div class="name">Crest__0004_reaper.png</div>
+    <div class="meta">579 × 463 · 61 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '14', 'Crest__0004_spell_equip_glow.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0004_spell_equip_glow.png')">
+    <div class="badge">#14</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0004_spell_equip_glow.png" alt="Crest__0004_spell_equip_glow.png" /></div>
+    <div class="name">Crest__0004_spell_equip_glow.png</div>
+    <div class="meta">250 × 260 · 28.6 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '15', 'Crest__0004_spell_equip_glow.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0004_spell_equip_glow.png')">
+    <div class="badge">#15</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0004_spell_equip_glow.png" alt="Crest__0004_spell_equip_glow.png" /></div>
+    <div class="name">Crest__0004_spell_equip_glow.png</div>
+    <div class="meta">257 × 266 · 28.8 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '16', 'Crest__0005_hunter_old.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0005_hunter_old.png')">
+    <div class="badge">#16</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0005_hunter_old.png" alt="Crest__0005_hunter_old.png" /></div>
+    <div class="name">Crest__0005_hunter_old.png</div>
+    <div class="meta">566 × 573 · 127.1 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '17', 'Crest__0006_hunter_lvl2_equip_glow.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0006_hunter_lvl2_equip_glow.png')">
+    <div class="badge">#17</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0006_hunter_lvl2_equip_glow.png" alt="Crest__0006_hunter_lvl2_equip_glow.png" /></div>
+    <div class="name">Crest__0006_hunter_lvl2_equip_glow.png</div>
+    <div class="meta">202 × 206 · 20.7 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '18', 'Crest__0006_hunter_lvl2_equip_glow.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0006_hunter_lvl2_equip_glow.png')">
+    <div class="badge">#18</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0006_hunter_lvl2_equip_glow.png" alt="Crest__0006_hunter_lvl2_equip_glow.png" /></div>
+    <div class="name">Crest__0006_hunter_lvl2_equip_glow.png</div>
+    <div class="meta">202 × 240 · 20.9 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '19', 'Crest__0006_wanderer.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0006_wanderer.png')">
+    <div class="badge">#19</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0006_wanderer.png" alt="Crest__0006_wanderer.png" /></div>
+    <div class="name">Crest__0006_wanderer.png</div>
+    <div class="meta">433 × 668 · 76.8 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '20', 'Crest__0006_wanderer.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0006_wanderer.png')">
+    <div class="badge">#20</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0006_wanderer.png" alt="Crest__0006_wanderer.png" /></div>
+    <div class="name">Crest__0006_wanderer.png</div>
+    <div class="meta">433 × 604 · 76.2 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '21', 'Crest__0006_witch.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0006_witch.png')">
+    <div class="badge">#21</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0006_witch.png" alt="Crest__0006_witch.png" /></div>
+    <div class="name">Crest__0006_witch.png</div>
+    <div class="meta">580 × 613 · 109.2 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '22', 'Crest__0006_witch_sil.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0006_witch_sil.png')">
+    <div class="badge">#22</div>
+    <span class="tag sil">剪影 Sil</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0006_witch_sil.png" alt="Crest__0006_witch_sil.png" /></div>
+    <div class="name">Crest__0006_witch_sil.png</div>
+    <div class="meta">295 × 311 · 16.5 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '23', 'Crest__0006_witch_sil.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0006_witch_sil.png')">
+    <div class="badge">#23</div>
+    <span class="tag sil">剪影 Sil</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0006_witch_sil.png" alt="Crest__0006_witch_sil.png" /></div>
+    <div class="name">Crest__0006_witch_sil.png</div>
+    <div class="meta">294 × 311 · 16.5 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '24', 'Crest__0007_warrior.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0007_warrior.png')">
+    <div class="badge">#24</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0007_warrior.png" alt="Crest__0007_warrior.png" /></div>
+    <div class="name">Crest__0007_warrior.png</div>
+    <div class="meta">627 × 574 · 87.8 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '25', 'Crest__0007_warrior.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0007_warrior.png')">
+    <div class="badge">#25</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0007_warrior.png" alt="Crest__0007_warrior.png" /></div>
+    <div class="name">Crest__0007_warrior.png</div>
+    <div class="meta">521 × 488 · 85.7 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '26', 'Crest__0009_spell_full.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0009_spell_full.png')">
+    <div class="badge">#26</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0009_spell_full.png" alt="Crest__0009_spell_full.png" /></div>
+    <div class="name">Crest__0009_spell_full.png</div>
+    <div class="meta">305 × 340 · 15.7 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '27', 'Crest__0009_spell_full.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0009_spell_full.png')">
+    <div class="badge">#27</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0009_spell_full.png" alt="Crest__0009_spell_full.png" /></div>
+    <div class="name">Crest__0009_spell_full.png</div>
+    <div class="meta">286 × 294 · 15.3 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '28', 'Crest__0010_spell.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0010_spell.png')">
+    <div class="badge">#28</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0010_spell.png" alt="Crest__0010_spell.png" /></div>
+    <div class="name">Crest__0010_spell.png</div>
+    <div class="meta">597 × 633 · 133.1 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '29', 'Crest__0010_spell.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0010_spell.png')">
+    <div class="badge">#29</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0010_spell.png" alt="Crest__0010_spell.png" /></div>
+    <div class="name">Crest__0010_spell.png</div>
+    <div class="meta">569 × 588 · 131.9 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '30', 'Crest__0013_hunter_lvl2_full.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0013_hunter_lvl2_full.png')">
+    <div class="badge">#30</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0013_hunter_lvl2_full.png" alt="Crest__0013_hunter_lvl2_full.png" /></div>
+    <div class="name">Crest__0013_hunter_lvl2_full.png</div>
+    <div class="meta">237 × 287 · 9 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '31', 'Crest__0013_hunter_lvl2_full.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0013_hunter_lvl2_full.png')">
+    <div class="badge">#31</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0013_hunter_lvl2_full.png" alt="Crest__0013_hunter_lvl2_full.png" /></div>
+    <div class="name">Crest__0013_hunter_lvl2_full.png</div>
+    <div class="meta">224 × 226 · 8.6 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '32', 'Crest__0014_hunter_lvl2.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0014_hunter_lvl2.png')">
+    <div class="badge">#32</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0014_hunter_lvl2.png" alt="Crest__0014_hunter_lvl2.png" /></div>
+    <div class="name">Crest__0014_hunter_lvl2.png</div>
+    <div class="meta">427 × 430 · 85.4 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '33', 'Crest__0014_hunter_lvl2.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0014_hunter_lvl2.png')">
+    <div class="badge">#33</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0014_hunter_lvl2.png" alt="Crest__0014_hunter_lvl2.png" /></div>
+    <div class="name">Crest__0014_hunter_lvl2.png</div>
+    <div class="meta">427 × 512 · 86.1 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '34', 'Crest__0014_hunter_lvl3.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0014_hunter_lvl3.png')">
+    <div class="badge">#34</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0014_hunter_lvl3.png" alt="Crest__0014_hunter_lvl3.png" /></div>
+    <div class="name">Crest__0014_hunter_lvl3.png</div>
+    <div class="meta">505 × 500 · 83.3 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '35', 'Crest__0014_hunter_lvl3.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0014_hunter_lvl3.png')">
+    <div class="badge">#35</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0014_hunter_lvl3.png" alt="Crest__0014_hunter_lvl3.png" /></div>
+    <div class="name">Crest__0014_hunter_lvl3.png</div>
+    <div class="meta">511 × 649 · 84.9 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '36', 'Crest__0014_hunter_lvl3_equip_glow.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0014_hunter_lvl3_equip_glow.png')">
+    <div class="badge">#36</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0014_hunter_lvl3_equip_glow.png" alt="Crest__0014_hunter_lvl3_equip_glow.png" /></div>
+    <div class="name">Crest__0014_hunter_lvl3_equip_glow.png</div>
+    <div class="meta">235 × 295 · 29.3 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '37', 'Crest__0014_hunter_lvl3_equip_glow.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0014_hunter_lvl3_equip_glow.png')">
+    <div class="badge">#37</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0014_hunter_lvl3_equip_glow.png" alt="Crest__0014_hunter_lvl3_equip_glow.png" /></div>
+    <div class="name">Crest__0014_hunter_lvl3_equip_glow.png</div>
+    <div class="meta">223 × 221 · 28.7 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '38', 'Crest__0014_hunter_lvl3_silhouette.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0014_hunter_lvl3_silhouette.png')">
+    <div class="badge">#38</div>
+    <span class="tag sil">剪影 Sil</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0014_hunter_lvl3_silhouette.png" alt="Crest__0014_hunter_lvl3_silhouette.png" /></div>
+    <div class="name">Crest__0014_hunter_lvl3_silhouette.png</div>
+    <div class="meta">256 × 325 · 11.1 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '39', 'Crest__0014_hunter_lvl3_silhouette.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0014_hunter_lvl3_silhouette.png')">
+    <div class="badge">#39</div>
+    <span class="tag sil">剪影 Sil</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0014_hunter_lvl3_silhouette.png" alt="Crest__0014_hunter_lvl3_silhouette.png" /></div>
+    <div class="name">Crest__0014_hunter_lvl3_silhouette.png</div>
+    <div class="meta">255 × 253 · 10.7 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '40', 'Crest__0014_hunter_lvl4.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0014_hunter_lvl4.png')">
+    <div class="badge">#40</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0014_hunter_lvl4.png" alt="Crest__0014_hunter_lvl4.png" /></div>
+    <div class="name">Crest__0014_hunter_lvl4.png</div>
+    <div class="meta">481 × 663 · 89.6 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '41', 'Crest__0014_hunter_lvl4.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0014_hunter_lvl4.png')">
+    <div class="badge">#41</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0014_hunter_lvl4.png" alt="Crest__0014_hunter_lvl4.png" /></div>
+    <div class="name">Crest__0014_hunter_lvl4.png</div>
+    <div class="meta">468 × 495 · 88.1 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '42', 'Crest__0014_hunter_lvl4_equip_glow.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0014_hunter_lvl4_equip_glow.png')">
+    <div class="badge">#42</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0014_hunter_lvl4_equip_glow.png" alt="Crest__0014_hunter_lvl4_equip_glow.png" /></div>
+    <div class="name">Crest__0014_hunter_lvl4_equip_glow.png</div>
+    <div class="meta">218 × 300 · 18.3 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '43', 'Crest__0014_hunter_lvl4_equip_glow.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0014_hunter_lvl4_equip_glow.png')">
+    <div class="badge">#43</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0014_hunter_lvl4_equip_glow.png" alt="Crest__0014_hunter_lvl4_equip_glow.png" /></div>
+    <div class="name">Crest__0014_hunter_lvl4_equip_glow.png</div>
+    <div class="meta">199 × 215 · 17.6 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '44', 'Crest__0014_hunter_lvl4_silhouette.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0014_hunter_lvl4_silhouette.png')">
+    <div class="badge">#44</div>
+    <span class="tag sil">剪影 Sil</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0014_hunter_lvl4_silhouette.png" alt="Crest__0014_hunter_lvl4_silhouette.png" /></div>
+    <div class="name">Crest__0014_hunter_lvl4_silhouette.png</div>
+    <div class="meta">249 × 340 · 11 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '45', 'Crest__0014_hunter_lvl4_silhouette.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0014_hunter_lvl4_silhouette.png')">
+    <div class="badge">#45</div>
+    <span class="tag sil">剪影 Sil</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0014_hunter_lvl4_silhouette.png" alt="Crest__0014_hunter_lvl4_silhouette.png" /></div>
+    <div class="name">Crest__0014_hunter_lvl4_silhouette.png</div>
+    <div class="meta">237 × 254 · 10.5 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '46', 'Crest__0015_toolmaster_equip_glow.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0015_toolmaster_equip_glow.png')">
+    <div class="badge">#46</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0015_toolmaster_equip_glow.png" alt="Crest__0015_toolmaster_equip_glow.png" /></div>
+    <div class="name">Crest__0015_toolmaster_equip_glow.png</div>
+    <div class="meta">258 × 294 · 39.1 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '47', 'Crest__0016_toolmaster_full.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0016_toolmaster_full.png')">
+    <div class="badge">#47</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0016_toolmaster_full.png" alt="Crest__0016_toolmaster_full.png" /></div>
+    <div class="name">Crest__0016_toolmaster_full.png</div>
+    <div class="meta">280 × 317 · 18.7 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '48', 'Crest__0016_toolmaster_full.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0016_toolmaster_full.png')">
+    <div class="badge">#48</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0016_toolmaster_full.png" alt="Crest__0016_toolmaster_full.png" /></div>
+    <div class="name">Crest__0016_toolmaster_full.png</div>
+    <div class="meta">280 × 307 · 18.6 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '49', 'Crest__0017_toolmaster.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest__0017_toolmaster.png')">
+    <div class="badge">#49</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest__0017_toolmaster.png" alt="Crest__0017_toolmaster.png" /></div>
+    <div class="name">Crest__0017_toolmaster.png</div>
+    <div class="meta">560 × 612 · 111.2 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '50', 'Crest__0017_toolmaster.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Crest__0017_toolmaster.png')">
+    <div class="badge">#50</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Crest__0017_toolmaster.png" alt="Crest__0017_toolmaster.png" /></div>
+    <div class="name">Crest__0017_toolmaster.png</div>
+    <div class="meta">560 × 634 · 111.5 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '51', 'crest_glow_reaper.png', 'D:\\\\silksong_dump\\\\Sprite\\\\crest_glow_reaper.png')">
+    <div class="badge">#51</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/crest_glow_reaper.png" alt="crest_glow_reaper.png" /></div>
+    <div class="name">crest_glow_reaper.png</div>
+    <div class="meta">235 × 194 · 26.7 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '52', 'crest_glow_seafarer.png', 'D:\\\\silksong_dump\\\\Sprite\\\\crest_glow_seafarer.png')">
+    <div class="badge">#52</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/crest_glow_seafarer.png" alt="crest_glow_seafarer.png" /></div>
+    <div class="name">crest_glow_seafarer.png</div>
+    <div class="meta">298 × 390 · 27.3 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '53', 'crest_glow_toolmaster.png', 'D:\\\\silksong_dump\\\\Sprite\\\\crest_glow_toolmaster.png')">
+    <div class="badge">#53</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/crest_glow_toolmaster.png" alt="crest_glow_toolmaster.png" /></div>
+    <div class="name">crest_glow_toolmaster.png</div>
+    <div class="meta">225 × 256 · 37.8 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '54', 'crest_glow_wanderer.png', 'D:\\\\silksong_dump\\\\Sprite\\\\crest_glow_wanderer.png')">
+    <div class="badge">#54</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/crest_glow_wanderer.png" alt="crest_glow_wanderer.png" /></div>
+    <div class="name">crest_glow_wanderer.png</div>
+    <div class="meta">178 × 252 · 34.9 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '55', 'crest_glow_warrior.png', 'D:\\\\silksong_dump\\\\Sprite\\\\crest_glow_warrior.png')">
+    <div class="badge">#55</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/crest_glow_warrior.png" alt="crest_glow_warrior.png" /></div>
+    <div class="name">crest_glow_warrior.png</div>
+    <div class="meta">226 × 214 · 31.3 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '56', 'Crest_Seafarer.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest_Seafarer.png')">
+    <div class="badge">#56</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest_Seafarer.png" alt="Crest_Seafarer.png" /></div>
+    <div class="name">Crest_Seafarer.png</div>
+    <div class="meta">523 × 570 · 78.1 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '57', 'Crest_Seafarer_Glow.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest_Seafarer_Glow.png')">
+    <div class="badge">#57</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest_Seafarer_Glow.png" alt="Crest_Seafarer_Glow.png" /></div>
+    <div class="name">Crest_Seafarer_Glow.png</div>
+    <div class="meta">262 × 280 · 37.9 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '58', 'Crest_Seafarer_lvl2.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest_Seafarer_lvl2.png')">
+    <div class="badge">#58</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest_Seafarer_lvl2.png" alt="Crest_Seafarer_lvl2.png" /></div>
+    <div class="name">Crest_Seafarer_lvl2.png</div>
+    <div class="meta">589 × 599 · 113.6 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '59', 'Crest_Seafarer_lvl2_Glow.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest_Seafarer_lvl2_Glow.png')">
+    <div class="badge">#59</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest_Seafarer_lvl2_Glow.png" alt="Crest_Seafarer_lvl2_Glow.png" /></div>
+    <div class="name">Crest_Seafarer_lvl2_Glow.png</div>
+    <div class="meta">255 × 260 · 40.1 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '60', 'Crest_Seafarer_lvl2_Silhouette.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest_Seafarer_lvl2_Silhouette.png')">
+    <div class="badge">#60</div>
+    <span class="tag sil">剪影 Sil</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest_Seafarer_lvl2_Silhouette.png" alt="Crest_Seafarer_lvl2_Silhouette.png" /></div>
+    <div class="name">Crest_Seafarer_lvl2_Silhouette.png</div>
+    <div class="meta">294 × 299 · 18.6 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '61', 'Crest_Seafarer_Silhouette.png', 'D:\\\\silksong_dump\\\\Sprite\\\\Crest_Seafarer_Silhouette.png')">
+    <div class="badge">#61</div>
+    <span class="tag sil">剪影 Sil</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/Sprite/Crest_Seafarer_Silhouette.png" alt="Crest_Seafarer_Silhouette.png" /></div>
+    <div class="name">Crest_Seafarer_Silhouette.png</div>
+    <div class="meta">263 × 288 · 14.2 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '62', 'cursed_crest_animated_glow.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\cursed_crest_animated_glow.png')">
+    <div class="badge">#62</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/cursed_crest_animated_glow.png" alt="cursed_crest_animated_glow.png" /></div>
+    <div class="name">cursed_crest_animated_glow.png</div>
+    <div class="meta">211 × 340 · 56.7 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '63', 'cursed_crest_animated0001.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\cursed_crest_animated0001.png')">
+    <div class="badge">#63</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/cursed_crest_animated0001.png" alt="cursed_crest_animated0001.png" /></div>
+    <div class="name">cursed_crest_animated0001.png</div>
+    <div class="meta">329 × 612 · 79.1 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '64', 'cursed_crest_extra_tool_socket.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\cursed_crest_extra_tool_socket.png')">
+    <div class="badge">#64</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/cursed_crest_extra_tool_socket.png" alt="cursed_crest_extra_tool_socket.png" /></div>
+    <div class="name">cursed_crest_extra_tool_socket.png</div>
+    <div class="meta">126 × 165 · 11.4 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '65', 'Slot_Lock__0000_Slot_Lock_Side_Glow.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Slot_Lock__0000_Slot_Lock_Side_Glow.png')">
+    <div class="badge">#65</div>
+    <span class="tag glow">辉光 Glow</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Slot_Lock__0000_Slot_Lock_Side_Glow.png" alt="Slot_Lock__0000_Slot_Lock_Side_Glow.png" /></div>
+    <div class="name">Slot_Lock__0000_Slot_Lock_Side_Glow.png</div>
+    <div class="meta">130 × 217 · 5.8 KB</div>
+  </div>
+  <div class="item" onclick="toggleSelect(this, '66', 'Slot_Lock__0001_Slot_Lock_Side.png', 'D:\\\\silksong_dump\\\\_all_extracted\\\\01_unity_sprites\\\\Atlases\\\\Crest\\\\Slot_Lock__0001_Slot_Lock_Side.png')">
+    <div class="badge">#66</div>
+    <span class="tag main">本体 Main</span>
+    <div class="img-box"><img src="file:///D:/silksong_dump/_all_extracted/01_unity_sprites/Atlases/Crest/Slot_Lock__0001_Slot_Lock_Side.png" alt="Slot_Lock__0001_Slot_Lock_Side.png" /></div>
+    <div class="name">Slot_Lock__0001_Slot_Lock_Side.png</div>
+    <div class="meta">130 × 217 · 4.7 KB</div>
+  </div>
+  </div>
+<script>
+const picked = new Map();
+function toggleSelect(el, id, name, path) {
+  if (picked.has(id)) { picked.delete(id); el.classList.remove('selected'); }
+  else { picked.set(id, { id, name, path }); el.classList.add('selected'); }
+  const arr = [...picked.values()].map(x => '#' + x.id + ' ' + x.name);
+  document.getElementById('pickedText').textContent = arr.length ? '已选：' + arr.join(' | ') : '未选择';
+}
+function clearPicked() {
+  picked.clear();
+  document.querySelectorAll('.item.selected').forEach(e => e.classList.remove('selected'));
+  document.getElementById('pickedText').textContent = '已清空';
+}
+function copyPicked() {
+  const lines = [...picked.values()].map(x => '#' + x.id + ' ' + x.name + ' => ' + x.path).join('\n');
+  if (!lines) { alert('请先点击选择图片！'); return; }
+  navigator.clipboard?.writeText(lines);
+  alert('已复制已选清单！直接粘贴发给架构师即可替换。');
+}
+function filterKind(k) {
+  document.querySelectorAll('.item').forEach(el => {
+    if (k === 'all') el.style.display = '';
+    else if (k === 'main') el.style.display = el.querySelector('.tag.main') ? '' : 'none';
+    else if (k === 'glow') el.style.display = el.querySelector('.tag.glow') ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>

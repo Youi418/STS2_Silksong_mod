@@ -2,16 +2,20 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Gold;
 using MegaCrit.Sts2.Core.Entities.Multiplayer;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Multiplayer.Serialization;
 using MegaCrit.Sts2.Core.Runs;
 using SilksongMod.Relics;
+using SilksongMod.UI;
 
 namespace SilksongMod.Mechanics;
 
@@ -24,6 +28,7 @@ public enum HornetCrestSyncOp : byte
     EquipUniversalSlot = 4,
     UnequipUniversalSlot = 5,
     UnlockGreySlot = 6,
+    PurchaseMemoryLocket = 7,
 }
 
 /// <summary>
@@ -75,7 +80,7 @@ public struct NetHornetCrestSyncAction : INetAction, IPacketSerializable
 }
 
 /// <summary>
-/// 【织者纺锤】纹章切换 / 主纹章槽位织入与卸下 / 蜕形纹章通用槽织入与卸下的联机同步动作。
+/// 【织者纺锤】纹章切换 / 主纹章槽位织入与卸下 / 蜕形纹章通用槽织入与卸下 / 商店购买忆境纪念盒的联机同步动作。
 /// 全端（Host + 全部 Client）在 <see cref="ExecuteAction"/> 中执行完全相同的确定性修改，
 /// 完成后统一调用 <see cref="HornetCrestRules.SyncPlayerCrestState"/>。
 /// </summary>
@@ -184,6 +189,27 @@ public sealed class HornetCrestSyncAction : GameAction
 
                     break;
                 }
+                case HornetCrestSyncOp.PurchaseMemoryLocket:
+                {
+                    if (_player == null || !WeaverSpindle.HasAnyLockedCrestSlot(_player))
+                    {
+                        break;
+                    }
+
+                    int price = HornetMemoryLocketShopButton.GetEffectivePrice(_player);
+                    if (_player.Gold < price)
+                    {
+                        break;
+                    }
+
+                    if (price > 0)
+                    {
+                        await PlayerCmd.LoseGold(price, _player, GoldLossType.Spent);
+                    }
+
+                    await RelicCmd.Obtain<HornetMemoryLocketRelic>(_player);
+                    break;
+                }
                 case HornetCrestSyncOp.UnlockGreySlot:
                 {
                     HornetMemoryLocketRelic? locket = _player.GetRelic<HornetMemoryLocketRelic>();
@@ -239,8 +265,9 @@ public sealed class HornetCrestSyncAction : GameAction
     /// 静态派发入口：将动作交给原生 ActionQueueSynchronizer 广播，等待全端执行完毕（或客户端本地回传实例执行完毕）。
     /// 单人/宿主模式等待 <see cref="GameAction.CompletionTask"/>；客户端原实例不会本地入队，
     /// 由广播回传创建的同一数据动作执行时通过本地等待桥接完成，避免 UI 永久挂起。
+    /// 客户端等待超过 8 秒未回传时清理等待项、记录警告并返回 <c>false</c>，避免界面流程死锁。
     /// </summary>
-    public static async Task DispatchAsync(
+    public static async Task<bool> DispatchAsync(
         Player player,
         HornetCrestSyncOp op,
         string crestId = "",
@@ -250,14 +277,14 @@ public sealed class HornetCrestSyncAction : GameAction
     {
         if (player == null)
         {
-            return;
+            return false;
         }
 
         RunManager? runManager = RunManager.Instance;
         ActionQueueSynchronizer? synchronizer = runManager?.ActionQueueSynchronizer;
         if (runManager == null || synchronizer == null)
         {
-            return;
+            return false;
         }
 
         string normalizedCrestId = crestId ?? string.Empty;
@@ -284,12 +311,22 @@ public sealed class HornetCrestSyncAction : GameAction
             synchronizer.RequestEnqueue(action);
             if (clientWait != null)
             {
-                await clientWait.Task;
+                Task<bool> replyTask = clientWait.Task;
+                Task timeoutTask = Task.Delay(TimeSpan.FromSeconds(8));
+                Task completedTask = await Task.WhenAny(replyTask, timeoutTask);
+                if (!ReferenceEquals(completedTask, replyTask))
+                {
+                    UnregisterClientWait(key, clientWait);
+                    Log.Warn($"[SilksongMod] 纹章同步等待超时（8s）：op={op} crest={normalizedCrestId} color={slotColor} card={normalizedCardId} slotIndex={slotIndex}");
+                    return false;
+                }
+
+                await replyTask;
+                return true;
             }
-            else
-            {
-                await action.CompletionTask;
-            }
+
+            await action.CompletionTask;
+            return true;
         }
         catch
         {

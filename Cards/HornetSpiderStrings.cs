@@ -30,6 +30,8 @@ public sealed class HornetSpiderStrings : HornetYellowToolCard
     {
     }
 
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
         HornetHoverTips.Combine(
             base.AdditionalHoverTips,

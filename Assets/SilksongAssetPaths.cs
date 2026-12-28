@@ -28,10 +28,6 @@ public static class SilksongAssetPaths
     public const string HornetCardFramePowerTexture =
         ModImageRoot + "/packed/common_ui/card/card_frame_hornet_power_s.png";
 
-    /// <summary>丝线特效层（673×866）：res://silksong_mod/images/card_overlays/hornet/hornet_silk_00.png</summary>
-    public const string HornetSilkOverlayTexture =
-        ModImageRoot + "/card_overlays/hornet/hornet_silk_00.png";
-
     /// <summary>丝线特效层覆盖场景（挂载到卡牌 OverlayContainer）：res://silksong_mod/scenes/cards/overlays/hornet_silk.tscn</summary>
     public const string HornetSilkOverlayScene =
         ModRoot + "/scenes/cards/overlays/hornet_silk.tscn";
@@ -45,10 +41,6 @@ public static class SilksongAssetPaths
     /// <summary>选人界面已解锁肖像/按钮立绘：res://silksong_mod/images/packed/character_select/char_select_hornet.png</summary>
     public static string CharacterSelectIcon(string characterId = CharacterId) =>
         $"{ModImageRoot}/packed/character_select/char_select_{characterId}.png";
-
-    /// <summary>选人界面未解锁肖像：res://silksong_mod/images/packed/character_select/char_select_hornet_locked.png</summary>
-    public static string CharacterSelectLockedIcon(string characterId = CharacterId) =>
-        $"{ModImageRoot}/packed/character_select/char_select_{characterId}_locked.png";
 
     /// <summary>
     /// 自建静态选人背景/立绘（原版使用 Spine 场景，不在 images 下；若改用静态图放这里）：
@@ -123,35 +115,33 @@ public static class SilksongAssetPaths
     /// <summary>事件 E3 · 阿特拉织巢·伊娃结果页插图：res://silksong_mod/images/events/hornet_eva_atla_after.png</summary>
     public static string HornetEvaAtlaAfterEventImage => EventImage("hornet_eva_atla_after.png");
 
-    /// <summary>联机宝箱猜拳手势（gesture: point / rock / paper / scissors）。</summary>
-    public static string MultiplayerHand(string gesture, string characterId = CharacterId) =>
-        $"{ModImageRoot}/ui/hands/multiplayer_hand_{characterId}_{gesture}.png";
-
-    /// <summary>战斗能量球分层贴图（layer: 1..5）：.../ui/combat/energy_counters/hornet/hornet_orb_layer_1.png</summary>
-    public static string EnergyCounterLayer(int layer, string characterId = CharacterId) =>
-        $"{ModImageRoot}/ui/combat/energy_counters/{characterId}/{characterId}_orb_layer_{layer}.png";
-
     /// <summary>战斗左下角能量计数器场景：res://silksong_mod/scenes/combat/energy_counters/hornet_energy_counter.tscn</summary>
     public const string HornetEnergyCounterScene =
         ModRoot + "/scenes/combat/energy_counters/hornet_energy_counter.tscn";
 
-    /// <summary>角色斩击/特效贴图：res://silksong_mod/images/vfx/characters/hornet_slash_base.png</summary>
-    public static string CharacterSlashTexture(string characterId = CharacterId) =>
-        $"{ModImageRoot}/vfx/characters/{characterId}_slash_base.png";
-
     /// <summary>战斗视觉根场景（非 Spine 序列帧）：res://silksong_mod/scenes/creature_visuals/hornet.tscn</summary>
     public const string HornetCreatureVisualsScene =
         ModRoot + "/scenes/creature_visuals/hornet.tscn";
-
-    /// <summary>大黄蜂 Idle 序列帧（索引 0..5，12 fps）：.../images/creature_visuals/hornet/idle/hornet_idle_00.png</summary>
-    public static string HornetCreatureIdleFrame(int frameIndex, string characterId = CharacterId) =>
-        $"{ModImageRoot}/creature_visuals/{characterId}/idle/{characterId}_idle_{frameIndex:00}.png";
 
     /// <summary>
     /// 大黄蜂战斗动作动态序列帧：.../images/creature_visuals/hornet/{animName}/{animName}_00.png（_01, _02 ...）
     /// </summary>
     public static string HornetCombatAnimFrame(string animName, int frameIndex, string characterId = CharacterId) =>
         $"{ModImageRoot}/creature_visuals/{characterId}/{animName}/{animName}_{frameIndex:00}.png";
+
+    /// <summary>
+    /// 大黄蜂女巫缚丝蓄力本体序列帧（10 帧 @18 FPS）：res://silksong_mod/images/characters/hornet/bind_charge_witch/000.png … 009.png
+    /// （is a 0-based frame index formatted as 3 digits; use <see cref="ResourceLoader.CacheMode.Reuse"/> when loading）.
+    /// </summary>
+    public static string HornetBindChargeWitchFrame(int frameIndex) =>
+        $"{ModImageRoot}/characters/hornet/bind_charge_witch/{frameIndex:000}.png";
+
+    /// <summary>女巫缚丝原版黑藤甩抽序列帧（11 帧 @20 FPS）：res://silksong_mod/images/vfx/witch_bind/flail_00.png … flail_10.png</summary>
+    public static string WitchBindFlailFrame(int frameIndex) =>
+        $"{ModImageRoot}/vfx/witch_bind/flail_{frameIndex:00}.png";
+
+    /// <summary>女巫缚丝藤蔓爆裂原版音效：res://silksong_mod/audio/sfx/hornet_witch_vine_burst.wav</summary>
+    public const string WitchBindVineBurstSfx = ModRoot + "/audio/sfx/hornet_witch_vine_burst.wav";
 
     /// <summary>
     /// 大黄蜂战斗特效动态序列帧：.../images/vfx/characters/hornet/{vfxName}/{vfxName}_00.png（_01, _02 ...）
@@ -189,40 +179,15 @@ public static class SilksongAssetPaths
     public static string SpellVfxFrame(string sequenceDir, string prefix, int frameIndex) =>
         $"{ModImageRoot}/vfx/spells/{sequenceDir}/{prefix}_{frameIndex:00}.png";
 
-    /// <summary>
-    /// 大黄蜂商店（商人房间）坐姿拉琴循环序列帧（索引 0..10，共 11 帧唯一贴图，12 fps，源自
-    /// Hunter/body_sit/NeedolinSit Play）：
-    /// res://silksong_mod/images/merchant/hornet_merchant_00.png … _10.png
-    /// </summary>
-    public static string HornetMerchantIdleFrame(int frameIndex, string characterId = CharacterId) =>
-        $"{ModImageRoot}/merchant/{characterId}_merchant_{frameIndex:00}.png";
-
     /// <summary>大黄蜂商店角色场景（非 Spine 序列帧，根节点 Node2D，AnimatedSprite2D 动画 relaxed_loop）：
     /// res://silksong_mod/scenes/merchant/characters/hornet_merchant.tscn</summary>
     public const string HornetMerchantScene =
         ModRoot + "/scenes/merchant/characters/hornet_merchant.tscn";
 
-    /// <summary>
-    /// 大黄蜂火堆休息处坐姿张望循环序列帧（索引 0..08，共 9 张唯一贴图；源自 Hunter/body_sit/SitLook 2 原版 82 帧 12 fps，
-    /// 场景 SpriteFrames 以 24 个帧条目合并连续重复帧并复用这些贴图）：
-    /// res://silksong_mod/images/rest_site/hornet_rest_site_00.png … _08.png
-    /// </summary>
-    public static string HornetRestSiteIdleFrame(int frameIndex = 0, string characterId = CharacterId) =>
-        $"{ModImageRoot}/rest_site/{characterId}_rest_site_{frameIndex:00}.png";
-
     /// <summary>大黄蜂火堆休息处角色场景（非 Spine 序列帧，根节点 Node2D 交给 RitsuLib 转为 NRestSiteCharacter）：
     /// res://silksong_mod/scenes/rest_site/characters/hornet_rest_site.tscn</summary>
     public const string HornetRestSiteScene =
         ModRoot + "/scenes/rest_site/characters/hornet_rest_site.tscn";
-
-    /// <summary>
-    /// 大黄蜂火堆休息处长椅贴图（经典铁艺雕花长椅，183×90 透明底，源自《丝之歌》解包 Texture2D/town_bench.png，
-    /// 已登记于 D:\silksong_dump\_benches\ 候选库）：
-    /// res://silksong_mod/images/rest_site/hornet_rest_site_bench.png
-    /// 在 hornet_rest_site.tscn 中作为 ControlRoot/Visuals/BenchSprite 渲染在大黄蜂 SpriteRoot 下方。
-    /// </summary>
-    public const string HornetRestSiteBenchTexture =
-        ModImageRoot + "/rest_site/hornet_rest_site_bench.png";
 
     // ---- 状态栏能力图标（缺图时回退原版能力图标占位）----
 
@@ -301,39 +266,9 @@ public static class SilksongAssetPaths
     public static string CardVenomPortrait(string cardEntry, string poolId = CardPoolId) =>
         $"{ModImageRoot}/packed/card_portraits/{poolId}/{cardEntry}_venom.png";
 
-    /// <summary>测试版卡图（可选）：.../packed/card_portraits/hornet/beta/{cardEntry}.png</summary>
-    public static string CardBetaPortrait(string cardEntry, string poolId = CardPoolId) =>
-        $"{ModImageRoot}/packed/card_portraits/{poolId}/beta/{cardEntry}.png";
-
-    /// <summary>卡图图集精灵（可选，替代独立 PNG）：.../atlases/card_atlas.sprites/hornet/{cardEntry}.tres</summary>
-    public static string CardPortraitAtlasSprite(string cardEntry, string poolId = CardPoolId) =>
-        $"{ModImageRoot}/atlases/card_atlas.sprites/{poolId}/{cardEntry}.tres";
-
-    /// <summary>自定义卡框/肖像边框/卡名横幅 PNG，例如 card_frame_hornet_attack_s。</summary>
-    public static string CommonCardTexture(string assetName) =>
-        $"{ModImageRoot}/packed/common_ui/card/{assetName}.png";
-
-    /// <summary>卡框/能量图标等图集精灵（.tres），例如 energy_hornet。</summary>
-    public static string UiAtlasCardSprite(string assetName) =>
-        $"{ModImageRoot}/atlases/ui_atlas.sprites/card/{assetName}.tres";
-
-    /// <summary>卡牌边框 SDF 特效层（一般复用原版，仅需自定义时放置）：.../packed/card_template/card_frame_sdf.exr</summary>
-    public static string CardTemplateFrameSdf => $"{ModImageRoot}/packed/card_template/card_frame_sdf.exr";
-
-    /// <summary>卡牌闪光特效层（一般复用原版，仅需自定义时放置）：.../packed/card_template/card_flash.png</summary>
-    public static string CardTemplateFlash => $"{ModImageRoot}/packed/card_template/card_flash.png";
-
-    /// <summary>卡牌覆盖层序列帧：.../card_overlays/{characterId}/{characterId}_{effectName}_{frameIndex:00}.png</summary>
-    public static string CardOverlayFrame(string effectName, int frameIndex, string characterId = CharacterId) =>
-        $"{ModImageRoot}/card_overlays/{characterId}/{characterId}_{effectName}_{frameIndex:00}.png";
-
     /// <summary>能量图标 PNG 回退路径：.../packed/energy_icons/energy_hornet.png</summary>
     public static string EnergyIcon(string energyColorName = EnergyColorName) =>
         $"{ModImageRoot}/packed/energy_icons/energy_{energyColorName}.png";
-
-    /// <summary>能量图标图集精灵（优先于回退 PNG）：.../atlases/ui_atlas.sprites/card/energy_hornet.tres</summary>
-    public static string EnergyIconAtlasSprite(string energyColorName = EnergyColorName) =>
-        $"{ModImageRoot}/atlases/ui_atlas.sprites/card/energy_{energyColorName}.tres";
 
     /// <summary>卡牌描述富文本内嵌能量小图标：.../packed/sprite_fonts/hornet_energy_icon.png</summary>
     public static string EnergySpriteFontIcon(string energyColorName = EnergyColorName) =>
@@ -461,9 +396,6 @@ public static class SilksongAssetPaths
     /// <summary>十字绣十字连斩音效：res://silksong_mod/audio/sfx/cross_stitch_slash.ogg</summary>
     public const string CrossStitchSlashSfx = ModRoot + "/audio/sfx/cross_stitch_slash.ogg";
 
-    /// <summary>十字绣音效：res://silksong_mod/audio/sfx/cross_stitch.ogg</summary>
-    public const string CrossStitchSfx = ModRoot + "/audio/sfx/cross_stitch.ogg";
-
     /// <summary>符文之怒音效：res://silksong_mod/audio/sfx/rune_rage.ogg</summary>
     public const string RuneRageSfx = ModRoot + "/audio/sfx/rune_rage.ogg";
 
@@ -499,9 +431,6 @@ public static class SilksongAssetPaths
 
     /// <summary>长针飞行音效：res://silksong_mod/audio/sfx/tool_longpin.ogg</summary>
     public const string ToolLongpinSfx = ModRoot + "/audio/sfx/tool_longpin.ogg";
-
-    /// <summary>投线器拉线音效（0.38s 短促裁剪）：res://silksong_mod/audio/sfx/tool_cast_reel.ogg</summary>
-    public const string ToolCastReelSfx = ModRoot + "/audio/sfx/tool_cast_reel.ogg";
 
     /// <summary>弧爪飞行音效：res://silksong_mod/audio/sfx/tool_curveclaw.ogg</summary>
     public const string ToolCurveclawSfx = ModRoot + "/audio/sfx/tool_curveclaw.ogg";
@@ -673,14 +602,6 @@ public static class SilksongAssetPaths
     /// <summary>扭曲根须 Power 缺图时的原版占位图标（poison_power）。</summary>
     public const string VanillaHornetTwistedRootsPowerIconPlaceholder =
         "res://images/powers/poison_power.png";
-
-    /// <summary>远航者缚丝 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_seafarer_bind_power.png</summary>
-    public static string HornetSeafarerBindPowerIcon() =>
-        $"{ModImageRoot}/ui/combat/powers/hornet_seafarer_bind_power.png";
-
-    /// <summary>远航者缚丝 Power 缺图时的原版占位图标（clarity_power）。</summary>
-    public const string VanillaHornetSeafarerBindPowerIconPlaceholder =
-        "res://images/powers/clarity_power.png";
 
     /// <summary>空中锋刺 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_sting_shard_power.png</summary>
     public static string HornetStingShardPowerIcon() =>
@@ -942,13 +863,6 @@ public static class SilksongAssetPaths
     /// <summary>负重环带 Power 缺图占位（guarded_power）。</summary>
     public const string VanillaHornetWeightedBeltPowerIconPlaceholder = "res://images/powers/guarded_power.png";
 
-    /// <summary>壳囊 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_shell_satchel_power.png</summary>
-    public static string HornetShellSatchelPowerIcon() =>
-        $"{ModImageRoot}/ui/combat/powers/hornet_shell_satchel_power.png";
-
-    /// <summary>壳囊 Power 缺图占位（focus_power）。</summary>
-    public const string VanillaHornetShellSatchelPowerIconPlaceholder = "res://images/powers/focus_power.png";
-
     /// <summary>碎壳挂坠 Power 图标（256×256）：res://silksong_mod/images/ui/combat/powers/hornet_shard_pendant_power.png</summary>
     public static string HornetShardPendantPowerIcon() =>
         $"{ModImageRoot}/ui/combat/powers/hornet_shard_pendant_power.png";
@@ -1133,4 +1047,169 @@ public static class SilksongAssetPaths
 
     /// <summary>衍生鱼牌命中砸击音效（原版 fish_out_of_water_land_01.wav，裁剪淡出）。</summary>
     public const string FishSplatSfx = ModRoot + "/audio/sfx/fish_splat.ogg";
+
+    // ---- 丝之歌原版级可视化纹章界面（Phase 1：原版纹章白线本体 / 槽位图腾 / 雕花边框 / UI 音效）----
+
+    /// <summary>纹章界面贴图根目录：res://silksong_mod/images/ui/crest_menu</summary>
+    public const string CrestMenuImageRoot = ModImageRoot + "/ui/crest_menu";
+
+    /// <summary>八纹章白色线条本体与切换辉光目录：res://silksong_mod/images/ui/crest_menu/crests</summary>
+    public const string CrestMenuCrestsRoot = CrestMenuImageRoot + "/crests";
+
+    /// <summary>纹章界面原版 UI 音效目录：res://silksong_mod/audio/ui</summary>
+    public const string CrestMenuAudioRoot = ModRoot + "/audio/ui";
+
+    // -- 八纹章高清白线本体与切换辉光 --
+
+    public const string CrestMenuCrestHunterTexture =
+        CrestMenuCrestsRoot + "/crest_hunter.png";
+
+    public const string CrestMenuCrestHunterGlowTexture =
+        CrestMenuCrestsRoot + "/crest_hunter_glow.png";
+
+    public const string CrestMenuCrestReaperTexture =
+        CrestMenuCrestsRoot + "/crest_reaper.png";
+
+    public const string CrestMenuCrestReaperGlowTexture =
+        CrestMenuCrestsRoot + "/crest_reaper_glow.png";
+
+    public const string CrestMenuCrestWandererTexture =
+        CrestMenuCrestsRoot + "/crest_wanderer.png";
+
+    public const string CrestMenuCrestWandererGlowTexture =
+        CrestMenuCrestsRoot + "/crest_wanderer_glow.png";
+
+    public const string CrestMenuCrestBeastTexture =
+        CrestMenuCrestsRoot + "/crest_beast.png";
+
+    public const string CrestMenuCrestBeastGlowTexture =
+        CrestMenuCrestsRoot + "/crest_beast_glow.png";
+
+    public const string CrestMenuCrestWitchTexture =
+        CrestMenuCrestsRoot + "/crest_witch.png";
+
+    public const string CrestMenuCrestWitchGlowTexture =
+        CrestMenuCrestsRoot + "/crest_witch_glow.png";
+
+    public const string CrestMenuCrestArchitectTexture =
+        CrestMenuCrestsRoot + "/crest_architect.png";
+
+    public const string CrestMenuCrestArchitectGlowTexture =
+        CrestMenuCrestsRoot + "/crest_architect_glow.png";
+
+    public const string CrestMenuCrestShamanTexture =
+        CrestMenuCrestsRoot + "/crest_shaman.png";
+
+    public const string CrestMenuCrestShamanGlowTexture =
+        CrestMenuCrestsRoot + "/crest_shaman_glow.png";
+
+    /// <summary>远航者纹章本体图标（复用现有遗物图标副本）。</summary>
+    public const string CrestMenuCrestSeafarerTexture =
+        CrestMenuCrestsRoot + "/crest_seafarer.png";
+
+    /// <summary>远航者纹章白色辉光图案：CrestMenuCrestsRoot + "/crest_seafarer_glow.png"。</summary>
+    public const string CrestMenuCrestSeafarerGlowTexture =
+        CrestMenuCrestsRoot + "/crest_seafarer_glow.png";
+
+    // -- 四色槽位空槽 / 满槽图腾 --
+
+    public const string CrestMenuSlotWhiteTexture =
+        CrestMenuImageRoot + "/slot_white.png";
+
+    public const string CrestMenuSlotRedTexture =
+        CrestMenuImageRoot + "/slot_red.png";
+
+    public const string CrestMenuSlotRedFilledTexture =
+        CrestMenuImageRoot + "/slot_red_filled.png";
+
+    public const string CrestMenuSlotBlueTexture =
+        CrestMenuImageRoot + "/slot_blue.png";
+
+    public const string CrestMenuSlotBlueFilledTexture =
+        CrestMenuImageRoot + "/slot_blue_filled.png";
+
+    public const string CrestMenuSlotYellowTexture =
+        CrestMenuImageRoot + "/slot_yellow.png";
+
+    public const string CrestMenuSlotYellowFilledTexture =
+        CrestMenuImageRoot + "/slot_yellow_filled.png";
+
+    // -- 锁定灰槽 / 解锁爆闪 / 蜕形纹章通用槽饰框 --
+
+    public const string CrestMenuSlotLockRingTexture =
+        CrestMenuImageRoot + "/slot_lock_ring.png";
+
+    public const string CrestMenuSlotLockedFillTexture =
+        CrestMenuImageRoot + "/slot_locked_fill.png";
+
+    public const string CrestMenuSlotLockSideTexture =
+        CrestMenuImageRoot + "/slot_lock_side.png";
+
+    /// <summary>灰槽解锁爆闪 5 帧序列：res://silksong_mod/images/ui/crest_menu/unlock_flash_00.png … 04.png</summary>
+    public static string CrestMenuUnlockFlashTexture(int frameIndex) =>
+        $"{CrestMenuImageRoot}/unlock_flash_{frameIndex:00}.png";
+
+    public const string CrestMenuExtraSocketTopTexture =
+        CrestMenuImageRoot + "/extra_socket_top.png";
+
+    public const string CrestMenuExtraSocketMidTexture =
+        CrestMenuImageRoot + "/extra_socket_mid.png";
+
+    public const string CrestMenuExtraSocketBotTexture =
+        CrestMenuImageRoot + "/extra_socket_bot.png";
+
+    // -- 原版丝之歌边框、分隔线与骨角选中光标 --
+
+    public const string CrestMenuBorderFleurCornerTexture =
+        CrestMenuImageRoot + "/border_fleur_corner.png";
+
+    public const string CrestMenuBorderFleurTopTexture =
+        CrestMenuImageRoot + "/border_fleur_top.png";
+
+    public const string CrestMenuBorderFleurBottomTexture =
+        CrestMenuImageRoot + "/border_fleur_bottom.png";
+
+    public const string CrestMenuHorizontalDividerTexture =
+        CrestMenuImageRoot + "/horizontal_divider.png";
+
+    public const string CrestMenuSelectionCursorTexture =
+        CrestMenuImageRoot + "/selection_cursor.png";
+
+    // -- 原版丝之歌 UI 音效（.wav，保持源文件名与原始母带；PlaySfxIfExists 以 CacheMode.Reuse 加载） --
+
+    /// <summary>打开纹章界面（原版 ui_pause_inventory_appear.wav）。</summary>
+    public const string CrestMenuUiOpenSfx =
+        CrestMenuAudioRoot + "/ui_pause_inventory_appear.wav";
+
+    /// <summary>关闭纹章界面（原版 ui_pause_inventory_dissapear.wav）。</summary>
+    public const string CrestMenuUiCloseSfx =
+        CrestMenuAudioRoot + "/ui_pause_inventory_dissapear.wav";
+
+    /// <summary>切换纹章选中（原版 UI_crest_change_select.wav）。</summary>
+    public const string CrestMenuUiCrestChangeSelectSfx =
+        CrestMenuAudioRoot + "/UI_crest_change_select.wav";
+
+    /// <summary>切换纹章确认（原版 ui_hud_change_crest_new_2d.wav）。</summary>
+    public const string CrestMenuUiCrestChangeConfirmSfx =
+        CrestMenuAudioRoot + "/ui_hud_change_crest_new_2d.wav";
+
+    /// <summary>鼠标悬停槽位 / 按钮轻音（原版 ui_change_selection.wav）。</summary>
+    public const string CrestMenuUiChangeSelectionSfx =
+        CrestMenuAudioRoot + "/ui_change_selection.wav";
+
+    /// <summary>织入确认音（原版 ui_button_confirm.wav）。</summary>
+    public const string CrestMenuUiConfirmSfx =
+        CrestMenuAudioRoot + "/ui_button_confirm.wav";
+
+    /// <summary>卸下 / 取消音（原版 ui_button_cancel.wav）。</summary>
+    public const string CrestMenuUiCancelSfx =
+        CrestMenuAudioRoot + "/ui_button_cancel.wav";
+
+    /// <summary>忆境纪念盒解锁灰槽音（原版 ui_crest_slot_unlock.wav，Phase 2 使用，本阶段已导入）。</summary>
+    public const string CrestMenuUiSlotUnlockSfx =
+        CrestMenuAudioRoot + "/ui_crest_slot_unlock.wav";
+
+    /// <summary>锁定 / 不可操作提示音（原版 ui_failure_sound.wav）。</summary>
+    public const string CrestMenuUiFailureSfx =
+        CrestMenuAudioRoot + "/ui_failure_sound.wav";
 }

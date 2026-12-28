@@ -41,7 +41,7 @@ public interface IHornetLockedDeckCard
 }
 
 /// <summary>
-/// 大黄蜂（Hornet）纹章与四色【织入】插槽通用规则入口（严格独立于小黄蜂规则类）：
+/// 大黄蜂（Hornet）纹章与四色【织入】插槽通用规则入口：
 /// - 同名共享：【织入】仅按卡牌 ModelId（<c>card.Id.Entry</c>）查询当前激活纹章的已织入集合，
 ///   牌库中所有同名牌与战斗内临时复制副本自动共享；
 /// - 独立于原版附魔：绝不读写 <c>CardModel.Enchantment</c> 来实现【织入】；
@@ -234,23 +234,13 @@ public static class HornetCrestRules
 
     /// <summary>
     /// 该卡是否为可吃猎手【专注】独立增伤乘区的牌：
-    /// 带【织针】词条的攻击牌，或当前激活纹章的蓄力斩形态牌（预留）。
+    /// 带【织针】词条的攻击牌，或任意【蓄力斩】形态牌（任何状态下均生效）。
     /// </summary>
     public static bool IsFocusBoostedCard(CardModel? card)
     {
-        if (card == null)
-        {
-            return false;
-        }
-
-        if (card.Type == CardType.Attack && SilkKeywords.IsHornetNeedle(card))
-        {
-            return true;
-        }
-
-        Player? owner = card.Owner;
-        HornetCrestRelic? crest = GetActiveCrest(owner);
-        return crest?.ChargeAttackCardType != null && card.GetType() == crest.ChargeAttackCardType;
+        return card != null
+               && card.Type == CardType.Attack
+               && (SilkKeywords.IsHornetNeedle(card) || card is HornetCrestChargeSlashCard);
     }
 
     /// <summary>按类型查找 ModelDb 中的规范（不可变）卡牌模板。</summary>
@@ -367,7 +357,7 @@ public static class HornetCrestRules
     }
 
     /// <summary>
-    /// 同步玩家所有大黄蜂纹章的显示状态（激活=Normal，其余=Disabled），
+    /// 同步玩家所有大黄蜂纹章的显示状态（激活=Active，其余=Disabled），
     /// 并清理各纹章槽位中牌组已无任何副本的 ModelId 记录（含读档/新建局后恢复）。
     /// </summary>
     public static void SyncPlayerCrestState(Player? player)
@@ -389,7 +379,7 @@ public static class HornetCrestRules
                 continue;
             }
 
-            crest.Status = crest.GetType() == activeType ? RelicStatus.Normal : RelicStatus.Disabled;
+            crest.Status = crest.GetType() == activeType ? RelicStatus.Active : RelicStatus.Disabled;
             if (unlockAllByEva)
             {
                 autoUnlocked += crest.UnlockAllRemainingSlots();
@@ -405,5 +395,6 @@ public static class HornetCrestRules
         }
 
         player.GetRelic<HornetVesticrestRelic>()?.PruneMissingDeckCards(player);
+        HornetCrestRelicVisuals.RefreshTopBarInventory(player);
     }
 }

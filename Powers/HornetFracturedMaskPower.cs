@@ -61,6 +61,11 @@ public sealed class HornetFracturedMaskPower : ModPowerTemplate
     {
         get
         {
+            if (!base.IsMutable || base.Owner == null)
+            {
+                return new LocString("powers", base.Id.Entry + ".preview");
+            }
+
             LocString description = new("powers", base.Id.Entry + ".description");
             description.Add("SilkGain", SilkGain);
             return description;

@@ -10,7 +10,7 @@ using System.Collections.Generic;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 收割者纹章专属 `[收割者]缚丝`：0 费 / 6 丝，技能，锁定不可删/变/入白槽；
+/// 收割者纹章专属 `[收割者]缚丝`：0 费 / 5 丝，技能，锁定不可删/变/入白槽；
 /// 标准缚丝（8(12) 格挡 + 5(7) 回血含配额）之上施加 3 层 <see cref="HornetReaperBindPower"/>：
 /// 你接下来打出的 3 次攻击伤害 +4，且每次攻击命中敌人时往手牌置入 1 张【灵丝球】（跨回合保留剩余次数）。
 /// </summary>

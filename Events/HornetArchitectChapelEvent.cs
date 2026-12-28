@@ -32,6 +32,7 @@ public sealed class HornetArchitectChapelEvent : ModEventTemplate
     private const string FallbackVanillaPortraitPath = "res://images/events/colossal_flower.png";
 
     private const int GuestGoldReward = 60;
+    private const decimal AltarHealAmount = 10m;
 
     public override EventAssetProfile AssetProfile => new(
         InitialPortraitPath: SilksongAssetPaths.ExistsOrPlaceholder(
@@ -108,6 +109,7 @@ public sealed class HornetArchitectChapelEvent : ModEventTemplate
         {
             return
             [
+                new EventOption(this, RestAtAltarAsync, InitialOptionKey("REST_AT_ALTAR")),
                 new EventOption(this, PassByAsync, InitialOptionKey("PASS_BY"))
             ];
         }
@@ -120,6 +122,7 @@ public sealed class HornetArchitectChapelEvent : ModEventTemplate
                     InitialOptionKey("TAKE_CREST"),
                     HoverTipFactory.FromRelic<HornetArchitectCrest>())
                 .WithRelic<HornetArchitectCrest>(owner),
+            new EventOption(this, RestAtAltarAsync, InitialOptionKey("REST_AT_ALTAR")),
             new EventOption(this, PassByAsync, InitialOptionKey("PASS_BY"))
         ];
     }
@@ -129,6 +132,7 @@ public sealed class HornetArchitectChapelEvent : ModEventTemplate
         return
         [
             new EventOption(this, CollectCoinsAsync, InitialOptionKey("TAKE_COINS")),
+            new EventOption(this, RestAtAltarAsync, InitialOptionKey("REST_AT_ALTAR")),
             new EventOption(this, PassByAsync, InitialOptionKey("PASS_BY"))
         ];
     }
@@ -145,6 +149,18 @@ public sealed class HornetArchitectChapelEvent : ModEventTemplate
         HornetCrestRules.SyncPlayerCrestState(owner);
         HornetEventPortraitHelper.TrySetLocalPortrait(this, SilksongAssetPaths.HornetArchitectChapelTakenEventImage);
         SetEventFinished(PageDescription("TAKE_CREST"));
+    }
+
+    private async Task RestAtAltarAsync()
+    {
+        Player? owner = base.Owner;
+        if (owner == null)
+        {
+            return;
+        }
+
+        await CreatureCmd.Heal(owner.Creature, AltarHealAmount);
+        SetEventFinished(PageDescription("REST_AT_ALTAR"));
     }
 
     private async Task CollectCoinsAsync()

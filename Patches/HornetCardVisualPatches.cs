@@ -163,7 +163,7 @@ internal static class HornetCardVisuals
     }
 
     /// <summary>
-    /// 获取红色工具对应的花毒专属立绘贴图（CacheMode.Reuse，按资源条目缓存；缺图时缓存 null 避免反复扫盘）。
+    /// 获取红色工具对应的花芯囊中毒专属立绘贴图（CacheMode.Reuse，按资源条目缓存；缺图时缓存 null 避免反复扫盘）。
     /// </summary>
     private static Texture2D? GetVenomPortrait(string assetEntry)
     {
@@ -208,7 +208,7 @@ internal static class HornetCardVisuals
 
     /// <summary>
     /// 刷新指定玩家手牌区全部卡牌的花芯囊专属立绘（花芯囊获得/移除与战斗结束时调用，纯表现层）。
-    /// 打出【花芯囊】瞬间立即把当前手牌中所有红工具切换为花毒立绘。
+    /// 打出【花芯囊】瞬间立即把当前手牌中所有红工具切换为花芯囊中毒立绘。
     /// </summary>
     public static void RefreshPollipTintsForPlayer(Player? player)
     {

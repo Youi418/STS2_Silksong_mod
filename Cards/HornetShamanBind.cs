@@ -10,7 +10,7 @@ using System.Collections.Generic;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 萨满纹章专属 `[萨满]缚丝`：0 费 / 6 丝，技能，锁定不可删/变/入白槽；
+/// 萨满纹章专属 `[萨满]缚丝`：0 费 / 5 丝，技能，锁定不可删/变/入白槽；
 /// 标准缚丝（8(12) 格挡 + 5(7) 回血含配额）之上施加 <see cref="HornetShamanBindPower"/>：
 /// 本回合打出的下一张灵丝技能免费重放 1 次且不消耗灵丝。
 /// </summary>

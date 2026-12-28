@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
@@ -44,6 +45,11 @@ public sealed class HornetTwistedRootsPower : ModPowerTemplate
         SilksongAssetPaths.ExistsOrPlaceholder(
             SilksongAssetPaths.HornetTwistedRootsPowerIcon(),
             SilksongAssetPaths.VanillaHornetTwistedRootsPowerIconPlaceholder));
+
+    public override LocString Description =>
+        !base.IsMutable || base.Owner == null
+            ? new LocString("powers", base.Id.Entry + ".preview")
+            : base.Description;
 
     /// <summary>
     /// 玩家回合结束时，对持有者造成等于当前层数的伤害（不受力量等增伤影响，不移除也不减少层数）。

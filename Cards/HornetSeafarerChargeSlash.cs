@@ -44,9 +44,8 @@ public sealed class HornetSeafarerChargeSlash : HornetCrestChargeSlashCard
     {
     }
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords =>
+    protected override IEnumerable<CardKeyword> ExtraCanonicalKeywords =>
     [
-        CardKeyword.Retain,
         SilkKeywords.ForcedTrueDamageKeyword
     ];
 

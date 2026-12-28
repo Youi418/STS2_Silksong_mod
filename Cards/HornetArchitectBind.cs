@@ -14,7 +14,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 建筑师纹章专属 `[建筑师]缚丝`：0 费 / 6 丝，技能，锁定不可删/变/入白槽；
+/// 建筑师纹章专属 `[建筑师]缚丝`：0 费 / 5 丝，技能，锁定不可删/变/入白槽；
 /// 完全替换基础缚丝的格挡与回血（<see cref="HornetCrestBindCard.GainsBlock"/> = false）：
 /// - 按建筑师纹章红槽顺序（槽位 0→1→2）遍历已织入的红工具 ModelId，在手牌 / 抽牌堆 / 弃牌堆中找出匹配牌；
 /// - 实现 <see cref="IHornetAmmoToolCard"/> 且未满弹：若金币 ≥ 20，扣除 20 金币并回满弹药，随后若不在手牌则拉回手牌；

@@ -42,12 +42,7 @@ public partial class HornetSilkCounter : Control
     {
         try
         {
-            if (Engine.GetMainLoop() is not SceneTree tree || tree.Root == null)
-            {
-                return null;
-            }
-
-            HornetSilkCounter? counter = tree.Root.FindChild(HornetSilkCounter.NodeName, recursive: true, owned: false) as HornetSilkCounter;
+            HornetSilkCounter? counter = _activeCounter;
             if (counter == null || !GodotObject.IsInstanceValid(counter) || !counter.IsInsideTree())
             {
                 return null;
@@ -60,6 +55,8 @@ public partial class HornetSilkCounter : Control
             return null;
         }
     }
+
+    private static HornetSilkCounter? _activeCounter;
 
     private static readonly Vector2 IconSize = new(92f, 92f);
 
@@ -99,6 +96,7 @@ public partial class HornetSilkCounter : Control
 
     public override void _Ready()
     {
+        _activeCounter = this;
         MouseFilter = MouseFilterEnum.Stop;
         CustomMinimumSize = CounterSize;
         Size = CounterSize;
@@ -143,6 +141,11 @@ public partial class HornetSilkCounter : Control
 
     public override void _ExitTree()
     {
+        if (ReferenceEquals(_activeCounter, this))
+        {
+            _activeCounter = null;
+        }
+
         SilkResource.MaxAmountChanged -= OnSilkMaxAmountChanged;
         if (_boundState != null)
         {

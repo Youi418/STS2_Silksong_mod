@@ -191,7 +191,9 @@ public static class SilkResource
                     }
 
                     // 固定耗丝牌在【借我点丝】免耗期间强制显示绿色「0」，不依赖 RitsuLib 对 0 费行的展示策略。
+                    // 不可变 Canonical 模板不读取 Owner（避免图鉴/预览阶段触发 CanonicalModelException）。
                     if (ctx.Card != null
+                        && ctx.Card.IsMutable
                         && ctx.Card.Owner != null
                         && HornetFreeSilkPower.IsActiveFor(ctx.Card.Owner.Creature))
                     {

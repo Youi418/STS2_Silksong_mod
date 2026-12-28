@@ -74,7 +74,7 @@ public sealed class HornetHunterChargeSlash : HornetCrestChargeSlashCard
             return;
         }
 
-        // 独立产丝 +2 点（不依赖【织针】词条，不触发猎手专注叠层与疾风步）。
+        // 独立产丝 +2 点（不依赖【织针】词条，不触发织针产丝与疾风步；猎手专注仍可正常叠层）。
         await SilkResource.GainSilk(base.Owner, (int)base.DynamicVars[SilkVar].BaseValue, this);
     }
 

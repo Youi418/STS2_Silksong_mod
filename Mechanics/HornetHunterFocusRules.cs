@@ -13,7 +13,7 @@ namespace SilksongMod.Mechanics;
 
 /// <summary>
 /// 大黄蜂（Hornet）猎手纹章【专注】与缚丝双倍专注状态统一入口：
-/// - 每打出 1 张带【织针】词条的攻击牌，专注 +1（0～8，跨战斗保留在 <see cref="HornetHunterCrest.FocusHits"/>）；
+/// - 每打出 1 张带【织针】词条的攻击牌或【蓄力斩】，专注 +1（0～8，跨战斗保留在 <see cref="HornetHunterCrest.FocusHits"/>）；
 /// - 每层使所有【织针】攻击与【蓄力斩】伤害 +6%（独立乘区，满 8 层 +48%）；
 ///   猎手缚丝赋予的“下张【织针】攻击或【蓄力斩】双倍专注倍率”跨回合保留，增伤部分翻倍（每层 +12%，满层 +96%）；
 /// - 受到任意来源生命伤害（实际掉血 &gt; 0）时专注层数减半（向下取整）；
@@ -143,7 +143,7 @@ public static class HornetHunterFocusRules
         }
     }
 
-    /// <summary>打出一张带【织针】词条的攻击牌：专注 +1（上限 8）并同步可见 Power。</summary>
+    /// <summary>打出一张带【织针】词条的攻击牌或【蓄力斩】：专注 +1（上限 8）并同步可见 Power。</summary>
     public static Task AddFocusHitAsync(Player? player, CardModel? source = null)
     {
         return AddFocusHitsAsync(player, 1, source);

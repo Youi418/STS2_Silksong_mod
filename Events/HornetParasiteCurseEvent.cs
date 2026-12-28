@@ -32,7 +32,7 @@ public sealed class HornetParasiteCurseEvent : ModEventTemplate
 {
     private const string FallbackVanillaPortraitPath = "res://images/events/dense_vegetation.png";
 
-    private const decimal GuestHealAmount = 8m;
+    private const decimal SapHealAmount = 10m;
 
     public override EventAssetProfile AssetProfile => new(
         InitialPortraitPath: SilksongAssetPaths.ExistsOrPlaceholder(
@@ -121,6 +121,7 @@ public sealed class HornetParasiteCurseEvent : ModEventTemplate
         {
             return
             [
+                new EventOption(this, GatherSapAsync, InitialOptionKey("GATHER_SAP")),
                 new EventOption(this, IgnoreHimAsync, InitialOptionKey("IGNORE_HIM"))
             ];
         }
@@ -128,6 +129,7 @@ public sealed class HornetParasiteCurseEvent : ModEventTemplate
         return
         [
             new EventOption(this, GiveBudAsync, InitialOptionKey("GIVE_BUD")),
+            new EventOption(this, GatherSapAsync, InitialOptionKey("GATHER_SAP")),
             new EventOption(this, IgnoreHimAsync, InitialOptionKey("IGNORE_HIM"))
         ];
     }
@@ -176,7 +178,7 @@ public sealed class HornetParasiteCurseEvent : ModEventTemplate
             return;
         }
 
-        await CreatureCmd.Heal(owner.Creature, GuestHealAmount);
+        await CreatureCmd.Heal(owner.Creature, SapHealAmount);
         SetEventFinished(PageDescription("GATHER_SAP"));
     }
 

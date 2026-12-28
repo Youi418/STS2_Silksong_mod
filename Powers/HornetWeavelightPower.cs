@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using SilksongMod.Assets;
 using SilksongMod.Mechanics;
@@ -35,6 +36,11 @@ public sealed class HornetWeavelightPower : ModPowerTemplate
         SilksongAssetPaths.ExistsOrPlaceholder(
             SilksongAssetPaths.HornetWeavelightPowerIcon(),
             SilksongAssetPaths.VanillaHornetWeavelightPowerIconPlaceholder));
+
+    public override LocString Description =>
+        !base.IsMutable || base.Owner == null
+            ? new LocString("powers", base.Id.Entry + ".preview")
+            : base.Description;
 
     /// <summary>读取指定玩家当前【织光仪】提供的保底补丝目标增量（未持有返回 0）。</summary>
     public static int GetBonusTargetFor(Player? player)

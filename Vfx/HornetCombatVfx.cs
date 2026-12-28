@@ -163,6 +163,13 @@ public static class HornetCombatVfx
     ];
     private static int _fishTossAnimCounter;
 
+    // ---- 女巫纹章【缚丝】：原版 11 帧黑藤甩抽（20 FPS）----
+    private const float WitchBindFlailFps = 20f;
+    private const int WitchBindFlailFrameCount = 11;
+    private const float WitchBindFlailScale = 0.84f;
+    private static readonly Func<int, string> WitchBindFlailFrames = idx =>
+        idx < WitchBindFlailFrameCount ? SilksongAssetPaths.WitchBindFlailFrame(idx) : string.Empty;
+
     private sealed class LoadedFrames
     {
         public SpriteFrames Frames = null!;
@@ -332,7 +339,7 @@ public static class HornetCombatVfx
         "impact_2.png",
     ];
 
-    // ---- Phase 4A 蓝色工具 /【花毒】/【伏特丝】Zap 雷纹 VFX 常量 ----
+    // ---- Phase 4A 蓝色工具 /【中毒】/【伏特丝】Zap 雷纹 VFX 常量 ----
     private const float ToolBellBindFps = 20f;
     private const float ToolSawtoothSlashFps = 24f;
     private const float ZapSilkSpearFps = 24f;
@@ -534,7 +541,7 @@ public static class HornetCombatVfx
                 GetOrBuildFrames(AbyssSplashInFrames, AbyssSplashInFps, loop: false);
                 GetOrBuildFrames(AbyssSplashOutFrames, AbyssSplashOutFps, loop: false);
                 break;
-            // ---- Phase 4A 蓝色工具 /【花毒】/【伏特丝】共享特效预热 ----
+            // ---- Phase 4A 蓝色工具 /【中毒】/【伏特丝】共享特效预热 ----
             case SilksongMod.Cards.HornetPollipPouch:
                 GetOrBuildFrames(DustBombExplodeFrames, ToolDustBombExplodeFps, loop: false);
                 break;
@@ -720,7 +727,7 @@ public static class HornetCombatVfx
             pollipTint: pollipTint);
     }
 
-    // ---- Phase 4A 蓝色工具 /【花毒】/【伏特丝】专属场景 VFX ----
+    // ---- Phase 4A 蓝色工具 /【中毒】/【伏特丝】专属场景 VFX ----
 
     /// <summary>护佑钟触发：在大黄蜂身上 Additive 播放金钟护盾 bell_bind_appear（4 帧 @20 FPS）。</summary>
     public static AnimatedSprite2D? PlayBellBindAppear(Vector2 position, float scale = 1.05f)
@@ -1222,7 +1229,7 @@ public static class HornetCombatVfx
         }
     }
 
-    /// <summary>花芯囊每次施加【花毒】命中时：在目标中心迸发短促紫毒微雾闪光。</summary>
+    /// <summary>花芯囊每次施加【中毒】命中时：在目标中心迸发短促紫毒微雾闪光。</summary>
     public static AnimatedSprite2D? PlayPollipMistBurst(Vector2 position, float scale = 0.85f)
     {
         AnimatedSprite2D? mist = PlayAtPosition(
@@ -3614,6 +3621,26 @@ public static class HornetCombatVfx
     {
         float u = 1f - t;
         return u * u * p0 + 2f * u * t * p1 + t * t * p2;
+    }
+
+    /// <summary>轻预热女巫缚丝原版黑藤甩抽序列帧（11 帧 @20 FPS，CacheMode.Reuse）。</summary>
+    public static void PreloadWitchBindVfx()
+    {
+        GetOrBuildFrames(WitchBindFlailFrames, WitchBindFlailFps, loop: false);
+    }
+
+    /// <summary>
+    /// 女巫纹章【缚丝】黑藤甩抽：仅在突进到位后的实际世界坐标 <paramref name="burstOrigin"/>
+    /// 干净利落地播放 1 份原版 11 帧 flail_00..10（20 FPS，总长 0.55s，紧凑缩放 0.84f），
+    /// 播完自动销毁；不额外生成触须、光晕、冲击环或敌人叠层特效。
+    /// </summary>
+    public static AnimatedSprite2D? PlayWitchBindVineBurst(Vector2 burstOrigin)
+    {
+        return PlayAtPosition(
+            burstOrigin,
+            WitchBindFlailFrames,
+            fps: WitchBindFlailFps,
+            scale: WitchBindFlailScale);
     }
 
     /// <summary>轻预热纹章攻击敌人刀光序列帧（按 <see cref="PlayCrestSlashOnTarget"/> 的每帧停留时长缓存）。</summary>

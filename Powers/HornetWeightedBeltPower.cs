@@ -69,6 +69,11 @@ public sealed class HornetWeightedBeltPower : ModPowerTemplate
     {
         get
         {
+            if (!base.IsMutable || base.Owner == null)
+            {
+                return new LocString("powers", base.Id.Entry + ".preview");
+            }
+
             LocString description = new("powers", base.Id.Entry + ".description");
             description.Add("BlockPerCard", DisplayBlockPerCard);
             description.Add("SilkPerCard", DisplaySilkPerCard);

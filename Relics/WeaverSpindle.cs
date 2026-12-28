@@ -35,7 +35,7 @@ namespace SilksongMod.Relics;
 /// - 不可丢弃/替换/融化/交易（<see cref="IHornetProtectedRelic"/>）；
 /// - 非战斗时间右键打开 <see cref="HornetCrestMenu"/> 切换纹章与装卸四色【织入】插槽（战斗/事件战斗中严禁打开并弹 Toast）；
 /// - 承接大黄蜂全局战斗钩子：
-///   1. 【织针】产丝（含重放）、猎手专注叠层、缚丝双倍专注消费、黄槽【织入】额外抽 1；
+///   1. 【织针】产丝（含重放）、猎手专注叠层（【织针】攻击与【蓄力斩】）、缚丝双倍专注消费、黄槽【织入】额外抽 1；
 ///   2. 穿盾受击底线：单段 20 上限 + 单敌单行动第 4 段起穿盾免疫；
 ///   3. 任意来源实际掉血 &gt; 0 清零猎手专注；
 ///   4. 白槽【织入】能量费 -1（最低 0）与灵丝费 -1（最低 1，经 RitsuLib 次级资源费用钩子统一作用于卡面角标/可打出判定/实际扣丝）；
@@ -204,7 +204,7 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
     /// <summary>
     /// 出牌后结算：
     /// - 【织针】攻击牌获得 1 点灵丝（含重放；多段按牌计）；
-    /// - 猎手纹章激活时，每打出 1 张【织针】攻击牌专注 +1 并同步 Power；
+    /// - 猎手纹章激活时，每打出 1 张【织针】攻击牌或【蓄力斩】专注 +1 并同步 Power；
     /// - 猎手缚丝赋予的“下张【织针】攻击或【蓄力斩】双倍专注倍率”在完整打出整张符合条件牌后消耗（跨回合保留）；
     /// - 黄槽【织入】牌额外抽 1 张牌。
     /// </summary>
@@ -228,7 +228,8 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
             await SilkResource.GainSilk(base.Owner, SilkResource.NeedleAttackSilkGain, card);
         }
 
-        if (isNeedleAttack && HornetHunterFocusRules.GetActiveHunterCrest(base.Owner) != null)
+        if ((isNeedleAttack || card is HornetCrestChargeSlashCard)
+            && HornetHunterFocusRules.GetActiveHunterCrest(base.Owner) != null)
         {
             await HornetHunterFocusRules.AddFocusHitAsync(base.Owner, card);
         }

@@ -2,8 +2,9 @@ using System;
 using System.Threading.Tasks;
 using Godot;
 using MegaCrit.Sts2.addons.mega_text;
-using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Logging;
@@ -16,14 +17,14 @@ using SilksongMod.Relics;
 namespace SilksongMod.UI;
 
 /// <summary>
-/// 商店常驻购买【忆境纪念盒】按钮（100 金/个，不限次数，不占原版 3 个遗物槽）：
+/// 商店常驻购买【忆境纪念盒】按钮（基础 100 金/个，不限次数，不占原版 3 个遗物槽）：
 /// - 挂载在 <c>NMerchantInventory</c> 的 <c>%SlotsContainer</c> 下、删牌大按钮正下方空闲地毯区域；
-/// - 三行文案：标题「忆境纪念盒」、价格「100 金币」（金币不足标红）、简短效果说明；
+/// - 三行文案：标题「忆境纪念盒」、实时折后价格（享受【会员卡】等原版商店折扣；金币不足标红）、简短效果说明；
 /// - 订阅本地玩家 <see cref="Player.GoldChanged"/> 并在 <see cref="_ExitTree"/> 退订，
 ///   根据「是否仍有锁定灰槽」与「金币是否足够」实时切换可见性/置灰/价格颜色；
 /// - 鼠标悬停展示完整遗物提示（<c>ModelDb.Relic&lt;HornetMemoryLocketRelic&gt;().HoverTips</c>）；
-/// - 点击后扣除 100 金币并直接发放 <see cref="HornetMemoryLocketRelic"/>，
-///   弹出选槽解锁弹窗；完成后立即刷新按钮状态，可连续购买直到金币不足或全部灰槽解锁。
+/// - 点击后通过 <see cref="HornetCrestSyncAction.DispatchAsync"/> 全端同步扣款并仅向购买者发放
+///   1 个 <see cref="HornetMemoryLocketRelic"/>，完成后立即刷新按钮状态。
 /// </summary>
 public partial class HornetMemoryLocketShopButton : Button
 {
@@ -165,7 +166,8 @@ public partial class HornetMemoryLocketShopButton : Button
             return;
         }
 
-        bool canAfford = _player.Gold >= ItemCost;
+        int effectivePrice = GetEffectivePrice(_player);
+        bool canAfford = _player.Gold >= effectivePrice;
         Disabled = !canAfford || _isPurchasing;
         if (Disabled)
         {
@@ -183,15 +185,17 @@ public partial class HornetMemoryLocketShopButton : Button
 
         if (_priceLabel != null)
         {
-            string priceText = FormatPrice();
+            string priceText = FormatPrice(effectivePrice);
             if (!string.Equals(_priceLabel.Text, priceText, StringComparison.Ordinal))
             {
                 _priceLabel.Text = priceText;
             }
 
-            _priceLabel.AddThemeColorOverride(
-                ThemeConstants.Label.FontColor,
-                canAfford ? StsColors.gold : StsColors.red);
+            Color priceColor = canAfford ? StsColors.gold : StsColors.red;
+            if (_priceLabel.GetThemeColor(ThemeConstants.Label.FontColor) != priceColor)
+            {
+                _priceLabel.AddThemeColorOverride(ThemeConstants.Label.FontColor, priceColor);
+            }
         }
 
         if (_effectLabel != null)
@@ -249,13 +253,19 @@ public partial class HornetMemoryLocketShopButton : Button
         RefreshState();
         try
         {
-            if (player.Gold < ItemCost || !WeaverSpindle.HasAnyLockedCrestSlot(player))
+            int price = GetEffectivePrice(player);
+            if (player.Gold < price || !WeaverSpindle.HasAnyLockedCrestSlot(player))
             {
                 return;
             }
 
-            await PlayerCmd.LoseGold(ItemCost, player);
-            await RelicCmd.Obtain<HornetMemoryLocketRelic>(player);
+            bool dispatched = await HornetCrestSyncAction.DispatchAsync(
+                player,
+                HornetCrestSyncOp.PurchaseMemoryLocket);
+            if (!dispatched)
+            {
+                Log.Warn("[SilksongMod] 商店购买忆境纪念盒联机同步未确认完成（超时或未连接）。");
+            }
         }
         catch (Exception ex)
         {
@@ -317,12 +327,12 @@ public partial class HornetMemoryLocketShopButton : Button
         label.AddThemeConstantOverride(ThemeConstants.Label.OutlineSize, outlineSize);
     }
 
-    private static string FormatPrice()
+    private static string FormatPrice(int price)
     {
         try
         {
             LocString loc = new(LocTable, PriceFormatKey);
-            loc.Add("Cost", (int)ItemCost);
+            loc.Add("Cost", price);
             string text = loc.GetFormattedText();
             if (!string.IsNullOrEmpty(text))
             {
@@ -334,7 +344,71 @@ public partial class HornetMemoryLocketShopButton : Button
             // 回退到纯字符串拼接。
         }
 
-        return $"{ItemCost.ToString("0")} 金币";
+        return $"{price} 金币";
+    }
+
+    /// <summary>
+    /// 计算【忆境纪念盒】当前实时折后价格：以基础 100 金币为基数，经过原版
+    /// <see cref="Hook.ModifyMerchantPrice"/>（如【会员卡】50% 折扣、【信使】20% 折扣等）计算，
+    /// 最低不低于 0；UI 显示与全端同步扣款统一调用本方法，保证结果一致。
+    /// </summary>
+    public static int GetEffectivePrice(Player player)
+    {
+        if (player == null)
+        {
+            return BaseItemCost;
+        }
+
+        try
+        {
+            MerchantEntry entry = new MemoryLocketPricingEntry(player, BaseItemCost);
+            decimal modified = Hook.ModifyMerchantPrice(player.RunState, player, entry, ItemCost);
+            if (modified <= 0m)
+            {
+                return 0;
+            }
+
+            return (int)modified;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SilksongMod] 计算忆境纪念盒商店折扣价格失败（已回退基础价）: {ex.Message}");
+            return BaseItemCost;
+        }
+    }
+
+    private const int BaseItemCost = 100;
+
+    /// <summary>仅用于承接原版商店价格钩子计算的轻量条目占位（不进入商店库存，不参与实际商品上下架）。</summary>
+    private sealed class MemoryLocketPricingEntry : MerchantEntry
+    {
+        public MemoryLocketPricingEntry(Player player, int baseCost)
+            : base(player)
+        {
+            _cost = baseCost;
+        }
+
+        public override bool IsStocked => true;
+
+        /// <summary>返回固定基数，避免钩子实现访问 entry.Cost 时再次触发 Hook.ModifyMerchantPrice 形成递归。</summary>
+        public override int Cost => _cost;
+
+        public override void CalcCost()
+        {
+        }
+
+        protected override Task<(bool, int)> OnTryPurchaseInternal(MerchantInventory? inventory, bool ignoreCost)
+        {
+            return Task.FromResult<(bool, int)>((false, 0));
+        }
+
+        protected override void ClearAfterPurchase()
+        {
+        }
+
+        protected override void RestockAfterPurchase(MerchantInventory? inventory)
+        {
+        }
     }
 
     private static string LocStringOrDefault(string key, string fallback)

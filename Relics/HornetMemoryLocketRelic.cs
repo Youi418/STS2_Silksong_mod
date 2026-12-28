@@ -21,8 +21,9 @@ namespace SilksongMod.Relics;
 /// 大黄蜂商店 / Boss 奖励专属储存型遗物【忆境纪念盒】（<see cref="RelicRarity.Event"/>，不进原版随机商店池）：
 /// - 单格叠加储存（<see cref="IsStackable"/> = true、<see cref="ShowCounter"/> = true、
 ///   <see cref="DisplayAmount"/> = <see cref="StoredCount"/>），重复获得不新增遗物格而是累加数量；
-/// - 获得时不再强制弹窗消耗；非战斗时间右键点击遗物，打开选槽解锁弹窗：
-///   取消 / Esc / 点击遮罩零消耗；确认某个纹章颜色后经 <see cref="HornetCrestSyncAction"/> 全端同步解锁并消耗 1 个；
+/// - 获得时不再强制弹窗消耗；非战斗时间右键点击遗物，直接打开可视化纹章界面并高亮所有锁定灰槽：
+///   在界面中长按任意锁定灰槽 1.5 秒，经 <see cref="HornetCrestSyncAction"/> 全端同步解锁并消耗 1 个；
+///   按 Esc / 关闭界面零消耗；
 /// - 全部已持有纹章均无锁定灰槽时右键仅弹 Toast 提示且不消耗，可留存至获得新纹章后使用。
 /// </summary>
 public sealed class HornetMemoryLocketRelic : ModRelicTemplate, IModRightClickableRelic
@@ -177,7 +178,7 @@ public sealed class HornetMemoryLocketRelic : ModRelicTemplate, IModRightClickab
                && StoredCount > 0;
     }
 
-    /// <summary>右键点击：本地玩家非战斗时间打开选槽解锁弹窗；无锁定灰槽时仅 Toast 提示不消耗。</summary>
+    /// <summary>右键点击：本地玩家非战斗时间打开可视化纹章界面并高亮锁定灰槽；无锁定灰槽时仅 Toast 提示不消耗。</summary>
     public Task OnRightClick(ModRightClickExecutionContext context)
     {
         if (context.Player == null
@@ -194,7 +195,7 @@ public sealed class HornetMemoryLocketRelic : ModRelicTemplate, IModRightClickab
             return Task.CompletedTask;
         }
 
-        HornetCrestMenu.OpenMemoryLocketUnlockMenu(context.Player);
+        HornetCrestMenu.Open(context.Player, highlightLockedSlots: true);
         return Task.CompletedTask;
     }
 }
