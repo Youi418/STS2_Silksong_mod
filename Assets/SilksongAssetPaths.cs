@@ -366,6 +366,28 @@ public static class SilksongAssetPaths
     /// <summary>丝幕防御音效：res://silksong_mod/audio/sfx/hornet_defend.ogg</summary>
     public const string HornetDefendSfx = ModRoot + "/audio/sfx/hornet_defend.ogg";
 
+    /// <summary>
+    /// 大黄蜂物理受击音（源码 PathID 溯源：HeroAudioController.takeHit → m_Resource
+    /// -5379806817114772036 → 原版 AudioClip <c>hero_damage_less_harsh</c>）：
+    /// res://silksong_mod/audio/sfx/hornet_hurt.wav
+    /// </summary>
+    public const string HornetHurtSfx = ModRoot + "/audio/sfx/hornet_hurt.wav";
+
+    /// <summary>
+    /// 大黄蜂受击人声（源码 PathID 溯源：Wound Hornet Voice 7 条 Clip → 原版 <c>w1..w7</c>）。
+    /// 纯表现层按固定循环索引轮换，不消耗战斗确定性 RNG。
+    /// </summary>
+    public static readonly string[] HornetHurtVoiceSfxPaths =
+    [
+        ModRoot + "/audio/sfx/hornet_hurt_voice_01.wav",
+        ModRoot + "/audio/sfx/hornet_hurt_voice_02.wav",
+        ModRoot + "/audio/sfx/hornet_hurt_voice_03.wav",
+        ModRoot + "/audio/sfx/hornet_hurt_voice_04.wav",
+        ModRoot + "/audio/sfx/hornet_hurt_voice_05.wav",
+        ModRoot + "/audio/sfx/hornet_hurt_voice_06.wav",
+        ModRoot + "/audio/sfx/hornet_hurt_voice_07.wav",
+    ];
+
     /// <summary>猎手缚丝音效：res://silksong_mod/audio/sfx/hunter_bind.ogg</summary>
     public const string HunterBindSfx = ModRoot + "/audio/sfx/hunter_bind.ogg";
 

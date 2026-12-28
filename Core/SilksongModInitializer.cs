@@ -341,6 +341,8 @@ public static class SilksongModInitializer
         hornetRulePatcher.RegisterPatch<HornetMagmaBellPreventLoseMaxHpPatch>();
         hornetRulePatcher.RegisterPatch<HornetRelicInventoryAnimateRedirectPatch>();
         hornetRulePatcher.RegisterPatch<HornetMerchantShopPatch>();
+        hornetRulePatcher.RegisterPatch<HornetGamepadRelicEntryPatch>();
+        hornetRulePatcher.RegisterPatch<HornetGamepadGlobalInputPatch>();
         hornetRulePatcher.PatchAll();
 
         var patcher = RitsuLibFramework.CreatePatcher(ModId, "CardVisualPatches");

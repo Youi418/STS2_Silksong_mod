@@ -31,6 +31,8 @@ public sealed class HornetDefend : ModCardTemplate
 
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(AssetEntry);
 
+    protected override HashSet<CardTag> CanonicalTags => [CardTag.Defend];
+
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
         HornetHoverTips.Combine(
             base.AdditionalHoverTips,

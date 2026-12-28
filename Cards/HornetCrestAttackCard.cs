@@ -55,6 +55,8 @@ public abstract class HornetCrestAttackCard : ModCardTemplate
 
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(_assetEntry);
 
+    protected override HashSet<CardTag> CanonicalTags => [CardTag.Strike];
+
     public override IEnumerable<CardKeyword> CanonicalKeywords =>
     [
         SilkKeywords.NeedleKeyword

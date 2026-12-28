@@ -12,7 +12,7 @@
   "SILKSONG_MOD_POWER_HORNET_BURNING_RUNE_POWER.preview": "Marks the target with [gold]Burning Rune[/gold]: at the start of your next turn or when the target takes damage from a [gold]Silk[/gold] Skill, detonate to deal the accumulated damage and apply [gold]Weak[/gold], then remove it; detonation cannot chain-detonate other runes.",
   "SILKSONG_MOD_POWER_HORNET_BURNING_RUNE_POWER.title": "Burning Rune",
   "SILKSONG_MOD_POWER_HORNET_CLAW_MIRROR_POWER.description": "Whenever you [gold]Bind[/gold], deal {Damage} damage to ALL living enemies and apply {Amount} [gold]Vulnerable[/gold].",
-  "SILKSONG_MOD_POWER_HORNET_CLAW_MIRROR_POWER.preview": "Whenever you [gold]Bind[/gold], deal damage to ALL living enemies and apply [gold]Vulnerable[/gold].",
+  "SILKSONG_MOD_POWER_HORNET_CLAW_MIRROR_POWER.preview": "Whenever you [gold]Bind[/gold], deal 5 damage to ALL living enemies and apply 1 [gold]Vulnerable[/gold] per stack.",
   "SILKSONG_MOD_POWER_HORNET_CLAW_MIRROR_POWER.title": "Claw Mirror",
   "SILKSONG_MOD_POWER_HORNET_CONSERVE_ENERGY_POWER.description": "Unspent Energy is retained until the start of your next turn.",
   "SILKSONG_MOD_POWER_HORNET_CONSERVE_ENERGY_POWER.title": "Conserved Energy",

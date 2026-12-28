@@ -62,10 +62,18 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
     /// <summary>女巫缚丝蓄力本体动作帧率（10 帧 @18 FPS）。</summary>
     public const float BindChargeWitchFps = 18f;
 
+    /// <summary>大黄蜂受击动作（原版 Recoil）：9 帧 @24.24 FPS ≈0.37s，播完自动回 Idle。</summary>
+    public const string HurtAnimName = "hornet_hurt";
+
+    /// <summary>大黄蜂受击动作帧率（原版 Recoil 24.24 FPS）。</summary>
+    public const float HurtAnimFps = 24.24f;
+
     private const string SpriteRootPath = "Visuals/SpriteRoot";
     private const string BodySpritePath = SpriteRootPath + "/AnimatedSprite2D";
     private const string IdleAnimation = "Idle";
     private const int MaxSequenceFrames = 240;
+    private const ulong HurtSfxThrottleIntervalMs = 80;
+    private static ulong _lastHurtSfxPlayTicksMs;
 
     /// <summary>当前战斗动作帧缓存（采用 CacheMode.Reuse，战斗结束与退出时统一释放强引用）。</summary>
     private static readonly Dictionary<string, List<Texture2D>> SharedBodyFrameCache = new(StringComparer.Ordinal);
@@ -191,6 +199,14 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
                 }
 
                 PreloadForCard(card);
+            }
+
+            // 所有大黄蜂战斗固定轻预热受击动作、真实 takeHit 物理音与 7 条受击人声（零战斗卡顿）。
+            GetOrLoadBodyFrames(HurtAnimName);
+            HornetCombatAudio.PreloadSfx(SilksongAssetPaths.HornetHurtSfx);
+            foreach (string voicePath in SilksongAssetPaths.HornetHurtVoiceSfxPaths)
+            {
+                HornetCombatAudio.PreloadSfx(voicePath);
             }
 
             // 女巫缚丝专属素材仅在玩家持有女巫纹章时轻预热（覆盖纹章切换/储备缚丝触发的场景）。
@@ -636,6 +652,7 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
     {
         SharedBodyFrameCache.Clear();
         SharedVfxFrameCache.Clear();
+        _lastHurtSfxPlayTicksMs = 0;
         SilksongMod.Mechanics.HornetCogflyManager.ReleaseCachedAssets();
     }
 
@@ -1074,8 +1091,28 @@ public partial class HornetCreatureVisuals : NCreatureVisuals
 
         if (!string.IsNullOrEmpty(sfxPath))
         {
+            // 受击音效 80ms 轻量节流：多段攻击连续掉血时允许受击动作重播，但不叠加同音效防破音。
+            if (string.Equals(sfxPath, SilksongAssetPaths.HornetHurtSfx, StringComparison.Ordinal)
+                && !TryReserveHurtSfxWindow())
+            {
+                return;
+            }
+
             HornetCombatAudio.PlaySfxIfExists(sfxPath, sfxGainOffsetDb);
         }
+    }
+
+    private static bool TryReserveHurtSfxWindow()
+    {
+        ulong now = Time.GetTicksMsec();
+        if (_lastHurtSfxPlayTicksMs != 0
+            && now - _lastHurtSfxPlayTicksMs < HurtSfxThrottleIntervalMs)
+        {
+            return false;
+        }
+
+        _lastHurtSfxPlayTicksMs = now;
+        return true;
     }
 
     /// <summary>

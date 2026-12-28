@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Merchant;
@@ -38,7 +39,9 @@ public sealed class HornetMerchantShopPatch : IPatchMethod
                 typeof(NMerchantInventory),
                 nameof(NMerchantInventory.Initialize),
                 [typeof(MerchantInventory), typeof(MerchantDialogueSet)]),
-            new ModPatchTarget(typeof(NMerchantInventory), nameof(NMerchantInventory.Open))
+            new ModPatchTarget(typeof(NMerchantInventory), nameof(NMerchantInventory.Open)),
+            // 原版每次购买/界面变化都会重算焦点邻居，UpdateNavigation 之后重新贴回按钮焦点链以防被覆盖。
+            new ModPatchTarget(typeof(NMerchantInventory), "UpdateNavigation")
         ];
     }
 
@@ -68,6 +71,7 @@ public sealed class HornetMerchantShopPatch : IPatchMethod
                 return;
             }
 
+            Control? cardRemoval = __instance.GetNodeOrNull<Control>("%MerchantCardRemoval");
             HornetMemoryLocketShopButton? button =
                 slotsContainer.GetNodeOrNull<HornetMemoryLocketShopButton>(HornetMemoryLocketShopButton.NodeName);
             if (button == null)
@@ -78,7 +82,6 @@ public sealed class HornetMerchantShopPatch : IPatchMethod
                 };
                 slotsContainer.AddChild(button);
 
-                Control? cardRemoval = __instance.GetNodeOrNull<Control>("%MerchantCardRemoval");
                 Vector2 position = cardRemoval != null
                                    && GodotObject.IsInstanceValid(cardRemoval)
                                    && cardRemoval.Size.Y > 0f
@@ -91,10 +94,102 @@ public sealed class HornetMerchantShopPatch : IPatchMethod
             }
 
             button.Initialize(player);
+            ApplyFocusChain(slotsContainer, button, cardRemoval);
         }
         catch (Exception ex)
         {
             Log.Warn($"[SilksongMod] 挂载商店忆境纪念盒购买按钮失败（不影响商店流程）: {ex}");
+        }
+    }
+
+    /// <summary>
+    /// 手柄焦点链：纪念盒按钮与上方原版删牌按钮双向互连，左侧连接最近的商品 / 药水 / 遗物槽位，
+    /// 无左邻时回指自身，防止手柄焦点从商店 UI 逃逸。
+    /// </summary>
+    private static void ApplyFocusChain(
+        Control slotsContainer,
+        HornetMemoryLocketShopButton button,
+        Control? cardRemoval)
+    {
+        if (slotsContainer == null
+            || button == null
+            || !GodotObject.IsInstanceValid(slotsContainer)
+            || !GodotObject.IsInstanceValid(button)
+            || !slotsContainer.IsInsideTree()
+            || !button.IsInsideTree())
+        {
+            return;
+        }
+
+        if (cardRemoval != null
+            && GodotObject.IsInstanceValid(cardRemoval)
+            && cardRemoval.IsInsideTree()
+            && cardRemoval != button)
+        {
+            button.FocusNeighborTop = button.GetPathTo(cardRemoval);
+            cardRemoval.FocusNeighborBottom = cardRemoval.GetPathTo(button);
+        }
+
+        Control? leftNeighbor = FindNearestLeftSlot(slotsContainer, button, cardRemoval);
+        button.FocusNeighborLeft = leftNeighbor != null && leftNeighbor.IsInsideTree()
+            ? button.GetPathTo(leftNeighbor)
+            : button.GetPathTo(button);
+        button.FocusNeighborRight = button.GetPathTo(button);
+        button.FocusNeighborBottom = button.GetPathTo(button);
+    }
+
+    private static Control? FindNearestLeftSlot(
+        Control slotsContainer,
+        HornetMemoryLocketShopButton button,
+        Control? cardRemoval)
+    {
+        List<NMerchantSlot> candidates = [];
+        CollectMerchantSlots(slotsContainer, candidates);
+        Vector2 buttonCenter = button.GetGlobalRect().GetCenter();
+
+        NMerchantSlot? best = null;
+        float bestDistanceSq = float.MaxValue;
+        foreach (NMerchantSlot slot in candidates)
+        {
+            if (slot == null
+                || ReferenceEquals(slot, cardRemoval)
+                || !GodotObject.IsInstanceValid(slot)
+                || !slot.IsInsideTree()
+                || !slot.IsVisibleInTree()
+                || slot.FocusMode == Control.FocusModeEnum.None)
+            {
+                continue;
+            }
+
+            Vector2 center = slot.GetGlobalRect().GetCenter();
+            float dx = buttonCenter.X - center.X;
+            if (dx <= 8f)
+            {
+                continue;
+            }
+
+            float dy = center.Y - buttonCenter.Y;
+            float distanceSq = dx * dx + dy * dy;
+            if (distanceSq < bestDistanceSq)
+            {
+                bestDistanceSq = distanceSq;
+                best = slot;
+            }
+        }
+
+        return best;
+    }
+
+    private static void CollectMerchantSlots(Node parent, List<NMerchantSlot> results)
+    {
+        foreach (Node child in parent.GetChildren())
+        {
+            if (child is NMerchantSlot slot)
+            {
+                results.Add(slot);
+            }
+
+            CollectMerchantSlots(child, results);
         }
     }
 }

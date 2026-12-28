@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -19,7 +20,9 @@ using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
+using SilksongMod.Audio;
 using SilksongMod.Cards;
+using SilksongMod.Characters;
 using SilksongMod.Events;
 using SilksongMod.Mechanics;
 using SilksongMod.Powers;
@@ -93,6 +96,16 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
 
     private HornetCrestRelic? _cachedActiveCrest;
     private string? _cachedActiveCrestId;
+
+    // 受击演出聚合标记：仅战斗内临时使用，绝不 [SavedProperty]；战斗起止时清零。
+    private bool _inIncomingEnemyAttack;
+    private bool _pendingHurtPresentation;
+
+    private const float HurtPhysicalSfxGainOffsetDb = -2f;
+    private const float HurtVoiceSfxGainOffsetDb = -4f;
+    private const ulong HurtPresentationAudioThrottleMs = 80;
+    private int _nextHurtVoiceIndex;
+    private ulong _lastHurtPresentationAudioTicksMs;
 
     /// <summary>清理当前激活纹章实例缓存（切纹章/同步遗物/战斗起止时调用）。</summary>
     internal void InvalidateActiveCrestCache()
@@ -410,6 +423,127 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
     }
 
     /// <summary>
+    /// 整次敌方攻击开始（多段攻击仅在全部伤害前调用一次）：
+    /// 当攻击发起者为敌方且目标集合包含本地织者纺锤持有者时，进入“敌方攻击中”状态并清空待播标记。
+    /// </summary>
+    public override Task BeforeAttack(AttackCommand command)
+    {
+        if (base.Owner?.Creature == null
+            || command == null
+            || command.Attacker == null
+            || command.Attacker.Side == base.Owner.Creature.Side)
+        {
+            return Task.CompletedTask;
+        }
+
+        bool targetsOwner = ReferenceEquals(command.SingleTarget, base.Owner.Creature)
+                            || command.TargetSide == base.Owner.Creature.Side
+                            || (command.IsRandomlyTargeted
+                                && command.Attacker.Side != base.Owner.Creature.Side);
+        if (!targetsOwner)
+        {
+            return Task.CompletedTask;
+        }
+
+        _inIncomingEnemyAttack = true;
+        _pendingHurtPresentation = false;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// 整次敌方攻击结束（全部多段伤害结算完成后调用一次）：
+    /// 若本此次攻击中有任意一段实际掉血/扣生质护甲，则在最后一段结算完后仅播放 1 次受击动作与音效。
+    /// </summary>
+    public override Task AfterAttack(PlayerChoiceContext choiceContext, AttackCommand command)
+    {
+        if (!_inIncomingEnemyAttack
+            || base.Owner?.Creature == null
+            || command?.Attacker == null
+            || command.Attacker.Side == base.Owner.Creature.Side)
+        {
+            return Task.CompletedTask;
+        }
+
+        _inIncomingEnemyAttack = false;
+        if (!_pendingHurtPresentation)
+        {
+            return Task.CompletedTask;
+        }
+
+        _pendingHurtPresentation = false;
+        Creature? ownerCreature = base.Owner?.Creature;
+        if (ownerCreature != null
+            && !ownerCreature.IsDead
+            && !CombatManager.Instance.IsOverOrEnding)
+        {
+            PlayHornetHurtPresentation(ownerCreature);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// 播放一次原版受击演出：受击动作 <c>hornet_hurt</c> + 真实 takeHit 物理音（hero_damage_less_harsh）
+    /// + 按固定循环索引轮换的 1 条原版 Wound Hornet Voice 受击人声（纯表现层，不使用战斗随机数）。
+    /// 极短间隔（80ms）内连续触发时允许动作重播，但物理音与人声成对节流，避免叠音破音。
+    /// </summary>
+    private void PlayHornetHurtPresentation(Creature target)
+    {
+        if (target == null
+            || target.IsDead
+            || CombatManager.Instance.IsOverOrEnding)
+        {
+            return;
+        }
+
+        ulong now = Godot.Time.GetTicksMsec();
+        bool allowAudio = _lastHurtPresentationAudioTicksMs == 0
+                          || now - _lastHurtPresentationAudioTicksMs >= HurtPresentationAudioThrottleMs;
+        if (allowAudio)
+        {
+            _lastHurtPresentationAudioTicksMs = now;
+        }
+
+        HornetCreatureVisuals.TryPlayForCreature(
+            target,
+            HornetCreatureVisuals.HurtAnimName,
+            vfxName: null,
+            sfxPath: allowAudio ? SilksongAssetPaths.HornetHurtSfx : null,
+            fps: HornetCreatureVisuals.HurtAnimFps,
+            loop: false,
+            sfxGainOffsetDb: HurtPhysicalSfxGainOffsetDb);
+
+        if (!allowAudio)
+        {
+            return;
+        }
+
+        string voicePath = NextHurtVoiceSfxPath();
+        if (!string.IsNullOrEmpty(voicePath))
+        {
+            HornetCombatAudio.PlaySfxIfExists(voicePath, HurtVoiceSfxGainOffsetDb);
+        }
+    }
+
+    private string NextHurtVoiceSfxPath()
+    {
+        string[] paths = SilksongAssetPaths.HornetHurtVoiceSfxPaths;
+        if (paths.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        int index = _nextHurtVoiceIndex % paths.Length;
+        if (index < 0)
+        {
+            index = 0;
+        }
+
+        _nextHurtVoiceIndex = (index + 1) % paths.Length;
+        return paths[index];
+    }
+
+    /// <summary>
     /// 实际受到伤害后：
     /// - 敌方攻击造成实际穿盾扣血，或本段由【生质护甲】吸收蓝血时登记 1 段穿盾计数；
     /// - 任意来源实际掉血（含【生质护甲】被扣除）立即清零猎手专注并移除可见 Power（无血量阈值）；
@@ -429,6 +563,17 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
             || !HornetPlasmiumRules.DidLoseHpOrPlasmiumArmor(target, result))
         {
             return Task.CompletedTask;
+        }
+
+        // 受击演出聚合：敌方攻击（单段/多段）只标记待播，整次 AfterAttack 结束后统一播 1 次；
+        // 非攻击掉血（自伤/中毒/荆棘等）立刻播 1 次。格挡/虚化/缓冲/弹反/裂痕面具完全抵消已在守卫处拦截。
+        if (_inIncomingEnemyAttack && HornetCombatRules.IsEnemyAttackDamage(dealer, props))
+        {
+            _pendingHurtPresentation = true;
+        }
+        else if (!target.IsDead && !CombatManager.Instance.IsOverOrEnding)
+        {
+            PlayHornetHurtPresentation(target);
         }
 
         if (HornetCombatRules.IsEnemyAttackDamage(dealer, props))
@@ -661,6 +806,10 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
     public override async Task BeforeCombatStart()
     {
         InvalidateActiveCrestCache();
+        _inIncomingEnemyAttack = false;
+        _pendingHurtPresentation = false;
+        _nextHurtVoiceIndex = 0;
+        _lastHurtPresentationAudioTicksMs = 0;
         SilkResource.ResetSilk(base.Owner, this);
         HornetCombatRules.ClearCombatTracking(base.Owner);
         HornetHunterFocusRules.ClearTurnState(base.Owner);
@@ -684,6 +833,10 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
     public override Task AfterCombatEnd(CombatRoom room)
     {
         InvalidateActiveCrestCache();
+        _inIncomingEnemyAttack = false;
+        _pendingHurtPresentation = false;
+        _nextHurtVoiceIndex = 0;
+        _lastHurtPresentationAudioTicksMs = 0;
         HornetAbyssalDivePower.RestoreVisualFor(base.Owner?.Creature);
         SilkResource.ResetSilk(base.Owner, this);
         HornetCombatRules.ClearCombatTracking(base.Owner);

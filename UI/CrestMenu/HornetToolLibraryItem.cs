@@ -13,7 +13,8 @@ namespace SilksongMod.UI.CrestMenu;
 /// - 已织入当前纹章或蜕形纹章中的卡牌：左上角显示金色丝线菱形角标，背景微亮；
 /// - 牌组持有多张同名牌时，右下角显示 ×N 徽章；
 /// - 图标下方一行居中小号卡名（溢出省略号截断）；
-/// - 悬停高亮 + ui_change_selection.wav，并暴露点击 / 悬停事件供纹章界面实现双向织入与右侧详情展示。
+/// - 悬停高亮 + ui_change_selection.wav，并暴露点击 / 悬停事件供纹章界面实现双向织入与右侧详情展示；
+/// - 支持手柄焦点（FocusMode.All）：FocusEntered / FocusExited 同步高亮、音效与右侧详情，ActivateByGamepad 等价左键点击。
 /// </summary>
 public partial class HornetToolLibraryItem : Control
 {
@@ -40,6 +41,7 @@ public partial class HornetToolLibraryItem : Control
     private bool _setupDone;
     private bool _readyDone;
     private bool _hovered;
+    private bool _focusHovered;
     private bool _isCardSelected;
     private float _cardWidth = 84f;
     private Texture2D? _portraitTexture;
@@ -84,10 +86,12 @@ public partial class HornetToolLibraryItem : Control
     {
         _readyDone = true;
         MouseFilter = MouseFilterEnum.Stop;
-        FocusMode = FocusModeEnum.None;
+        FocusMode = FocusModeEnum.All;
         MouseDefaultCursorShape = CursorShape.PointingHand;
         MouseEntered += OnMouseEntered;
         MouseExited += OnMouseExited;
+        FocusEntered += OnFocusEntered;
+        FocusExited += OnFocusExited;
         Resized += OnResized;
 
         if (_setupDone)
@@ -102,8 +106,17 @@ public partial class HornetToolLibraryItem : Control
     {
         MouseEntered -= OnMouseEntered;
         MouseExited -= OnMouseExited;
+        FocusEntered -= OnFocusEntered;
+        FocusExited -= OnFocusExited;
         Resized -= OnResized;
+        _focusHovered = false;
         base._ExitTree();
+    }
+
+    /// <summary>手柄确认键触发：行为等价于鼠标左键点击该工具库条目（织入 / 卸下 / 替换）。</summary>
+    public void ActivateByGamepad()
+    {
+        ItemClicked?.Invoke(this);
     }
 
     public override void _GuiInput(InputEvent @event)
@@ -362,6 +375,7 @@ public partial class HornetToolLibraryItem : Control
     {
         Color slotColor = HornetCrestLayoutData.GetSlotColor(SlotColor);
         Color gold = HornetCrestLayoutData.GoldAccentColor;
+        bool hovered = _hovered || _focusHovered;
 
         Color baseBg = IsWoven
             ? new Color(
@@ -384,7 +398,7 @@ public partial class HornetToolLibraryItem : Control
             shadowColor = new Color(gold.R, gold.G, gold.B, 0.55f);
             shadowSize = 7;
         }
-        else if (_hovered)
+        else if (hovered)
         {
             baseBg = new Color(
                 Mathf.Lerp(baseBg.R, 1f, 0.08f),
@@ -418,11 +432,11 @@ public partial class HornetToolLibraryItem : Control
 
         if (_frameStyle != null)
         {
-            _frameStyle.BorderColor = _isCardSelected || _hovered
+            _frameStyle.BorderColor = _isCardSelected || hovered
                 ? new Color(1f, 0.95f, 0.84f, 0.96f)
                 : slotColor;
-            _frameStyle.ShadowColor = new Color(slotColor.R, slotColor.G, slotColor.B, _hovered || _isCardSelected ? 0.7f : 0.30f);
-            _frameStyle.ShadowSize = _isCardSelected ? 8 : (_hovered ? 6 : 2);
+            _frameStyle.ShadowColor = new Color(slotColor.R, slotColor.G, slotColor.B, hovered || _isCardSelected ? 0.7f : 0.30f);
+            _frameStyle.ShadowSize = _isCardSelected ? 8 : (hovered ? 6 : 2);
             if (_portraitFrame != null)
             {
                 _portraitFrame.AddThemeStyleboxOverride("panel", _frameStyle);
@@ -441,7 +455,7 @@ public partial class HornetToolLibraryItem : Control
 
         if (_portrait != null)
         {
-            _portrait.Modulate = _hovered || _isCardSelected || IsWoven
+            _portrait.Modulate = hovered || _isCardSelected || IsWoven
                 ? Colors.White
                 : new Color(0.93f, 0.93f, 0.93f, 0.94f);
         }
@@ -465,6 +479,21 @@ public partial class HornetToolLibraryItem : Control
     private void OnMouseExited()
     {
         _hovered = false;
+        ApplyVisualState();
+        ItemUnhovered?.Invoke(this);
+    }
+
+    private void OnFocusEntered()
+    {
+        _focusHovered = true;
+        HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.CrestMenuUiChangeSelectionSfx);
+        ApplyVisualState();
+        ItemHovered?.Invoke(this);
+    }
+
+    private void OnFocusExited()
+    {
+        _focusHovered = false;
         ApplyVisualState();
         ItemUnhovered?.Invoke(this);
     }

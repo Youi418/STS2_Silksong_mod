@@ -12,7 +12,7 @@
   "SILKSONG_MOD_POWER_HORNET_BURNING_RUNE_POWER.preview": "在目标身上刻下[gold]【燃烧符文】[/gold]：你的下回合开始时，或目标受到[gold]灵丝[/gold]技能伤害时引爆，对目标造成累计的伤害并施加[gold]虚弱[/gold]，随后移除；引爆不会连锁触发其他符文。",
   "SILKSONG_MOD_POWER_HORNET_BURNING_RUNE_POWER.title": "燃烧符文",
   "SILKSONG_MOD_POWER_HORNET_CLAW_MIRROR_POWER.description": "每次发动[gold]【缚丝】[/gold]时，对全体存活敌人造成{Damage}点伤害，并施加{Amount}层[gold]易伤[/gold]。",
-  "SILKSONG_MOD_POWER_HORNET_CLAW_MIRROR_POWER.preview": "每次发动[gold]【缚丝】[/gold]时，对全体存活敌人造成伤害，并施加[gold]易伤[/gold]。",
+  "SILKSONG_MOD_POWER_HORNET_CLAW_MIRROR_POWER.preview": "每次发动[gold]【缚丝】[/gold]时，每层对全体存活敌人造成 5 点伤害，并施加 1 层[gold]易伤[/gold]。",
   "SILKSONG_MOD_POWER_HORNET_CLAW_MIRROR_POWER.title": "爪镜",
   "SILKSONG_MOD_POWER_HORNET_CONSERVE_ENERGY_POWER.description": "未消耗的能量会保留至下回合开始。",
   "SILKSONG_MOD_POWER_HORNET_CONSERVE_ENERGY_POWER.title": "余能保留",

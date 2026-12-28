@@ -112,5 +112,6 @@
   "SILKSONG_MOD_UI_HORNET_CREST_MENU.universal_yellow_title": "通用黄槽",
   "SILKSONG_MOD_UI_HORNET_CREST_MENU.vesticrest_arch_title": "蜕形纹章",
   "SILKSONG_MOD_UI_MERCHANT_MEMORY_LOCKET.effect_short": "解锁任意纹章 1 个锁定灰槽",
-  "SILKSONG_MOD_UI_MERCHANT_MEMORY_LOCKET.price_format": "{Cost} 金币"
+  "SILKSONG_MOD_UI_MERCHANT_MEMORY_LOCKET.price_format": "{Cost} 金币",
+  "SILKSONG_MOD_UI_HORNET_CREST_MENU.gamepad_hints": "[{Confirm}] 织入 / 长按解锁   [{Unequip}] 卸下   [{Switch}] 切换纹章   [{Cancel}] 返回"
 }

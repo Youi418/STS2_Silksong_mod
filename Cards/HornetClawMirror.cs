@@ -30,6 +30,7 @@ public sealed class HornetClawMirror : HornetBlueToolCard
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
         HornetHoverTips.Combine(
             base.AdditionalHoverTips,
+            HoverTipFactory.FromCard<HornetTwinClawMirror>(base.IsUpgraded),
             SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
             HoverTipFactory.FromPower<HornetClawMirrorPower>(),
             HornetHoverTips.Bind(),

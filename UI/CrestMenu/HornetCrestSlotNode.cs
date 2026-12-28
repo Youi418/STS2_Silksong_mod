@@ -14,7 +14,8 @@ namespace SilksongMod.UI.CrestMenu;
 /// - 鼠标左键按住锁定灰槽 1.5 秒：蓄力渐强震动 + 锁环渐亮微光（无黄色进度环）；中途松手 / 移出取消且不消耗纪念盒；
 ///   蓄满触发 <see cref="UnlockHoldCompleted"/>；无纪念盒时播放失败音并抖动并触发 <see cref="LockedUnlockDenied"/>；
 /// - <see cref="PlayUnlockFlash"/> 播放原版 5 帧解锁爆闪动画（18 FPS，约 0.28 秒，缩放淡出后自动清理）；
-/// - 支持 <see cref="SetLockedHighlight"/> 让锁定灰槽呈现温和金色脉冲呼吸提示。
+/// - 支持 <see cref="SetLockedHighlight"/> 让锁定灰槽呈现温和金色脉冲呼吸提示；
+/// - 支持手柄焦点：FocusEntered / FocusExited 与悬停视觉 / 右侧详情联动，提供确认 / 松开 / 卸下公开方法。
 /// </summary>
 public partial class HornetCrestSlotNode : Control
 {
@@ -63,6 +64,9 @@ public partial class HornetCrestSlotNode : Control
     /// <summary>锁定灰槽长按蓄满 1.50 秒，请求界面派发同步解锁（音效保持继续播放不中断）。</summary>
     public event Action<HornetCrestSlotNode>? UnlockHoldCompleted;
 
+    /// <summary>手柄卸下键（X / □）在已织入的非锁定槽位上触发。</summary>
+    public event Action<HornetCrestSlotNode>? SlotUnequipRequested;
+
     public HornetSlotColor Color { get; private set; } = HornetSlotColor.White;
 
     public int SlotIndex { get; private set; }
@@ -103,6 +107,7 @@ public partial class HornetCrestSlotNode : Control
     private bool _setupDone;
     private bool _readyDone;
     private bool _hovered;
+    private bool _focusHovered;
     private bool _selected;
     private float _holdProgress;
     private bool _lockedHighlightEnabled;
@@ -187,6 +192,8 @@ public partial class HornetCrestSlotNode : Control
         MouseDefaultCursorShape = CursorShape.PointingHand;
         MouseEntered += OnMouseEntered;
         MouseExited += OnMouseExited;
+        FocusEntered += OnFocusEntered;
+        FocusExited += OnFocusExited;
         Resized += OnResized;
         SetProcess(false);
 
@@ -201,7 +208,10 @@ public partial class HornetCrestSlotNode : Control
     {
         MouseEntered -= OnMouseEntered;
         MouseExited -= OnMouseExited;
+        FocusEntered -= OnFocusEntered;
+        FocusExited -= OnFocusExited;
         Resized -= OnResized;
+        _focusHovered = false;
         KillCursorTween();
         KillLockedHighlightTween();
         _isHoldingUnlock = false;
@@ -273,6 +283,39 @@ public partial class HornetCrestSlotNode : Control
             return;
         }
 
+        HandlePrimaryAccept();
+        AcceptEvent();
+    }
+
+    /// <summary>
+    /// 手柄确认键（Xbox A / PlayStation ×）按下：行为与鼠标左键点击一致。
+    /// 锁定槽无纪念盒时失败抖动并通知界面；有纪念盒则进入 1.50 秒长按蓄力解锁；未锁定槽触发点击事件。
+    /// </summary>
+    public void OnGamepadAcceptPressed()
+    {
+        HandlePrimaryAccept();
+    }
+
+    /// <summary>手柄确认键松开：若正在长按解锁蓄力则取消并归位（不消耗纪念盒）。</summary>
+    public void OnGamepadAcceptReleased()
+    {
+        if (_isHoldingUnlock)
+        {
+            CancelUnlockHold(restorePosition: true);
+        }
+    }
+
+    /// <summary>手柄卸下键（Xbox X / PlayStation □）：仅对已织入的非锁定槽位生效。</summary>
+    public void OnGamepadUnequipPressed()
+    {
+        if (!IsLocked && !IsEmpty)
+        {
+            SlotUnequipRequested?.Invoke(this);
+        }
+    }
+
+    private void HandlePrimaryAccept()
+    {
         if (IsLocked)
         {
             if (LocketCount <= 0)
@@ -286,12 +329,10 @@ public partial class HornetCrestSlotNode : Control
                 BeginUnlockHold();
             }
 
-            AcceptEvent();
             return;
         }
 
         SlotClicked?.Invoke(this);
-        AcceptEvent();
     }
 
     /// <summary>由界面在响应式布局或状态变化时设置选中态（显示骨角光标）。</summary>
@@ -864,9 +905,7 @@ public partial class HornetCrestSlotNode : Control
     private void OnMouseEntered()
     {
         _hovered = true;
-        HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.CrestMenuUiChangeSelectionSfx);
-        UpdateCursorVisual(true);
-        SlotHovered?.Invoke(this);
+        PlayHoverEnterVisual();
     }
 
     private void OnMouseExited()
@@ -881,6 +920,31 @@ public partial class HornetCrestSlotNode : Control
         SlotUnhovered?.Invoke(this);
     }
 
+    private void OnFocusEntered()
+    {
+        _focusHovered = true;
+        PlayHoverEnterVisual();
+    }
+
+    private void OnFocusExited()
+    {
+        _focusHovered = false;
+        if (_isHoldingUnlock)
+        {
+            CancelUnlockHold(restorePosition: true);
+        }
+
+        UpdateCursorVisual(true);
+        SlotUnhovered?.Invoke(this);
+    }
+
+    private void PlayHoverEnterVisual()
+    {
+        HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.CrestMenuUiChangeSelectionSfx);
+        UpdateCursorVisual(true);
+        SlotHovered?.Invoke(this);
+    }
+
     private void UpdateCursorVisual(bool animate)
     {
         if (_cursorLayer == null || !GodotObject.IsInstanceValid(_cursorLayer))
@@ -888,7 +952,7 @@ public partial class HornetCrestSlotNode : Control
             return;
         }
 
-        bool active = _hovered || _selected;
+        bool active = _hovered || _focusHovered || _selected;
         float targetAlpha = active ? 1f : 0f;
         Vector2 targetScale = active ? Vector2.One : new Vector2(0.92f, 0.92f);
 

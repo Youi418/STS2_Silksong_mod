@@ -47,6 +47,10 @@ public partial class HornetCrestOverlay : Control
     private const float SwitchBarMinHeight = 82f;
     private const float SwitchBarMaxHeight = 126f;
     private const float MaxLayoutScale = 1.15f;
+    private const float GamepadStickDeadzone = 0.55f;
+    private const ulong GamepadStickRepeatCooldownMs = 180;
+    private const float GamepadHintsHeight = 28f;
+    private const float GamepadHintsReserveHeight = 36f;
 
     private sealed class CrestTabEntry
     {
@@ -147,6 +151,32 @@ public partial class HornetCrestOverlay : Control
     private Tween? _holdAudioFadeTween;
     private AudioStreamPlayer? _holdUnlockAudioPlayer;
 
+    private PanelContainer? _gamepadHintsBar;
+    private Label? _gamepadHintsLabel;
+    private Vector2 _stickNavDirection = Vector2.Zero;
+    private ulong _stickNextRepeatMs;
+    private float _stickAxisX;
+    private float _stickAxisY;
+    private Vector2 _lastAnyNavDirection = Vector2.Zero;
+    private ulong _lastAnyNavMs;
+    private readonly ulong[] _lastActionPressMs = new ulong[16];
+    private Control? _previousFocus;
+    private bool _pendingRefocusFirstSlot;
+    private WovenSlotLocation? _pendingGamepadSlotFocus;
+    private string? _pendingGamepadLibraryFocus;
+
+    /// <summary>界面是否仍处于打开状态（尚未开始关闭渐隐），供全局快捷键开关判断。</summary>
+    public bool IsOpen => !_closing;
+
+    /// <summary>供全局 R3 快捷键外部请求关闭（幂等，已开始关闭时忽略）。</summary>
+    public void RequestClose()
+    {
+        if (!_closing)
+        {
+            Close();
+        }
+    }
+
     public override void _Ready()
     {
         Name = NodeName;
@@ -167,6 +197,7 @@ public partial class HornetCrestOverlay : Control
         KillSectionTweens();
         KillAllTweens();
         StopHoldUnlockAudio(fade: false);
+        _previousFocus = null;
         if (_holdUnlockAudioPlayer != null && GodotObject.IsInstanceValid(_holdUnlockAudioPlayer))
         {
             _holdUnlockAudioPlayer.Finished -= OnHoldUnlockAudioFinished;
@@ -177,6 +208,35 @@ public partial class HornetCrestOverlay : Control
 
     public override void _Input(InputEvent @event)
     {
+        HornetGamepadSupport.NotifyInput(@event);
+        UpdateGamepadHints();
+
+        bool isControllerAction = @event is InputEventAction actionEvent
+                                  && HornetGamepadSupport.IsControllerActionName(actionEvent.Action);
+        if (@event is InputEventJoypadButton
+            || @event is InputEventJoypadMotion
+            || isControllerAction)
+        {
+            GetViewport()?.SetInputAsHandled();
+            if (_closing)
+            {
+                return;
+            }
+
+            if (@event is InputEventJoypadMotion joypadMotion)
+            {
+                HandleGamepadMotion(joypadMotion);
+                return;
+            }
+
+            if (HornetGamepadSupport.TryDecodeGamepadAction(@event, out HornetGamepadAction action, out bool pressed))
+            {
+                HandleGamepadDecodedAction(action, pressed, fromControllerAction: isControllerAction);
+            }
+
+            return;
+        }
+
         if (@event is not InputEventKey key
             || !key.Pressed
             || key.Echo
@@ -218,12 +278,19 @@ public partial class HornetCrestOverlay : Control
         _player = player;
         _highlightLockedSlots = highlightLockedSlots;
         _built = true;
+        _previousFocus = GetViewport()?.GuiGetFocusOwner();
 
         HornetCrestRules.SyncPlayerCrestState(player);
         PlayUiSfx(SilksongAssetPaths.CrestMenuUiOpenSfx);
         RefreshAllData();
         RebuildAllDynamic();
         LayoutAll();
+        UpdateGamepadHints();
+
+        if (HornetGamepadSupport.IsGamepadActive)
+        {
+            FocusPreferredGamepadSlot(preferSelected: false, preferLockedHighlight: highlightLockedSlots);
+        }
 
         Modulate = new Color(1f, 1f, 1f, 0f);
         _openTween = CreateTween();
@@ -274,6 +341,19 @@ public partial class HornetCrestOverlay : Control
         RebuildToolLibrary();
         ShowCrestDefaultDetails();
         LayoutAll();
+
+        if (_pendingRefocusFirstSlot)
+        {
+            _pendingRefocusFirstSlot = false;
+            if (HornetGamepadSupport.IsGamepadActive)
+            {
+                FocusPreferredGamepadSlot(preferSelected: false, preferLockedHighlight: false);
+            }
+        }
+        else if (_pendingGamepadSlotFocus.HasValue || _pendingGamepadLibraryFocus != null)
+        {
+            ConsumePendingGamepadFocus();
+        }
     }
 
     private void KillAllTweens()
@@ -547,6 +627,7 @@ public partial class HornetCrestOverlay : Control
         BuildLeftPanel();
         BuildCenterPanel();
         BuildRightPanel();
+        BuildGamepadHintsBar();
 
         // 四角雕花绘制在顶栏之上、三栏面板之下，确保顶栏不会压暗角落装饰，也不遮挡面板内容。
         if (_decorationsLayer != null && _topBar != null)
@@ -757,6 +838,47 @@ public partial class HornetCrestOverlay : Control
         };
         _crestTabsRow.AddThemeConstantOverride("separation", 6);
         _switchBar.AddChild(_crestTabsRow);
+    }
+
+    private void BuildGamepadHintsBar()
+    {
+        _gamepadHintsBar = new PanelContainer
+        {
+            Name = "GamepadHintsBar",
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+        };
+        StyleBoxFlat barStyle = new()
+        {
+            BgColor = new Color(0.024f, 0.028f, 0.044f, 0.78f),
+            BorderColor = new Color(0.72f, 0.68f, 0.58f, 0.30f),
+            BorderWidthLeft = 1,
+            BorderWidthTop = 1,
+            BorderWidthRight = 1,
+            BorderWidthBottom = 1,
+            CornerRadiusTopLeft = 6,
+            CornerRadiusTopRight = 6,
+            CornerRadiusBottomLeft = 6,
+            CornerRadiusBottomRight = 6,
+            ContentMarginLeft = 10f,
+            ContentMarginRight = 10f,
+            ContentMarginTop = 2f,
+            ContentMarginBottom = 2f,
+        };
+        _gamepadHintsBar.AddThemeStyleboxOverride("panel", barStyle);
+
+        _gamepadHintsLabel = CreateLabel(
+            string.Empty,
+            15,
+            HornetCrestLayoutData.ParchmentTextColor,
+            4,
+            HorizontalAlignment.Center);
+        _gamepadHintsLabel.Name = "GamepadHintsLabel";
+        _gamepadHintsLabel.VerticalAlignment = VerticalAlignment.Center;
+        _gamepadHintsLabel.ClipText = true;
+        _gamepadHintsLabel.MouseFilter = MouseFilterEnum.Ignore;
+        _gamepadHintsBar.AddChild(_gamepadHintsLabel);
+        AddChild(_gamepadHintsBar);
     }
 
     private void BuildRightPanel()
@@ -1239,6 +1361,7 @@ public partial class HornetCrestOverlay : Control
         node.SlotHovered += OnSlotHovered;
         node.SlotUnhovered += OnSlotUnhovered;
         node.LockedUnlockDenied += OnLockedUnlockDenied;
+        node.SlotUnequipRequested += OnSlotUnequipRequested;
         node.UnlockHoldStarted += OnUnlockHoldStarted;
         node.UnlockHoldCancelled += OnUnlockHoldCancelled;
         node.UnlockHoldCompleted += OnUnlockHoldCompleted;
@@ -1677,7 +1800,7 @@ public partial class HornetCrestOverlay : Control
         float marginX = Mathf.Clamp(width * 0.024f, ScreenMarginMin, ScreenMarginMax);
         float gap = Mathf.Clamp(width * 0.015f, ColumnGapMin, ColumnGapMax);
         float mainTop = topHeight + 8f;
-        float mainHeight = Mathf.Max(220f, height - mainTop - 12f);
+        float mainHeight = Mathf.Max(220f, height - mainTop - 12f - GamepadHintsReserveHeight);
         float usableWidth = Mathf.Max(240f, width - marginX * 2f - gap * 2f);
         float leftWidth = usableWidth * 0.28f;
         float centerWidth = usableWidth * 0.44f;
@@ -1723,6 +1846,14 @@ public partial class HornetCrestOverlay : Control
 
             LayoutCrestStage(centerWidth, stageHeight);
             LayoutSwitchBar(centerWidth, switchHeight);
+        }
+
+        if (_gamepadHintsBar != null && GodotObject.IsInstanceValid(_gamepadHintsBar))
+        {
+            _gamepadHintsBar.Position = new Vector2(marginX, height - 10f - GamepadHintsHeight);
+            _gamepadHintsBar.Size = new Vector2(
+                Mathf.Max(120f, width - marginX * 2f),
+                GamepadHintsHeight);
         }
     }
 
@@ -2909,6 +3040,10 @@ public partial class HornetCrestOverlay : Control
     private void OnUnlockHoldCancelled(HornetCrestSlotNode slot)
     {
         StopHoldUnlockAudio(fade: true);
+        if (!_isDispatching)
+        {
+            _pendingGamepadSlotFocus = null;
+        }
     }
 
     private void OnUnlockHoldCompleted(HornetCrestSlotNode slot)
@@ -3070,6 +3205,7 @@ public partial class HornetCrestOverlay : Control
         if (_player == null)
         {
             _isDispatching = false;
+            _pendingRefocusFirstSlot = false;
             return;
         }
 
@@ -3102,6 +3238,7 @@ public partial class HornetCrestOverlay : Control
                        && string.Equals(_activeCrest.Id.Entry, targetCrest.Id.Entry, StringComparison.Ordinal);
         if (!success)
         {
+            _pendingRefocusFirstSlot = false;
             PlayUiSfx(SilksongAssetPaths.CrestMenuUiFailureSfx);
             return;
         }
@@ -3206,6 +3343,838 @@ public partial class HornetCrestOverlay : Control
         }));
     }
 
+    // ==================== 手柄交互（方向 / 确认 / 卸下 / 取消 / 切纹章） ====================
+
+    private void HandleGamepadDecodedAction(
+        HornetGamepadAction action,
+        bool pressed,
+        bool fromControllerAction)
+    {
+        if (action == HornetGamepadAction.None)
+        {
+            return;
+        }
+
+        if (pressed)
+        {
+            int actionIndex = (int)action;
+            if (actionIndex >= 0 && actionIndex < _lastActionPressMs.Length)
+            {
+                ulong now = Time.GetTicksMsec();
+                if (_lastActionPressMs[actionIndex] != 0
+                    && now - _lastActionPressMs[actionIndex] < 70)
+                {
+                    return;
+                }
+
+                _lastActionPressMs[actionIndex] = now;
+            }
+        }
+
+        if (!pressed)
+        {
+            if (action == HornetGamepadAction.Confirm)
+            {
+                HandleGamepadAcceptReleased();
+            }
+
+            return;
+        }
+
+        switch (action)
+        {
+            case HornetGamepadAction.Shortcut:
+                Close();
+                return;
+            case HornetGamepadAction.Up:
+                HandleDecodedDirection(Vector2.Up, fromControllerAction);
+                return;
+            case HornetGamepadAction.Down:
+                HandleDecodedDirection(Vector2.Down, fromControllerAction);
+                return;
+            case HornetGamepadAction.Left:
+                HandleDecodedDirection(Vector2.Left, fromControllerAction);
+                return;
+            case HornetGamepadAction.Right:
+                HandleDecodedDirection(Vector2.Right, fromControllerAction);
+                return;
+            case HornetGamepadAction.PrevCrest:
+                HandleGamepadCrestSwitch(-1);
+                return;
+            case HornetGamepadAction.NextCrest:
+                HandleGamepadCrestSwitch(1);
+                return;
+            case HornetGamepadAction.Confirm:
+                HandleGamepadAcceptPressed();
+                return;
+            case HornetGamepadAction.Unequip:
+                HandleGamepadUnequipPressed();
+                return;
+            case HornetGamepadAction.Cancel:
+                HandleGamepadCancelPressed();
+                return;
+        }
+    }
+
+    private void HandleDecodedDirection(Vector2 direction, bool fromControllerAction)
+    {
+        ulong now = Time.GetTicksMsec();
+        if (fromControllerAction
+            && _lastAnyNavMs != 0
+            && _lastAnyNavDirection == direction
+            && now - _lastAnyNavMs <= 80)
+        {
+            // 原版 Steam / Godot 手柄策略会把左摇杆同时转成 controller_d_pad_* 动作，避免与原始摇杆输入重复导航。
+            return;
+        }
+
+        HandleGamepadDirection(direction);
+    }
+
+    private void HandleGamepadMotion(InputEventJoypadMotion motion)
+    {
+        if (motion.Axis == JoyAxis.LeftX)
+        {
+            _stickAxisX = motion.AxisValue;
+        }
+        else if (motion.Axis == JoyAxis.LeftY)
+        {
+            _stickAxisY = motion.AxisValue;
+        }
+        else
+        {
+            return;
+        }
+
+        float absX = Mathf.Abs(_stickAxisX);
+        float absY = Mathf.Abs(_stickAxisY);
+        Vector2 direction = Vector2.Zero;
+        if (absX >= absY && absX >= GamepadStickDeadzone)
+        {
+            direction = new Vector2(_stickAxisX > 0f ? 1f : -1f, 0f);
+        }
+        else if (absY >= GamepadStickDeadzone)
+        {
+            direction = new Vector2(0f, _stickAxisY > 0f ? 1f : -1f);
+        }
+
+        if (direction == Vector2.Zero)
+        {
+            _stickNavDirection = Vector2.Zero;
+            return;
+        }
+
+        ulong now = Time.GetTicksMsec();
+        if (_stickNavDirection == direction && now < _stickNextRepeatMs)
+        {
+            return;
+        }
+
+        if (_lastAnyNavMs != 0
+            && _lastAnyNavDirection == direction
+            && now - _lastAnyNavMs <= 80)
+        {
+            _stickNavDirection = direction;
+            _stickNextRepeatMs = now + GamepadStickRepeatCooldownMs;
+            return;
+        }
+
+        _stickNavDirection = direction;
+        _stickNextRepeatMs = now + GamepadStickRepeatCooldownMs;
+        HandleGamepadDirection(direction);
+    }
+
+    private void HandleGamepadDirection(Vector2 direction)
+    {
+        if (_closing || _isDispatching)
+        {
+            return;
+        }
+
+        _lastAnyNavDirection = direction;
+        _lastAnyNavMs = Time.GetTicksMsec();
+
+        if (!EnsureGamepadFocus())
+        {
+            return;
+        }
+
+        Control? focusOwner = GetViewport()?.GuiGetFocusOwner();
+        if (focusOwner is HornetCrestSlotNode slot && IsSlotInCurrentTree(slot))
+        {
+            HandleSlotDirection(slot, direction);
+        }
+        else if (focusOwner is HornetToolLibraryItem item && IsItemInCurrentTree(item))
+        {
+            HandleItemDirection(item, direction);
+        }
+    }
+
+    private void HandleSlotDirection(HornetCrestSlotNode slot, Vector2 direction)
+    {
+        List<Control> slots = GetVisibleCenterSlots();
+        Control? next = HornetGamepadSupport.FindBestSpatialNeighbor(slot, slots, direction);
+        if (next is HornetCrestSlotNode nextSlot && IsSlotInCurrentTree(nextSlot))
+        {
+            nextSlot.GrabFocus();
+            return;
+        }
+
+        if (direction.X < -0.5f)
+        {
+            HornetToolLibraryItem? nearestItem = FindNearestLibraryItemByY(slot);
+            if (nearestItem != null)
+            {
+                FocusLibraryItem(nearestItem);
+            }
+        }
+    }
+
+    private void HandleItemDirection(HornetToolLibraryItem item, Vector2 direction)
+    {
+        List<HornetToolLibraryItem> items = GetNavigableLibraryItems();
+        List<Control> candidates = [];
+        foreach (HornetToolLibraryItem candidate in items)
+        {
+            if (!ReferenceEquals(candidate, item))
+            {
+                candidates.Add(candidate);
+            }
+        }
+
+        Control? next = HornetGamepadSupport.FindBestSpatialNeighbor(item, candidates, direction);
+        if (next is HornetToolLibraryItem nextItem && IsItemInCurrentTree(nextItem))
+        {
+            FocusLibraryItem(nextItem);
+            return;
+        }
+
+        if (direction.X > 0.5f)
+        {
+            HornetCrestSlotNode? leftmostSlot = FindLeftmostVisibleSlot(item);
+            if (leftmostSlot != null)
+            {
+                leftmostSlot.GrabFocus();
+            }
+        }
+    }
+
+    private void HandleGamepadCrestSwitch(int delta)
+    {
+        if (_closing || _isDispatching || _crests.Count <= 1)
+        {
+            return;
+        }
+
+        _pendingRefocusFirstSlot = true;
+        if (delta < 0)
+        {
+            OnPrevCrestPressed();
+        }
+        else
+        {
+            OnNextCrestPressed();
+        }
+
+        if (!_isDispatching)
+        {
+            _pendingRefocusFirstSlot = false;
+        }
+    }
+
+    private void HandleGamepadAcceptPressed()
+    {
+        if (_closing || _isDispatching)
+        {
+            return;
+        }
+
+        if (!EnsureGamepadFocus())
+        {
+            return;
+        }
+
+        Control? focusOwner = GetViewport()?.GuiGetFocusOwner();
+        if (focusOwner is HornetCrestSlotNode slot && IsSlotInCurrentTree(slot))
+        {
+            bool wasEmpty = !slot.IsLocked && slot.IsEmpty;
+            if (!wasEmpty)
+            {
+                _pendingGamepadSlotFocus = new WovenSlotLocation(slot.IsUniversal, slot.Color, slot.SlotIndex);
+            }
+            else
+            {
+                _pendingGamepadSlotFocus = null;
+            }
+
+            _pendingGamepadLibraryFocus = null;
+            slot.OnGamepadAcceptPressed();
+
+            if (wasEmpty && ReferenceEquals(_selectedSlot, slot))
+            {
+                _pendingGamepadSlotFocus = null;
+                FocusFirstUnwovenLibraryItem(slot.Color);
+                return;
+            }
+
+            if (!_isDispatching && !slot.IsHoldingUnlock)
+            {
+                ClearPendingGamepadFocus();
+            }
+
+            return;
+        }
+
+        if (focusOwner is HornetToolLibraryItem item && IsItemInCurrentTree(item))
+        {
+            HornetCrestSlotNode? selectedBefore = _selectedSlot != null && IsSlotInCurrentTree(_selectedSlot)
+                ? _selectedSlot
+                : null;
+            _pendingGamepadSlotFocus = selectedBefore != null
+                ? new WovenSlotLocation(selectedBefore.IsUniversal, selectedBefore.Color, selectedBefore.SlotIndex)
+                : null;
+            _pendingGamepadLibraryFocus = selectedBefore == null ? item.CardId : null;
+
+            item.ActivateByGamepad();
+
+            if (!_isDispatching)
+            {
+                ClearPendingGamepadFocus();
+            }
+        }
+    }
+
+    private void HandleGamepadAcceptReleased()
+    {
+        List<Control> slots = GetVisibleCenterSlots();
+        foreach (Control control in slots)
+        {
+            if (control is HornetCrestSlotNode slot
+                && GodotObject.IsInstanceValid(slot)
+                && slot.IsHoldingUnlock)
+            {
+                slot.OnGamepadAcceptReleased();
+            }
+        }
+
+        Control? focusOwner = GetViewport()?.GuiGetFocusOwner();
+        if (focusOwner is HornetCrestSlotNode focusedSlot
+            && GodotObject.IsInstanceValid(focusedSlot)
+            && focusedSlot.IsHoldingUnlock)
+        {
+            focusedSlot.OnGamepadAcceptReleased();
+        }
+
+        if (!_isDispatching)
+        {
+            _pendingGamepadSlotFocus = null;
+        }
+    }
+
+    private void HandleGamepadUnequipPressed()
+    {
+        if (_closing || _isDispatching)
+        {
+            return;
+        }
+
+        if (!EnsureGamepadFocus())
+        {
+            return;
+        }
+
+        Control? focusOwner = GetViewport()?.GuiGetFocusOwner();
+        if (focusOwner is HornetCrestSlotNode slot && IsSlotInCurrentTree(slot))
+        {
+            if (slot.IsLocked || slot.IsEmpty)
+            {
+                return;
+            }
+
+            _pendingGamepadSlotFocus = new WovenSlotLocation(slot.IsUniversal, slot.Color, slot.SlotIndex);
+            _pendingGamepadLibraryFocus = null;
+            slot.OnGamepadUnequipPressed();
+            if (!_isDispatching)
+            {
+                ClearPendingGamepadFocus();
+            }
+
+            return;
+        }
+
+        if (focusOwner is HornetToolLibraryItem item && IsItemInCurrentTree(item))
+        {
+            if (!item.IsWoven)
+            {
+                return;
+            }
+
+            _pendingGamepadLibraryFocus = item.CardId;
+            _pendingGamepadSlotFocus = null;
+            if (!TryGamepadUnequipLibraryItem(item) || !_isDispatching)
+            {
+                ClearPendingGamepadFocus();
+            }
+        }
+    }
+
+    private void HandleGamepadCancelPressed()
+    {
+        if (_closing)
+        {
+            return;
+        }
+
+        if (_selectedSlot != null && GodotObject.IsInstanceValid(_selectedSlot))
+        {
+            HornetCrestSlotNode oldSlot = _selectedSlot;
+            ClearAllSelections();
+            SetFooterHint(null);
+            RestoreDetailsAfterHover();
+            if (IsSlotInCurrentTree(oldSlot))
+            {
+                oldSlot.GrabFocus();
+            }
+            else
+            {
+                FocusPreferredGamepadSlot(preferSelected: false, preferLockedHighlight: false);
+            }
+
+            return;
+        }
+
+        Close();
+    }
+
+    private void OnSlotUnequipRequested(HornetCrestSlotNode slot)
+    {
+        if (_closing || _isDispatching || slot == null || !GodotObject.IsInstanceValid(slot))
+        {
+            return;
+        }
+
+        if (slot.IsLocked || slot.IsEmpty)
+        {
+            return;
+        }
+
+        WovenSlotLocation location = new(slot.IsUniversal, slot.Color, slot.SlotIndex);
+        ClearAllSelections();
+        SetFooterHint(null);
+        TaskHelper.RunSafely(UnequipFromLibraryAsync(location));
+    }
+
+    private bool TryGamepadUnequipLibraryItem(HornetToolLibraryItem item)
+    {
+        if (_closing || _isDispatching || item == null || !GodotObject.IsInstanceValid(item) || !item.IsWoven)
+        {
+            return false;
+        }
+
+        if (!TryFindWovenLocation(item.CardId, out WovenSlotLocation existing))
+        {
+            return false;
+        }
+
+        ClearAllSelections();
+        SetFooterHint(null);
+        TaskHelper.RunSafely(UnequipFromLibraryAsync(existing));
+        return true;
+    }
+
+    private List<Control> GetVisibleCenterSlots()
+    {
+        List<Control> result = [];
+        foreach ((HornetCrestSlotNode node, HornetCrestSlotSpec _) in _mainSlots)
+        {
+            if (IsSlotInCurrentTree(node))
+            {
+                result.Add(node);
+            }
+        }
+
+        if (IsSlotInCurrentTree(_universalBlueSlot))
+        {
+            result.Add(_universalBlueSlot!);
+        }
+
+        if (IsSlotInCurrentTree(_universalYellowSlot))
+        {
+            result.Add(_universalYellowSlot!);
+        }
+
+        return result;
+    }
+
+    private List<HornetToolLibraryItem> GetNavigableLibraryItems()
+    {
+        List<HornetToolLibraryItem> result = [];
+        HornetCrestSlotNode? selected = _selectedSlot != null && IsSlotInCurrentTree(_selectedSlot)
+            ? _selectedSlot
+            : null;
+        foreach (HornetToolLibraryItem item in _libraryItems)
+        {
+            if (!IsItemInCurrentTree(item))
+            {
+                continue;
+            }
+
+            if (selected != null && item.SlotColor != selected.Color)
+            {
+                continue;
+            }
+
+            result.Add(item);
+        }
+
+        return result;
+    }
+
+    private HornetToolLibraryItem? FindNearestLibraryItemByY(Control origin)
+    {
+        if (origin == null || !GodotObject.IsInstanceValid(origin) || !origin.IsInsideTree())
+        {
+            return null;
+        }
+
+        Vector2 originCenter = origin.GetGlobalRect().GetCenter();
+        HornetToolLibraryItem? best = null;
+        float bestDy = float.MaxValue;
+        float bestDistance = float.MaxValue;
+        foreach (HornetToolLibraryItem item in GetNavigableLibraryItems())
+        {
+            Vector2 itemCenter = item.GetGlobalRect().GetCenter();
+            float dy = Mathf.Abs(itemCenter.Y - originCenter.Y);
+            float distance = itemCenter.DistanceSquaredTo(originCenter);
+            if (dy < bestDy - 0.5f || (Mathf.Abs(dy - bestDy) <= 0.5f && distance < bestDistance))
+            {
+                best = item;
+                bestDy = dy;
+                bestDistance = distance;
+            }
+        }
+
+        return best;
+    }
+
+    private HornetCrestSlotNode? FindLeftmostVisibleSlot(Control origin)
+    {
+        if (origin == null || !GodotObject.IsInstanceValid(origin) || !origin.IsInsideTree())
+        {
+            return null;
+        }
+
+        Vector2 originCenter = origin.GetGlobalRect().GetCenter();
+        HornetCrestSlotNode? best = null;
+        float bestX = float.MaxValue;
+        float bestDy = float.MaxValue;
+        foreach (Control control in GetVisibleCenterSlots())
+        {
+            if (control is not HornetCrestSlotNode slot)
+            {
+                continue;
+            }
+
+            Vector2 center = slot.GetGlobalRect().GetCenter();
+            float dy = Mathf.Abs(center.Y - originCenter.Y);
+            if (center.X < bestX - 1f || (Mathf.Abs(center.X - bestX) <= 1f && dy < bestDy))
+            {
+                best = slot;
+                bestX = center.X;
+                bestDy = dy;
+            }
+        }
+
+        return best;
+    }
+
+    private void FocusFirstUnwovenLibraryItem(HornetSlotColor color)
+    {
+        HornetToolLibraryItem? fallback = null;
+        foreach (HornetToolLibraryItem item in GetNavigableLibraryItems())
+        {
+            if (item.SlotColor != color)
+            {
+                continue;
+            }
+
+            fallback ??= item;
+            if (!item.IsWoven)
+            {
+                FocusLibraryItem(item);
+                return;
+            }
+        }
+
+        if (fallback != null)
+        {
+            FocusLibraryItem(fallback);
+        }
+    }
+
+    private void FocusLibraryItem(HornetToolLibraryItem item)
+    {
+        if (!IsItemInCurrentTree(item))
+        {
+            return;
+        }
+
+        item.GrabFocus();
+        if (_toolLibraryScroll != null && GodotObject.IsInstanceValid(_toolLibraryScroll))
+        {
+            _toolLibraryScroll.EnsureControlVisible(item);
+        }
+    }
+
+    private bool EnsureGamepadFocus()
+    {
+        Control? focusOwner = GetViewport()?.GuiGetFocusOwner();
+        if ((focusOwner is HornetCrestSlotNode slot && IsSlotInCurrentTree(slot))
+            || (focusOwner is HornetToolLibraryItem item && IsItemInCurrentTree(item)))
+        {
+            return true;
+        }
+
+        return FocusPreferredGamepadSlot(preferSelected: true, preferLockedHighlight: false);
+    }
+
+    private bool FocusPreferredGamepadSlot(bool preferSelected, bool preferLockedHighlight)
+    {
+        HornetCrestSlotNode? target = null;
+        if (preferSelected && IsSlotInCurrentTree(_selectedSlot))
+        {
+            target = _selectedSlot;
+        }
+
+        if (target == null && preferLockedHighlight)
+        {
+            foreach ((HornetCrestSlotNode node, HornetCrestSlotSpec _) in _mainSlots)
+            {
+                if (node != null && IsSlotInCurrentTree(node) && node.IsLocked)
+                {
+                    target = node;
+                    break;
+                }
+            }
+        }
+
+        if (target == null)
+        {
+            foreach ((HornetCrestSlotNode node, HornetCrestSlotSpec _) in _mainSlots)
+            {
+                if (IsSlotInCurrentTree(node))
+                {
+                    target = node;
+                    break;
+                }
+            }
+        }
+
+        if (target == null && IsSlotInCurrentTree(_universalBlueSlot))
+        {
+            target = _universalBlueSlot;
+        }
+
+        if (target == null && IsSlotInCurrentTree(_universalYellowSlot))
+        {
+            target = _universalYellowSlot;
+        }
+
+        if (target != null)
+        {
+            target.GrabFocus();
+            return true;
+        }
+
+        List<HornetToolLibraryItem> items = GetNavigableLibraryItems();
+        if (items.Count > 0)
+        {
+            FocusLibraryItem(items[0]);
+            return true;
+        }
+
+        GrabFocus();
+        return IsInsideTree();
+    }
+
+    private void ConsumePendingGamepadFocus()
+    {
+        if (!HornetGamepadSupport.IsGamepadActive)
+        {
+            ClearPendingGamepadFocus();
+            return;
+        }
+
+        if (_pendingGamepadSlotFocus is WovenSlotLocation location)
+        {
+            HornetCrestSlotNode? node = FindSlotNode(location);
+            bool valid = IsSlotInCurrentTree(node);
+            ClearPendingGamepadFocus();
+            if (valid && node != null)
+            {
+                node.GrabFocus();
+                return;
+            }
+        }
+
+        if (!string.IsNullOrEmpty(_pendingGamepadLibraryFocus))
+        {
+            string cardId = _pendingGamepadLibraryFocus;
+            HornetToolLibraryItem? item = FindLibraryItem(cardId);
+            bool valid = IsItemInCurrentTree(item);
+            ClearPendingGamepadFocus();
+            if (valid && item != null)
+            {
+                FocusLibraryItem(item);
+                return;
+            }
+        }
+
+        ClearPendingGamepadFocus();
+    }
+
+    private void ClearPendingGamepadFocus()
+    {
+        _pendingGamepadSlotFocus = null;
+        _pendingGamepadLibraryFocus = null;
+    }
+
+    private HornetCrestSlotNode? FindSlotNode(WovenSlotLocation location)
+    {
+        if (location.IsUniversal)
+        {
+            return location.Color == HornetSlotColor.Blue ? _universalBlueSlot : _universalYellowSlot;
+        }
+
+        return FindSlotNode(location.Color, location.SlotIndex);
+    }
+
+    private bool IsSlotInCurrentTree(HornetCrestSlotNode? slot)
+    {
+        return slot != null
+               && GodotObject.IsInstanceValid(slot)
+               && slot.IsInsideTree()
+               && IsAncestorOf(slot)
+               && slot.Visible
+               && slot.IsVisibleInTree();
+    }
+
+    private bool IsItemInCurrentTree(HornetToolLibraryItem? item)
+    {
+        return item != null
+               && GodotObject.IsInstanceValid(item)
+               && item.IsInsideTree()
+               && IsAncestorOf(item)
+               && item.Visible
+               && item.IsVisibleInTree();
+    }
+
+    private void UpdateGamepadHints()
+    {
+        if (_gamepadHintsBar != null && GodotObject.IsInstanceValid(_gamepadHintsBar))
+        {
+            bool active = HornetGamepadSupport.IsGamepadActive;
+            if (_gamepadHintsBar.Visible != active)
+            {
+                _gamepadHintsBar.Visible = active;
+            }
+
+            if (!active)
+            {
+                return;
+            }
+        }
+
+        if (_gamepadHintsLabel == null || !GodotObject.IsInstanceValid(_gamepadHintsLabel))
+        {
+            return;
+        }
+
+        string text = BuildGamepadHintsText();
+        if (!string.Equals(_gamepadHintsLabel.Text, text, StringComparison.Ordinal))
+        {
+            _gamepadHintsLabel.Text = text;
+        }
+    }
+
+    private static string BuildGamepadHintsText()
+    {
+        string confirm = HornetGamepadSupport.ConfirmGlyph;
+        string unequip = HornetGamepadSupport.UnequipGlyph;
+        string switchGlyph = HornetGamepadSupport.PrevNextCrestGlyph;
+        string cancel = HornetGamepadSupport.CancelGlyph;
+        try
+        {
+            LocString loc = new(LocTable, LocPrefix + "gamepad_hints");
+            loc.Add("Confirm", confirm);
+            loc.Add("Unequip", unequip);
+            loc.Add("Switch", switchGlyph);
+            loc.Add("Cancel", cancel);
+            string text = loc.GetFormattedText();
+            if (!string.IsNullOrEmpty(text))
+            {
+                return text;
+            }
+        }
+        catch (Exception)
+        {
+            // 回退到内联中文提示。
+        }
+
+        return $"[{confirm}] 织入 / 长按解锁   [{unequip}] 卸下   [{switchGlyph}] 切换纹章   [{cancel}] 返回";
+    }
+
+    private void CleanupGamepadStateForClose()
+    {
+        _pendingRefocusFirstSlot = false;
+        ClearPendingGamepadFocus();
+        _stickNavDirection = Vector2.Zero;
+        _stickAxisX = 0f;
+        _stickAxisY = 0f;
+        _lastAnyNavDirection = Vector2.Zero;
+        _lastAnyNavMs = 0;
+        Array.Clear(_lastActionPressMs, 0, _lastActionPressMs.Length);
+
+        foreach ((HornetCrestSlotNode node, HornetCrestSlotSpec _) in _mainSlots)
+        {
+            if (node != null && GodotObject.IsInstanceValid(node) && node.IsHoldingUnlock)
+            {
+                node.OnGamepadAcceptReleased();
+            }
+        }
+
+        if (_universalBlueSlot != null && GodotObject.IsInstanceValid(_universalBlueSlot) && _universalBlueSlot.IsHoldingUnlock)
+        {
+            _universalBlueSlot.OnGamepadAcceptReleased();
+        }
+
+        if (_universalYellowSlot != null && GodotObject.IsInstanceValid(_universalYellowSlot) && _universalYellowSlot.IsHoldingUnlock)
+        {
+            _universalYellowSlot.OnGamepadAcceptReleased();
+        }
+
+        ClearAllSelections(animate: false);
+        Viewport? viewport = GetViewport();
+        Control? focusOwner = viewport?.GuiGetFocusOwner();
+        Control? previous = _previousFocus;
+        _previousFocus = null;
+        if (focusOwner != null
+            && GodotObject.IsInstanceValid(focusOwner)
+            && IsAncestorOf(focusOwner))
+        {
+            viewport?.GuiReleaseFocus();
+        }
+
+        if (previous != null
+            && GodotObject.IsInstanceValid(previous)
+            && !IsAncestorOf(previous)
+            && previous.IsInsideTree()
+            && previous.IsVisibleInTree())
+        {
+            previous.GrabFocus();
+        }
+    }
+
     // ==================== 关闭与清理 ====================
 
     private void Close()
@@ -3232,6 +4201,7 @@ public partial class HornetCrestOverlay : Control
 
     private void FinishClose()
     {
+        CleanupGamepadStateForClose();
         QueueFree();
     }
 }

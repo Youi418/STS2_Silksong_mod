@@ -394,6 +394,11 @@ public static class HornetCrestRules
             spindle.TotalUnlockedGreySlots += autoUnlocked;
         }
 
+        if (spindle is HornetUpgradedWeaverSpindle)
+        {
+            HornetUpgradedWeaverSpindle.ApplyWornKeywordsToDeckBinds(player);
+        }
+
         player.GetRelic<HornetVesticrestRelic>()?.PruneMissingDeckCards(player);
         HornetCrestRelicVisuals.RefreshTopBarInventory(player);
     }

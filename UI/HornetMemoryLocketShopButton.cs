@@ -24,7 +24,8 @@ namespace SilksongMod.UI;
 ///   根据「是否仍有锁定灰槽」与「金币是否足够」实时切换可见性/置灰/价格颜色；
 /// - 鼠标悬停展示完整遗物提示（<c>ModelDb.Relic&lt;HornetMemoryLocketRelic&gt;().HoverTips</c>）；
 /// - 点击后通过 <see cref="HornetCrestSyncAction.DispatchAsync"/> 全端同步扣款并仅向购买者发放
-///   1 个 <see cref="HornetMemoryLocketRelic"/>，完成后立即刷新按钮状态。
+///   1 个 <see cref="HornetMemoryLocketRelic"/>，完成后立即刷新按钮状态；
+/// - 支持手柄焦点：金色 3px 高亮 focus 样式、聚焦时显示遗物悬停提示，A / ×（ui_accept / ui_select）触发购买。
 /// </summary>
 public partial class HornetMemoryLocketShopButton : Button
 {
@@ -73,8 +74,9 @@ public partial class HornetMemoryLocketShopButton : Button
         AddThemeStyleboxOverride("normal", CreateStyleBox(new Color(0.16f, 0.12f, 0.08f, 0.94f), new Color("C7A35B")));
         AddThemeStyleboxOverride("hover", CreateStyleBox(new Color(0.22f, 0.17f, 0.11f, 0.97f), new Color("F0D28A")));
         AddThemeStyleboxOverride("pressed", CreateStyleBox(new Color(0.11f, 0.08f, 0.05f, 0.98f), new Color("C7A35B")));
-        AddThemeStyleboxOverride("focus", CreateStyleBox(new Color(0.22f, 0.17f, 0.11f, 0.97f), new Color("F0D28A")));
+        AddThemeStyleboxOverride("focus", CreateFocusStyleBox());
         AddThemeStyleboxOverride("disabled", CreateStyleBox(new Color(0.12f, 0.11f, 0.10f, 0.82f), new Color(0.45f, 0.42f, 0.38f, 0.9f)));
+        SetProcessInput(true);
 
         _icon = new TextureRect
         {
@@ -130,6 +132,8 @@ public partial class HornetMemoryLocketShopButton : Button
         Pressed += OnPressed;
         MouseEntered += OnMouseEntered;
         MouseExited += OnMouseExited;
+        FocusEntered += OnFocusEntered;
+        FocusExited += OnFocusExited;
         RefreshState();
     }
 
@@ -138,6 +142,8 @@ public partial class HornetMemoryLocketShopButton : Button
         Pressed -= OnPressed;
         MouseEntered -= OnMouseEntered;
         MouseExited -= OnMouseExited;
+        FocusEntered -= OnFocusEntered;
+        FocusExited -= OnFocusExited;
         NHoverTipSet.Remove(this);
         if (_player != null)
         {
@@ -213,6 +219,32 @@ public partial class HornetMemoryLocketShopButton : Button
         RefreshState();
     }
 
+    public override void _Input(InputEvent @event)
+    {
+        if (!HasFocus() || Disabled || _isPurchasing || !IsVisibleInTree())
+        {
+            return;
+        }
+
+        bool isConfirm = false;
+        if (HornetGamepadSupport.TryDecodeGamepadAction(@event, out HornetGamepadAction action, out bool pressed))
+        {
+            isConfirm = action == HornetGamepadAction.Confirm && pressed;
+        }
+        else if (@event is InputEventAction actionEvent && HornetGamepadSupport.IsGamepadActive)
+        {
+            string actionName = actionEvent.Action.ToString();
+            isConfirm = actionEvent.Pressed
+                        && (actionName is "ui_select" or "ui_confirm" or "ui_accept");
+        }
+
+        if (isConfirm)
+        {
+            OnPressed();
+            GetViewport()?.SetInputAsHandled();
+        }
+    }
+
     private void OnMouseEntered()
     {
         if (_player == null || !Visible)
@@ -234,6 +266,16 @@ public partial class HornetMemoryLocketShopButton : Button
     private void OnMouseExited()
     {
         NHoverTipSet.Remove(this);
+    }
+
+    private void OnFocusEntered()
+    {
+        OnMouseEntered();
+    }
+
+    private void OnFocusExited()
+    {
+        OnMouseExited();
     }
 
     private void OnPressed()
@@ -312,6 +354,30 @@ public partial class HornetMemoryLocketShopButton : Button
             CornerRadiusTopRight = 8,
             CornerRadiusBottomLeft = 8,
             CornerRadiusBottomRight = 8,
+            ContentMarginLeft = 4f,
+            ContentMarginRight = 4f,
+            ContentMarginTop = 4f,
+            ContentMarginBottom = 4f,
+        };
+    }
+
+    /// <summary>手柄焦点样式：金色 3px 高亮描边 + 轻微提亮背景，保证当前选中项一眼可辨。</summary>
+    private static StyleBoxFlat CreateFocusStyleBox()
+    {
+        return new StyleBoxFlat
+        {
+            BgColor = new Color(0.27f, 0.21f, 0.13f, 0.98f),
+            BorderColor = new Color(1.0f, 0.88f, 0.45f, 1.0f),
+            BorderWidthLeft = 3,
+            BorderWidthTop = 3,
+            BorderWidthRight = 3,
+            BorderWidthBottom = 3,
+            CornerRadiusTopLeft = 8,
+            CornerRadiusTopRight = 8,
+            CornerRadiusBottomLeft = 8,
+            CornerRadiusBottomRight = 8,
+            ShadowColor = new Color(1.0f, 0.88f, 0.45f, 0.45f),
+            ShadowSize = 6,
             ContentMarginLeft = 4f,
             ContentMarginRight = 4f,
             ContentMarginTop = 4f,

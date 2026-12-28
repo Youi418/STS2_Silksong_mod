@@ -90,3 +90,68 @@
 
 ## 六、六白卡 `_Zap` 目录速查
 - 白卡 `_Zap`：`02_silk_skills\Silk_Charge\body\*_Zap`、`03_tools_and_synergies\Finger_Blade\vfx\*_Zap`
+
+
+## 七、大黄蜂受击动作（Recoil）、受击音效 PathID 溯源与多段攻击触发规则
+
+### 1. 本体动作真值
+
+| 项目 | 真值 / 路径 |
+| :--- | :--- |
+| 原版动画名 | `Recoil`（`HeroAnimationController.cs:464 → Play("Recoil")`） |
+| 本体动作名 | `hornet_hurt`（`HornetCreatureVisuals.HurtAnimName`） |
+| 帧数 / 帧率 | **9 帧 @ 24.24 FPS**（`loop = false`，总时长约 `0.37s`，播完自动回 `Idle`） |
+| 输出序列帧 | `silksong_mod/images/creature_visuals/hornet/hornet_hurt/hornet_hurt_00.png` ～ `hornet_hurt_08.png` |
+| 帧序映射 | `00/01 ← Hornet_wound0000`；`02/03 ← Hornet_wound0001`；`04/05 ← Hornet_wound0002`；`06/07 ← Hornet_wound0003`；`08 ← Hornet_wound0004`（源：`D:\silksong_dump\_all_extracted\02_tk2d_collections\Knight\`） |
+| 画布 / 对齐 | 613×343（与 `hornet_defend_00.png` 同画布）；内容水平中心 X=314.5，脚底 Alpha 底边 Y=261；源帧 1:1、不水平翻转，由 `hornet.tscn` 自动镜像朝右 |
+| 默认 Hit 动画 | `Characters/Hornet.cs` 的 `hitName` 必须保持 `null`（原版格挡也会触发 Hit，故受击完全由 `AfterDamageReceived` 精确控制） |
+
+### 2. 受击音效 PathID 溯源（禁止凭文件名猜测）
+
+**物理受击音 `HeroAudioController.takeHit`**：
+- `HeroAudioController.cs`：`case HeroSounds.TAKE_HIT: takeHit.Play();`
+- `HeroAudioController.json`：`takeHit.m_PathID = -7790525902047012658`（`heroloading_assets_all.bundle` 中 `AudioSource`，GameObject 名 `TakeHit`，`m_audioClip.PathID=0`，实际通过 `m_Resource` 引用）
+- `m_Resource = { m_FileID: 27, m_PathID: -5379806817114772036 }` → `herosfxstatic_assets_all.bundle` 中 `AudioClip` 名称 **`hero_damage_less_harsh`**
+- 提取文件：`D:\silksong_dump\AudioClip\hero_damage_less_harsh.wav`（1.1s / 48000Hz / 2ch / 16bit / 峰值 `-1.8 dBFS`；与 `hero_damage.wav` 字节完全一致，MD5 均为 `830a792edd9938163af274859c16700f`）
+- 接入：覆盖 `silksong_mod/audio/sfx/hornet_hurt.wav`，播放偏移 `-2 dB`
+
+**大黄蜂受击人声 `Wound Hornet Voice`（7 条）**：
+
+| 顺序 | Clip PathID | 原版 AudioClip 名 | 提取 wav | 时长(s) | 峰值(dBFS) | 均值(dB) |
+| :---: | :---: | :---: | :--- | ---: | ---: | ---: |
+| 1 | `3289900571349962567` | `w1` | `w1.wav` | 0.24 | -7.2 | -21.7 |
+| 2 | `-5018545311692859477` | `w2` | `w2.wav` | 0.32 | -7.5 | -22.0 |
+| 3 | `912816188165647163` | `w3` | `w3.wav` | 0.40 | 0.0 | -16.3 |
+| 4 | `1038093484560707464` | `w4` | `w4.wav` | 0.28 | -7.3 | -26.9 |
+| 5 | `8943600942873009816` | `w5` | `w5.wav` | 0.36 | -5.3 | -21.4 |
+| 6 | `-4923158733724278471` | `w6` | `w6.wav` | 0.20 | 0.0 | -14.5 |
+| 7 | `-205271889457068797` | `w7` | `w7.wav` | 0.32 | -7.9 | -21.0 |
+
+- 全部源文件规格 48000Hz / 2ch / 16bit，来源 `herosfxstatic_assets_all.bundle`。
+- 全部 7 条复制至 `silksong_mod/audio/sfx/hornet_hurt_voice_01.wav` ～ `hornet_hurt_voice_07.wav`，受击时按固定循环索引轮换（不使用任何随机数），播放偏移 `-4 dB`（避免 `w3` / `w6` 的 0 dBFS 峰值爆音）。
+
+**重伤表 `hornet_wound_heavy.json`（9 条，已溯源核名，当前不直接接入）**：
+
+| 顺序 | Clip PathID | 原版 AudioClip 名 | 时长(s) | 峰值(dBFS) | 均值(dB) |
+| :---: | :---: | :---: | ---: | ---: | ---: |
+| 1 | `-2822752281584538095` | `w_big_01` | 0.48 | -8.0 | -18.8 |
+| 2 | `2182149657724474553` | `w_big_02` | 0.56 | -9.7 | -22.1 |
+| 3 | `4323110003571464362` | `w_big_03` | 0.44 | -8.5 | -21.6 |
+| 4 | `-8832751748694910110` | `w_big_04` | 0.52 | -9.2 | -21.4 |
+| 5 | `-6219619748208455805` | `w_big_05` | 0.36 | -8.4 | -18.1 |
+| 6 | `2279145146992600107` | `w_big_06` | 0.36 | -9.6 | -22.0 |
+| 7 | `-7303786349115261013` | `w_big_07` | 0.44 | -8.5 | -22.1 |
+| 8 | `7130013103732823575` | `w_big_08` | 0.48 | -8.4 | -22.5 |
+| 9 | `3238004626041796354` | `w_big_09` | 0.40 | -8.4 | -22.1 |
+
+- 来源 `sfxstatic_assets_shared.bundle`（`sfxdynamic_assets_shared.bundle` 亦有引用），对应提取文件 `D:\silksong_dump\AudioClip\w_big_01.wav` ～ `w_big_09.wav`。
+
+### 3. 受击触发与多段攻击聚合规则（WeaverSpindle）
+
+- `AfterDamageReceived` 守卫保持 `HornetPlasmiumRules.DidLoseHpOrPlasmiumArmor(target, result)`：仅实际掉血（含【无实体】1 血、生质护甲被扣）进入，完全格挡 / 虚化 / 缓冲 / 弹反 / 裂痕面具抵消失效。
+- 临时标记（非 `[SavedProperty]`，战斗起止清零）：
+  - `_inIncomingEnemyAttack`：`BeforeAttack(AttackCommand)` 判定为敌方攻击且目标包含/可能命中本玩家时置 true、同时 `_pendingHurtPresentation=false`；
+  - `_pendingHurtPresentation`：敌方攻击任一段实际掉血（`IsEnemyAttackDamage`）时仅置 true，不立即播放。
+- `AfterAttack(PlayerChoiceContext, AttackCommand)`：整次攻击（含所有多段）结束后，若曾标记掉血且持有者存活、战斗未结束，仅播放 1 次 `hornet_hurt` + 物理音 + 1 条语音；全格挡/全抵消则 0 次。
+- 非攻击掉血（中毒 / 荆棘 / 自伤）：不进入敌方攻击聚合，存活且战斗未结束时立刻播放 1 次。
+- 致命一击导致死亡 / 战斗结束：不播放；连续极短触发时动作可重播，物理音与人声成对做 80ms 节流防破音。

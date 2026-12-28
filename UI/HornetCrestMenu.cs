@@ -24,6 +24,22 @@ public static class HornetCrestMenu
     private const string LocTable = "relics";
     private const string KeyPrefix = "SILKSONG_MOD_UI_HORNET_CREST_MENU.";
 
+    /// <summary>当前是否存在仍处于打开状态的纹章全屏界面（用于全局 R3 快捷键与顶栏入口防重复触发）。</summary>
+    public static bool IsOpen => FindOpenOverlay() is { IsOpen: true };
+
+    /// <summary>查找当前挂载在运行界面下的纹章全屏界面节点（含关闭渐隐中的节点）。</summary>
+    internal static HornetCrestOverlay? FindOpenOverlay()
+    {
+        Node? parent = (Node?)NRun.Instance?.GlobalUi ?? (Node?)NRun.Instance ?? (Node?)NGame.Instance;
+        if (parent == null || !GodotObject.IsInstanceValid(parent))
+        {
+            return null;
+        }
+
+        HornetCrestOverlay? overlay = parent.GetNodeOrNull<HornetCrestOverlay>(HornetCrestOverlay.NodeName);
+        return overlay != null && GodotObject.IsInstanceValid(overlay) ? overlay : null;
+    }
+
     public static void ShowCombatBlockedToast()
     {
         try
@@ -81,8 +97,7 @@ public static class HornetCrestMenu
             return;
         }
 
-        if (parent.GetNodeOrNull<HornetCrestOverlay>(HornetCrestOverlay.NodeName) is { } existing
-            && GodotObject.IsInstanceValid(existing))
+        if (FindOpenOverlay() != null)
         {
             return;
         }
