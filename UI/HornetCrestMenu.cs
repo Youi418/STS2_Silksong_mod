@@ -104,7 +104,7 @@ public static class HornetCrestMenu
 
         try
         {
-            HornetCrestRules.SyncPlayerCrestState(player);
+            HornetCrestRules.RefreshPlayerCrestVisuals(player);
             HornetCrestOverlay overlay = new()
             {
                 Name = HornetCrestOverlay.NodeName,

@@ -280,7 +280,7 @@ public partial class HornetCrestOverlay : Control
         _built = true;
         _previousFocus = GetViewport()?.GuiGetFocusOwner();
 
-        HornetCrestRules.SyncPlayerCrestState(player);
+        HornetCrestRules.RefreshPlayerCrestVisuals(player);
         PlayUiSfx(SilksongAssetPaths.CrestMenuUiOpenSfx);
         RefreshAllData();
         RebuildAllDynamic();
@@ -315,7 +315,7 @@ public partial class HornetCrestOverlay : Control
             return;
         }
 
-        HornetCrestRules.SyncPlayerCrestState(_player);
+        HornetCrestRules.RefreshPlayerCrestVisuals(_player);
         _crests = _player.Relics.OfType<HornetCrestRelic>().ToList();
         _activeCrest = HornetCrestRules.GetActiveCrest(_player) ?? _crests.FirstOrDefault();
         _vesticrest = _player.GetRelic<HornetVesticrestRelic>() is { IsMelted: false } vesticrest

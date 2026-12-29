@@ -359,6 +359,12 @@ public static class HornetCrestRules
     /// <summary>
     /// 同步玩家所有大黄蜂纹章的显示状态（激活=Active，其余=Disabled），
     /// 并清理各纹章槽位中牌组已无任何副本的 ModelId 记录（含读档/新建局后恢复）。
+    /// <para>
+    /// 注意：本方法会修改持久/联机校验状态（槽位解锁、灰槽计数、牌组剔除、织者圣纺锤【佩戴】词条等），
+    /// <b>仅允许在全端确定性同步路径调用</b>（如 <see cref="HornetCrestSyncAction"/>、事件选项、
+    /// <c>AfterObtained</c>、<c>NRelicInventory.Initialize</c>、战斗钩子）；
+    /// <b>严禁本地 UI 直接调用</b>，本地界面请改用 <see cref="RefreshPlayerCrestVisuals"/>。
+    /// </para>
     /// </summary>
     public static void SyncPlayerCrestState(Player? player)
     {
@@ -400,6 +406,37 @@ public static class HornetCrestRules
         }
 
         player.GetRelic<HornetVesticrestRelic>()?.PruneMissingDeckCards(player);
+        HornetCrestRelicVisuals.RefreshTopBarInventory(player);
+    }
+
+    /// <summary>
+    /// 纯只读表现层刷新：仅更新纹章激活状态与槽位动态变量、刷新顶栏库存显示，不修改任何持久/联机校验状态。
+    /// 适用于本地 UI（如 <c>HornetCrestMenu.Open</c>、<c>HornetCrestOverlay.Begin / RefreshAllData</c>）；
+    /// 严禁调用 <see cref="HornetCrestRelic.UnlockAllRemainingSlots"/>、修改 <c>TotalUnlockedGreySlots</c>、
+    /// <see cref="HornetCrestRelic.PruneMissingDeckCards"/> 或
+    /// <see cref="HornetUpgradedWeaverSpindle.ApplyWornKeywordsToDeckBinds"/> 等会修改持久状态的逻辑。
+    /// </summary>
+    public static void RefreshPlayerCrestVisuals(Player? player)
+    {
+        if (player == null || !IsHornetPlayer(player))
+        {
+            return;
+        }
+
+        WeaverSpindle? spindle = player.GetRelic<WeaverSpindle>();
+        spindle?.InvalidateActiveCrestCache();
+        Type activeType = spindle != null ? spindle.ActiveCrestType : typeof(HornetHunterCrest);
+        foreach (RelicModel relic in player.Relics)
+        {
+            if (relic is not HornetCrestRelic crest)
+            {
+                continue;
+            }
+
+            crest.Status = crest.GetType() == activeType ? RelicStatus.Active : RelicStatus.Disabled;
+            crest.RefreshSlotDynamicVars();
+        }
+
         HornetCrestRelicVisuals.RefreshTopBarInventory(player);
     }
 }
