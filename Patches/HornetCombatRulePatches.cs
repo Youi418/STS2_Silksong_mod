@@ -9,6 +9,8 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -588,5 +590,91 @@ public sealed class HornetRelicInventoryAnimateRedirectPatch : IPatchMethod
         }
 
         return true;
+    }
+}
+
+/// <summary>
+/// 【系丝 · 动态伙伴悬停提示】：
+/// <see cref="CardModel.HoverTips"/> 的 Postfix。对非可变或未系丝卡牌在第一行直接返回（零分配、零开销）；
+/// 对已系丝的卡牌，读取 <see cref="HornetSilkTiedRules.GetActivePartners"/>，把通用【系丝】关键词提示替换为
+/// 显示具体伙伴卡名的动态提示（中文以“、”连接，其余语言以“, ”连接）；若原提示列表中未找到通用关键词提示，
+/// 则追加到末尾。
+/// </summary>
+public sealed class HornetSilkTiedHoverTipPatch : IPatchMethod
+{
+    public static string PatchId => "hornet_silk_tied_hover_tip";
+
+    public static bool IsCritical => false;
+
+    public static string Description =>
+        "Replace the generic Silk-Tied keyword hover tip with a dynamic partner-name hover tip on tied cards";
+
+    public static ModPatchTarget[] GetTargets()
+    {
+        return
+        [
+            new ModPatchTarget(typeof(CardModel), "get_HoverTips")
+        ];
+    }
+
+    public static void Postfix(CardModel __instance, ref IEnumerable<IHoverTip> __result)
+    {
+        if (__instance == null || !__instance.IsMutable || !HornetSilkTiedRules.IsTied(__instance))
+        {
+            return;
+        }
+
+        IReadOnlyList<CardModel> partners = HornetSilkTiedRules.GetActivePartners(__instance);
+        if (partners.Count == 0)
+        {
+            return;
+        }
+
+        List<string> names = [];
+        foreach (CardModel partner in partners)
+        {
+            string title = partner.Title;
+            if (!string.IsNullOrWhiteSpace(title))
+            {
+                names.Add(title);
+            }
+        }
+
+        if (names.Count == 0)
+        {
+            return;
+        }
+
+        bool useChinese = LocManager.Instance != null
+            && LocManager.Instance.Language.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+        string separator = useChinese ? "、" : ", ";
+
+        LocString tipTitle = new("static_hover_tips", "SILKSONG_MOD_TIP_SILK_TIED_PARTNER.title");
+        LocString tipDescription = new("static_hover_tips", "SILKSONG_MOD_TIP_SILK_TIED_PARTNER.description");
+        tipDescription.Add("Partners", string.Join(separator, names));
+        IHoverTip dynamicTip = new HoverTip(tipTitle, tipDescription);
+
+        string genericTipId = HoverTipFactory.FromKeyword(SilkKeywords.SilkTiedKeyword).Id;
+        List<IHoverTip> tips = __result != null ? __result.ToList() : [];
+        int replaceIndex = -1;
+        for (int i = 0; i < tips.Count; i++)
+        {
+            if (tips[i] != null && string.Equals(tips[i].Id, genericTipId, StringComparison.Ordinal))
+            {
+                replaceIndex = i;
+                break;
+            }
+        }
+
+        if (replaceIndex >= 0)
+        {
+            tips[replaceIndex] = dynamicTip;
+        }
+        else
+        {
+            tips.Add(dynamicTip);
+        }
+
+        __result = tips;
     }
 }

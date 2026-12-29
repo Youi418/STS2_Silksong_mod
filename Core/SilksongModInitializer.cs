@@ -54,6 +54,11 @@ public static class SilksongModInitializer
                 iconPath: null,
                 cardDescriptionPlacement: ModKeywordCardDescriptionPlacement.None,
                 includeInCardHoverTip: true)
+            .CardKeywordOwnedByLocNamespace(
+                SilkKeywords.SilkTiedStem,
+                iconPath: null,
+                cardDescriptionPlacement: ModKeywordCardDescriptionPlacement.AfterCardDescription,
+                includeInCardHoverTip: true)
             // 大黄蜂（Hornet）
             .Character<Hornet>()
             // 大黄蜂：Batch 2 初始定稿牌（4 [猎手]攻击 + 4 丝幕防御 + 1 [猎手]缚丝）、过渡牌、独立防崩奖励占位牌
@@ -343,6 +348,7 @@ public static class SilksongModInitializer
         hornetRulePatcher.RegisterPatch<HornetMerchantShopPatch>();
         hornetRulePatcher.RegisterPatch<HornetGamepadRelicEntryPatch>();
         hornetRulePatcher.RegisterPatch<HornetGamepadGlobalInputPatch>();
+        hornetRulePatcher.RegisterPatch<HornetSilkTiedHoverTipPatch>();
         hornetRulePatcher.PatchAll();
 
         var patcher = RitsuLibFramework.CreatePatcher(ModId, "CardVisualPatches");

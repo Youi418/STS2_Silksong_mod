@@ -22,9 +22,6 @@ public static class HornetHoverTips
     /// <summary>【蓄力斩】各纹章专属重击牌与保留降费规则。</summary>
     public static IHoverTip ChargeSlash() => Create("SILKSONG_MOD_TIP_CHARGE_SLASH");
 
-    /// <summary>【系丝】两张牌互相牵引的机制提示。</summary>
-    public static IHoverTip SilkTied() => Create("SILKSONG_MOD_TIP_SILK_TIED");
-
     /// <summary>【齿轮蜂】机械随从机制提示。</summary>
     public static IHoverTip Cogfly() => Create("SILKSONG_MOD_TIP_COGFLY");
 

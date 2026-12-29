@@ -50,6 +50,17 @@ public static class HornetSilkTiedRules
         }
 
         AddDirected(second, first);
+
+        if (!first.Keywords.Contains(SilkKeywords.SilkTiedKeyword))
+        {
+            first.AddKeyword(SilkKeywords.SilkTiedKeyword);
+        }
+
+        if (!second.Keywords.Contains(SilkKeywords.SilkTiedKeyword))
+        {
+            second.AddKeyword(SilkKeywords.SilkTiedKeyword);
+        }
+
         return true;
     }
 
@@ -79,6 +90,32 @@ public static class HornetSilkTiedRules
         return card != null
                && PartnersByCard.TryGetValue(card, out List<CardModel>? partners)
                && partners.Count > 0;
+    }
+
+    /// <summary>
+    /// 返回指定卡牌当前仍有效的【系丝】伙伴列表（非空、可变、同属 <c>card.Owner</c> 且未被移出战斗状态）。
+    /// 非系丝或空卡返回 <see cref="Array.Empty{T}"/>。
+    /// </summary>
+    public static IReadOnlyList<CardModel> GetActivePartners(CardModel? card)
+    {
+        if (card == null || !PartnersByCard.TryGetValue(card, out List<CardModel>? partners))
+        {
+            return Array.Empty<CardModel>();
+        }
+
+        List<CardModel> activePartners = [];
+        foreach (CardModel partner in partners)
+        {
+            if (partner != null
+                && partner.IsMutable
+                && ReferenceEquals(partner.Owner, card.Owner)
+                && !partner.HasBeenRemovedFromState)
+            {
+                activePartners.Add(partner);
+            }
+        }
+
+        return activePartners;
     }
 
     /// <summary>
@@ -211,12 +248,26 @@ public static class HornetSilkTiedRules
 
         PullingPlayerIds.Remove(player.NetId);
         List<CardModel> keysToRemove = [];
+        HashSet<CardModel> cardsToClear = new(ReferenceEqualityComparer.Instance);
         foreach (KeyValuePair<CardModel, List<CardModel>> pair in PartnersByCard)
         {
             if (pair.Key != null && ReferenceEquals(pair.Key.Owner, player))
             {
                 keysToRemove.Add(pair.Key);
+                cardsToClear.Add(pair.Key);
+                foreach (CardModel partner in pair.Value)
+                {
+                    if (partner != null)
+                    {
+                        cardsToClear.Add(partner);
+                    }
+                }
             }
+        }
+
+        foreach (CardModel card in cardsToClear)
+        {
+            RemoveTiedKeyword(card);
         }
 
         foreach (CardModel key in keysToRemove)
@@ -228,7 +279,42 @@ public static class HornetSilkTiedRules
     /// <summary>清空全部【系丝】实例映射与递归守卫（战斗开始 / 结束时调用）。</summary>
     public static void ClearAll()
     {
+        HashSet<CardModel> cardsToClear = new(ReferenceEqualityComparer.Instance);
+        foreach (KeyValuePair<CardModel, List<CardModel>> pair in PartnersByCard)
+        {
+            if (pair.Key != null)
+            {
+                cardsToClear.Add(pair.Key);
+            }
+
+            foreach (CardModel partner in pair.Value)
+            {
+                if (partner != null)
+                {
+                    cardsToClear.Add(partner);
+                }
+            }
+        }
+
+        foreach (CardModel card in cardsToClear)
+        {
+            RemoveTiedKeyword(card);
+        }
+
         PartnersByCard.Clear();
         PullingPlayerIds.Clear();
+    }
+
+    private static void RemoveTiedKeyword(CardModel? card)
+    {
+        if (card == null || !card.IsMutable)
+        {
+            return;
+        }
+
+        if (card.Keywords.Contains(SilkKeywords.SilkTiedKeyword))
+        {
+            card.RemoveKeyword(SilkKeywords.SilkTiedKeyword);
+        }
     }
 }

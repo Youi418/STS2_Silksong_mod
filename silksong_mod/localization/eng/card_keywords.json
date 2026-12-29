@@ -6,5 +6,7 @@
   "SILKSONG_MOD_KEYWORD_WORN.title": "Worn",
   "SILKSONG_MOD_KEYWORD_WORN.description": "Starts in your hand at the start of combat and returns to your hand after being played; whenever it leaves your hand by discard, Exhaust, shuffle, or any other effect, it is immediately returned. If your hand is full (10 cards) when it returns, put the most recently gained non-Worn card on top of your draw pile.",
   "SILKSONG_MOD_KEYWORD_FORESEE.title": "Foresee",
-  "SILKSONG_MOD_KEYWORD_FORESEE.description": "Look at that many cards from the top of your draw pile, choose 1 to add to your hand, and leave the rest on top of your draw pile in the same order."
+  "SILKSONG_MOD_KEYWORD_FORESEE.description": "Look at that many cards from the top of your draw pile, choose 1 to add to your hand, and leave the rest on top of your draw pile in the same order.",
+  "SILKSONG_MOD_KEYWORD_SILK_TIED.title": "Silk-Tied",
+  "SILKSONG_MOD_KEYWORD_SILK_TIED.description": "Bound to another card this combat: whenever you draw this card, automatically pull its [gold]Silk-Tied[/gold] partner from your draw or discard pile into your hand (if not already in hand)."
 }

@@ -36,7 +36,7 @@ public sealed class HornetSpiderStrings : HornetYellowToolCard
         HornetHoverTips.Combine(
             base.AdditionalHoverTips,
             SilkResource.CreateHoverTip(base.IsMutable ? base.Owner : null),
-            HornetHoverTips.SilkTied());
+            HoverTipFactory.FromKeyword(SilkKeywords.SilkTiedKeyword));
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
