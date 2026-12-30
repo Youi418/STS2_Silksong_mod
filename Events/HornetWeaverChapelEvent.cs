@@ -94,6 +94,11 @@ public sealed class HornetWeaverChapelEvent : ModEventTemplate
 
     public override bool IsAllowed(IRunState runState)
     {
+        if (HornetCrestRules.AreHornetEventsDisabled(runState))
+        {
+            return false;
+        }
+
         return runState != null && runState.CurrentActIndex == 0 && ShouldOfferFor(runState);
     }
 

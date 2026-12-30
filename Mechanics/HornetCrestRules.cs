@@ -101,6 +101,40 @@ public static class HornetCrestRules
                    || player.GetRelic<WeaverSpindle>() != null);
     }
 
+    /// <summary>
+    /// 当前是否应彻底关闭大黄蜂全部专属事件与首战【畸芽】：
+    /// - RitsuLib 设置「联机精简模式」开启时为 true；
+    /// - 或本局任意大黄蜂玩家持有的【织者纺锤】已置位持久属性 <see cref="WeaverSpindle.EventsDisabledInRun"/>。
+    /// </summary>
+    public static bool AreHornetEventsDisabled(IRunState? runState)
+    {
+        if (SilksongModSettings.CoopLiteMode)
+        {
+            return true;
+        }
+
+        if (runState?.Players == null)
+        {
+            return false;
+        }
+
+        foreach (Player player in runState.Players)
+        {
+            if (player == null || !IsHornetPlayer(player))
+            {
+                continue;
+            }
+
+            WeaverSpindle? spindle = player.GetRelic<WeaverSpindle>();
+            if (spindle != null && spindle.EventsDisabledInRun)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>读取卡牌声明的四色插槽颜色；非四色牌返回 null。</summary>
     public static HornetSlotColor? GetCardSlotColor(CardModel? card)
     {

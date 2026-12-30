@@ -94,6 +94,36 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
     [SavedProperty]
     public bool AllCrestSlotsUnlockedByEva { get; set; }
 
+    /// <summary>
+    /// [SavedProperty] 联机精简模式局内锁：本局是否关闭大黄蜂全部专属事件与首战【畸芽】。
+    /// 获得纺锤时按设置写入后随存档与联机状态同步，中途修改设置不影响进行中的局。
+    /// </summary>
+    [SavedProperty]
+    public bool EventsDisabledInRun { get; set; }
+
+    /// <summary>
+    /// [SavedProperty] 联机精简模式局内锁：本局是否待领取「开局纹章自由多选」。
+    /// 领取成功（经 <c>HornetCrestSyncAction.ClaimStarterCrest</c> 全端确定性执行）后置为 false。
+    /// </summary>
+    [SavedProperty]
+    public bool PendingStarterCrestChoice { get; set; }
+
+    /// <summary>
+    /// 获得纺锤时初始化联机精简模式局内锁：仅在非升级版实例上、且设置开启时置位；
+    /// 升级为先古纺锤时由子类/升级迁移保留原值，不重置已完成的领取状态。
+    /// </summary>
+    public override Task AfterObtained()
+    {
+        if (this is not HornetUpgradedWeaverSpindle
+            && SilksongMod.SilksongModSettings.CoopLiteMode)
+        {
+            EventsDisabledInRun = true;
+            PendingStarterCrestChoice = true;
+        }
+
+        return base.AfterObtained();
+    }
+
     private HornetCrestRelic? _cachedActiveCrest;
     private string? _cachedActiveCrestId;
 
@@ -872,7 +902,9 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
     /// </summary>
     private void TryGrantFirstCombatTwistedBudReward(CombatRoom? room)
     {
-        if (TwistedBudOffered
+        if (EventsDisabledInRun
+            || HornetCrestRules.AreHornetEventsDisabled(base.Owner?.RunState)
+            || TwistedBudOffered
             || room == null
             || base.Owner == null
             || room.Encounter == null
@@ -1119,6 +1151,12 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
     /// </summary>
     public override EventModel ModifyNextEvent(EventModel currentEvent)
     {
+        if (EventsDisabledInRun
+            || HornetCrestRules.AreHornetEventsDisabled(base.Owner?.RunState))
+        {
+            return currentEvent;
+        }
+
         if (base.Owner == null)
         {
             return currentEvent;

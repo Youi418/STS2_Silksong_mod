@@ -28,6 +28,9 @@ public static class SilksongModInitializer
     {
         ScriptManagerBridge.LookupScriptsInAssembly(Assembly.GetExecutingAssembly());
 
+        // 注册本模组 RitsuLib 设置页（联机精简模式开关）。
+        SilksongModSettings.Register();
+
         // 先注册 RitsuLib 次级战斗资源「灵丝」与卡面耗丝角标 UI：
         // 必须在内容包 Apply（卡牌构造并调用 SecondaryCosts().Set(...)）之前完成。
         SilkResource.Register();

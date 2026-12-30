@@ -274,14 +274,8 @@ public sealed partial class HornetGamepadGlobalInputPatch : IPatchMethod
 
     private static bool TryHandleShortcut(string source)
     {
-        HornetCrestOverlay? overlay = HornetCrestMenu.FindOpenOverlay();
-        if (overlay != null)
+        if (HornetCrestMenu.TryCloseAnyOpenOverlay())
         {
-            if (overlay.IsOpen)
-            {
-                overlay.RequestClose();
-            }
-
             return true;
         }
 

@@ -97,6 +97,11 @@ public sealed class HornetEvaAtlaEvent : ModEventTemplate
 
     public override bool IsAllowed(IRunState runState)
     {
+        if (HornetCrestRules.AreHornetEventsDisabled(runState))
+        {
+            return false;
+        }
+
         if (runState == null)
         {
             return false;

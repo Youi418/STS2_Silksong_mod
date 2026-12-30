@@ -3,7 +3,7 @@
   "name": "空洞骑士：丝之歌 — 大黄蜂 (Silksong: Hornet)",
   "author": "Youi418",
   "description": "将《空洞骑士：丝之歌》主角大黄蜂带入《杀戮尖塔2》：包含灵丝与缚丝机制、八大纹章与可视化织入系统、全套四色工具与Boss招式、专属事件任务链，支持单人/多人联机、Xbox/PS手柄操作及中英双语。",
-  "version": "v1.0.3",
+  "version": "v1.0.4",
   "has_pck": true,
   "has_dll": true,
   "dependencies": [

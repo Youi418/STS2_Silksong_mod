@@ -29,6 +29,7 @@ public enum HornetCrestSyncOp : byte
     UnequipUniversalSlot = 5,
     UnlockGreySlot = 6,
     PurchaseMemoryLocket = 7,
+    ClaimStarterCrest = 8,
 }
 
 /// <summary>
@@ -239,6 +240,85 @@ public sealed class HornetCrestSyncAction : GameAction
                     await locket.ConsumeOneAsync();
                     return;
                 }
+                case HornetCrestSyncOp.ClaimStarterCrest:
+                {
+                    WeaverSpindle? spindle = _player.GetRelic<WeaverSpindle>();
+                    if (spindle == null || !spindle.PendingStarterCrestChoice)
+                    {
+                        break;
+                    }
+
+                    // 空串/纯空白表示放弃领取（仅保留猎手）；其余按逗号拆分为 ModelId.Entry 列表。
+                    // 严格白名单校验全部条目，任意非法条目则整体拒绝（不清理 Pending、不发放任何纹章）。
+                    List<RelicModel> starterCrestsToClaim = [];
+                    string rawCrestIds = _crestId ?? string.Empty;
+                    if (!string.IsNullOrWhiteSpace(rawCrestIds))
+                    {
+                        string[] parts = rawCrestIds.Split(',');
+                        bool containsInvalid = false;
+                        foreach (string part in parts)
+                        {
+                            string crestEntry = part.Trim();
+                            if (crestEntry.Length == 0)
+                            {
+                                continue;
+                            }
+
+                            RelicModel? canonical = ResolveStarterCrestCanonical(crestEntry);
+                            if (canonical == null)
+                            {
+                                containsInvalid = true;
+                                break;
+                            }
+
+                            bool duplicate = false;
+                            foreach (RelicModel existing in starterCrestsToClaim)
+                            {
+                                if (string.Equals(existing.Id.Entry, canonical.Id.Entry, StringComparison.Ordinal))
+                                {
+                                    duplicate = true;
+                                    break;
+                                }
+                            }
+
+                            if (!duplicate)
+                            {
+                                starterCrestsToClaim.Add(canonical);
+                            }
+                        }
+
+                        if (containsInvalid)
+                        {
+                            break;
+                        }
+                    }
+
+                    spindle.PendingStarterCrestChoice = false;
+                    HornetCrestRelic? firstChosenCrest = null;
+                    foreach (RelicModel canonicalStarterCrest in starterCrestsToClaim)
+                    {
+                        string crestEntry = canonicalStarterCrest.Id.Entry;
+                        HornetCrestRelic? chosenCrest = FindCrest(crestEntry);
+                        if (chosenCrest == null)
+                        {
+                            RelicModel obtained = await RelicCmd.Obtain(canonicalStarterCrest.ToMutable(), _player);
+                            chosenCrest = obtained as HornetCrestRelic ?? FindCrest(crestEntry);
+                        }
+
+                        if (firstChosenCrest == null && chosenCrest != null)
+                        {
+                            firstChosenCrest = chosenCrest;
+                        }
+                    }
+
+                    if (firstChosenCrest != null)
+                    {
+                        spindle.TrySwitchActiveCrest(_player, firstChosenCrest);
+                    }
+
+                    HornetCrestRules.SyncPlayerCrestState(_player);
+                    break;
+                }
             }
 
             HornetCrestRules.SyncPlayerCrestState(_player);
@@ -348,6 +428,55 @@ public sealed class HornetCrestSyncAction : GameAction
             (byte)_slotColor,
             _cardId ?? string.Empty,
             _slotIndex);
+    }
+
+    /// <summary>
+    /// 联机精简模式「开局纹章自由多选」合法候选（固定顺序）：收割者 / 漫游者 / 野兽 / 女巫 / 建筑师 / 萨满。
+    /// </summary>
+    private static RelicModel? ResolveStarterCrestCanonical(string? crestId)
+    {
+        if (string.IsNullOrEmpty(crestId))
+        {
+            return null;
+        }
+
+        RelicModel reaper = ModelDb.Relic<HornetReaperCrest>();
+        if (string.Equals(crestId, reaper.Id.Entry, StringComparison.Ordinal))
+        {
+            return reaper;
+        }
+
+        RelicModel wanderer = ModelDb.Relic<HornetWandererCrest>();
+        if (string.Equals(crestId, wanderer.Id.Entry, StringComparison.Ordinal))
+        {
+            return wanderer;
+        }
+
+        RelicModel beast = ModelDb.Relic<HornetBeastCrest>();
+        if (string.Equals(crestId, beast.Id.Entry, StringComparison.Ordinal))
+        {
+            return beast;
+        }
+
+        RelicModel witch = ModelDb.Relic<HornetWitchCrest>();
+        if (string.Equals(crestId, witch.Id.Entry, StringComparison.Ordinal))
+        {
+            return witch;
+        }
+
+        RelicModel architect = ModelDb.Relic<HornetArchitectCrest>();
+        if (string.Equals(crestId, architect.Id.Entry, StringComparison.Ordinal))
+        {
+            return architect;
+        }
+
+        RelicModel shaman = ModelDb.Relic<HornetShamanCrest>();
+        if (string.Equals(crestId, shaman.Id.Entry, StringComparison.Ordinal))
+        {
+            return shaman;
+        }
+
+        return null;
     }
 
     private HornetCrestRelic? FindCrest(string? crestId)

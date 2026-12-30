@@ -146,6 +146,8 @@ public sealed class HornetProtectedRelicReplacePatch : IPatchMethod
             upgradedSpindle.TwistedBudOffered = sourceSpindle.TwistedBudOffered;
             upgradedSpindle.TotalUnlockedGreySlots = sourceSpindle.TotalUnlockedGreySlots;
             upgradedSpindle.AllCrestSlotsUnlockedByEva = sourceSpindle.AllCrestSlotsUnlockedByEva;
+            upgradedSpindle.EventsDisabledInRun = sourceSpindle.EventsDisabledInRun;
+            upgradedSpindle.PendingStarterCrestChoice = sourceSpindle.PendingStarterCrestChoice;
             __result = ReplaceWeaverSpindleWithUpgradedAsync(original, replace);
             return false;
         }
@@ -478,6 +480,7 @@ public sealed class HornetCrestInventorySyncPatch : IPatchMethod
             if (player != null && HornetCrestRules.IsHornetPlayer(player))
             {
                 HornetCrestRules.SyncPlayerCrestState(player);
+                SilksongMod.UI.HornetCrestMenu.NotifyStarterCrestChoiceIfNeeded(player);
             }
         }
     }

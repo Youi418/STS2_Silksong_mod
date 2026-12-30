@@ -169,13 +169,31 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     }
 
     /// <summary>
-    /// 大黄蜂初始遗物：总控【织者纺锤】+ 初始纹章【猎手纹章】。
+    /// 大黄蜂初始遗物：
+    /// - 默认（联机精简模式关闭）：总控【织者纺锤】+ 初始纹章【猎手纹章】。
+    /// - 联机精简模式开启：额外附赠【蜕形纹章】（开局即可自由任选任意数量的 6 枚事件纹章并切换第一枚选中的纹章）。
     /// </summary>
-    protected override IReadOnlyList<RelicModel> LocalStartingRelics =>
-    [
-        ModelDb.Relic<WeaverSpindle>(),
-        ModelDb.Relic<HornetHunterCrest>()
-    ];
+    protected override IReadOnlyList<RelicModel> LocalStartingRelics
+    {
+        get
+        {
+            if (!SilksongModSettings.CoopLiteMode)
+            {
+                return
+                [
+                    ModelDb.Relic<WeaverSpindle>(),
+                    ModelDb.Relic<HornetHunterCrest>()
+                ];
+            }
+
+            return
+            [
+                ModelDb.Relic<WeaverSpindle>(),
+                ModelDb.Relic<HornetHunterCrest>(),
+                ModelDb.Relic<HornetVesticrestRelic>()
+            ];
+        }
+    }
 
     /// <summary>
     /// 大黄蜂非 Spine 战斗动画状态机：本轮仅循环播放 Idle，

@@ -86,6 +86,11 @@ public sealed class HornetParasitePurifyEvent : ModEventTemplate
 
     public override bool IsAllowed(IRunState runState)
     {
+        if (HornetCrestRules.AreHornetEventsDisabled(runState))
+        {
+            return false;
+        }
+
         return runState != null && ShouldOfferFor(runState);
     }
 

@@ -96,6 +96,11 @@ public sealed class HornetParasiteCurseEvent : ModEventTemplate
 
     public override bool IsAllowed(IRunState runState)
     {
+        if (HornetCrestRules.AreHornetEventsDisabled(runState))
+        {
+            return false;
+        }
+
         return runState != null
                && runState.CurrentActIndex is 0 or 1
                && ShouldOfferFor(runState);
