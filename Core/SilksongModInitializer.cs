@@ -352,6 +352,9 @@ public static class SilksongModInitializer
         hornetRulePatcher.RegisterPatch<HornetGamepadRelicEntryPatch>();
         hornetRulePatcher.RegisterPatch<HornetGamepadGlobalInputPatch>();
         hornetRulePatcher.RegisterPatch<HornetSilkTiedHoverTipPatch>();
+        hornetRulePatcher.RegisterPatch<HornetDeathAnimStartPatch>();
+        hornetRulePatcher.RegisterPatch<HornetGameOverDelayPatch>();
+        hornetRulePatcher.RegisterPatch<HornetReviveVisualRestorePatch>();
         hornetRulePatcher.PatchAll();
 
         var patcher = RitsuLibFramework.CreatePatcher(ModId, "CardVisualPatches");

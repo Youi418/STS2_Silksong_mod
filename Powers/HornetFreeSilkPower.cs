@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Combat;
@@ -9,19 +10,20 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using SilksongMod.Assets;
 using SilksongMod.Mechanics;
+using STS2RitsuLib.Combat.SecondaryResources;
 using STS2RitsuLib.Scaffolding.Content;
 
 namespace SilksongMod.Powers;
 
 /// <summary>
 /// 大黄蜂【借我点丝】赋予的本回合灵丝免耗状态（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Single"/>）：
-/// 生效期间，持有者所有带固定灵丝消耗的卡牌（<see cref="SilkResource.CardHasSilkCost"/>）在
-/// <see cref="Relics.WeaverSpindle.ModifySecondaryResourceCost"/> 中统一被修正为 0 点灵丝：
+/// 生效期间，持有者所有带固定灵丝消耗的卡牌（<see cref="SilkResource.CardHasSilkCost"/>）由本 Power 实现
+/// RitsuLib <see cref="ISecondaryResourceHookListener.ModifySecondaryResourceCost"/> 统一修正为 0 点灵丝（不依赖遗物是否被禁用）：
 /// 卡面角标显示 0、0 灵丝时可打出、实际扣丝为 0，三者一致；
 /// 明确排除 X 灵丝牌（<see cref="IHornetVariableSilkCostCard"/>，如编织者丝弹），其仍按原规则读取并消耗全部灵丝。
 /// 本回合结束时自动移除并刷新本地手牌角标。
 /// </summary>
-public sealed class HornetFreeSilkPower : ModPowerTemplate
+public sealed class HornetFreeSilkPower : ModPowerTemplate, ISecondaryResourceHookListener
 {
     public override PowerType Type => PowerType.Buff;
 
@@ -34,6 +36,30 @@ public sealed class HornetFreeSilkPower : ModPowerTemplate
         SilksongAssetPaths.ExistsOrPlaceholder(
             SilksongAssetPaths.HornetFreeSilkPowerIcon(),
             SilksongAssetPaths.VanillaHornetFreeSilkPowerIconPlaceholder));
+
+    /// <summary>
+    /// RitsuLib 次级资源费用钩子：生效期间把持有者的固定灵丝消耗牌费用归 0（不依赖 WeaverSpindle 遗物）；
+    /// X 灵丝牌（<see cref="IHornetVariableSilkCostCard"/>，如编织者丝弹）保持原费用不变。
+    /// </summary>
+    public decimal ModifySecondaryResourceCost(SecondaryResourceCostContext context, decimal cost)
+    {
+        if (base.Owner?.Player == null
+            || base.Amount <= 0
+            || context.Player != base.Owner.Player
+            || context.Definition == null
+            || !string.Equals(context.Definition.Id, SilkResource.Id, StringComparison.Ordinal)
+            || context.Card == null)
+        {
+            return cost;
+        }
+
+        if (context.Card is IHornetVariableSilkCostCard)
+        {
+            return cost;
+        }
+
+        return 0m;
+    }
 
     /// <summary>指定生物当前是否处于【借我点丝】的固定灵丝免耗状态。</summary>
     public static bool IsActiveFor(Creature? creature)

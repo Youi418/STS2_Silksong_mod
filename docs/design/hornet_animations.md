@@ -155,3 +155,81 @@
 - `AfterAttack(PlayerChoiceContext, AttackCommand)`：整次攻击（含所有多段）结束后，若曾标记掉血且持有者存活、战斗未结束，仅播放 1 次 `hornet_hurt` + 物理音 + 1 条语音；全格挡/全抵消则 0 次。
 - 非攻击掉血（中毒 / 荆棘 / 自伤）：不进入敌方攻击聚合，存活且战斗未结束时立刻播放 1 次。
 - 致命一击导致死亡 / 战斗结束：不播放；连续极短触发时动作可重播，物理音与人声成对做 80ms 节流防破音。
+
+---
+
+## 八、大黄蜂原版死亡演出（Death / Death_Final / Strands 吐丝 / Cocoon 丝茧）与破茧复活演出
+
+> 真值来源：`docs/tasks/hero_death_prefab_truth.md`（原版 `Hero Death` 与 `Hornet Cocoon Corpse` Prefab 逐字段拆解）。原版 `Hero_Break` 属于 HUD `HUD Cln` 集合，不属于死亡/丝茧 Prefab；旧版 `death_silk_slash_00..05` 与 `Hero_Break` 均已从死亡/破茧演出中彻底移除。
+
+### 1. 本体动作真值
+
+| 阶段 | 原版动作名 | 帧数 / 帧率 | 总时长 | 模组输出序列帧 |
+| :--- | :--- | :---: | :---: | :--- |
+| 段 1 · 死亡仰倒蓄爆 | `Death`（`HornetCreatureVisuals.DeathAnimName = "death"`） | **16 帧 @12 FPS**（不循环） | 约 **1.333s** | `silksong_mod/images/creature_visuals/hornet/death/death_00.png` ～ `death_15.png` |
+| 段 2 · 爆裂前瞬间蜷缩 | `Death_Final`（`HornetCreatureVisuals.DeathFinalAnimName = "death_final"`） | **3 帧 @12 FPS**（不循环） | **0.25s** | `silksong_mod/images/creature_visuals/hornet/death_final/death_final_00.png` ～ `death_final_02.png` |
+
+- `Hornet.SetupCustomCombatAnimationStateMachine` 的 `deadName="death"`，死亡期间 `OnBodyAnimationFinished` 守卫阻止切回 `Idle`，首遍播完切入 `death_struggle`（帧 5..8 循环）至 T=2.25s，T=2.50s 淡出。
+
+### 2. 原版死亡/破茧贴图真值与混合模式
+
+所有贴图统一导入 `silksong_mod/images/characters/hornet/vfx/`，并全部以 `ResourceLoader.CacheMode.Reuse` 按路径缓存，战后/退出由 `ReleaseCachedAssets` 统一释放。
+
+| 模组文件（`SilksongAssetPaths`） | 原版源路径（`D:\silksong_dump\`） | 尺寸 / 格式 | 用途 | 边缘 Alpha 脚本检测结果 → 混合模式 |
+| :--- | :--- | :--- | :--- | :--- |
+| `death_web_particle.png`（`HornetDeathWebParticleTexture`） | `Texture2D\web_particle.png` | 46×183，1×4 竖排 4 帧 | 死亡 `Pt Strands` 丝粒 + 破茧 `Pt Break` 丝粒（运行时 `AtlasTexture` 裁切，30 FPS） | 边缘 Alpha=0（透明底）→ **Mix** |
+| `death_silk_hair.png`（`HornetDeathSilkHairTexture`） | `Texture2D\silk_hair_no_tile_frayed_single.png` | 256×512 | 死亡 `Strands` 细长飘散白丝单束 | 边缘 Alpha=0 → **Mix** |
+| `death_blast_lines.png`（`HornetDeathBlastLinesTexture`） | `Texture2D\death_effect_particle_blast.png` | 256×256，**1×5 竖排 5 帧（每帧 256×51.2，运行时 `AtlasTexture` 裁切 30 FPS）** | 死亡 `Hornet Death Effect Lines` 仅 T=0 初爆 **22 条**细锐丝光针芒（320~480px，scaleY 0.24~0.375，startScaleX 0.55~0.80→endScaleX 1.25~1.75，0.34~0.42s）；T=1.33s 不再发射第二轮 | 边缘 Alpha=0 → **Mix**；严禁整张未切帧直接赋给 Sprite2D |
+| `death_flash_00.png` ～ `death_flash_03.png`（`HornetDeathFlashFrame(i)`） | `_all_extracted\02_tk2d_collections\Knight\hornet_flash_effect0000..0003.png` | 479×397 / 1389×131 / 1669×100 / 1697×58 | 原版 `Death Flash`（tk2d `Attack Flash`）：4 帧 **@18 FPS** 不循环播完自动 `QueueFree`；T=1.33s 冲天光柱（`upwardPillar=true`，baseScale=1.0，Rotation=-88°、Position=(0,-380)，Scale X 0.78→1.05、Y 1.35→1.75）+ 身体中心 `death_flash_00` 星芒核心（Scale 1.0→1.8，0.16s 淡出）；破茧复活 `upwardPillar=false`、baseScale=0.65 居中星芒 | 边缘 Alpha=0 → **Mix** |
+| `death_web_mist.png`（`HornetDeathWebMistTexture`） | `Texture2D\web_mist_tiled_large.png` | 512×512 | 原版 `Hero Death Mist Effect` 双层 `radial_uv` 极坐标持续向外翻涌拱幕（`fract(r*radial_tile - TIME*mist_speed)`）：层1 1080×1080px / speed=0.44 / ang_offset=0 / 峰值0.48；层2 1280×1280px / speed=0.30 / ang_offset=0.37 / 峰值0.36；淡苍青米白调制 `(0.90,0.93,0.87)`；Scale 25%→100%（0.48s Cubic.Out）；`ZAsRelative=true, ZIndex=-1`（实际渲染 19）；退场 0.28s 内 Scale ×1.12 同时淡出 | **Mix** |
+| `death_cocoon_chunks.png`（`HornetDeathCocoonChunksTexture`） | `_all_extracted\01_unity_sprites\Sprites\Hero\Hornet_death_cocoon_particle_chunks.png` | 76×331，1×4 竖排 4 帧 | 破茧 `Cocoon Chunk Particle` 蚕茧碎块（`AtlasTexture` 4 帧） | 边缘 Alpha=0 → **Mix** |
+| `death_spiders.png`（`HornetDeathSpidersTexture`） | `Texture2D\Hornet_death_spiders.png` | 37×148，1×4 竖排 4 帧 | 破茧 `Pt Spider Fall / Scuttle` 黑核消散小蜘蛛（`AtlasTexture` 4 帧） | 边缘 Alpha=0 → **Mix** |
+| `death_back_thread.png`（`HornetDeathBackThreadTexture`） | `_all_extracted\01_unity_sprites\Atlases\Core\Hornet_death_pieces_0000s_0007_back_thread.png` | 721×388 | 静止丝茧背丝（旋转 90° 竖直、alpha 0.35） | 边缘 Alpha=0 → **Mix** |
+| `death_cocoon_shell.png`（`HornetDeathCocoonShellTexture`） | `_all_extracted\01_unity_sprites\Sprites\Hero\Hornet_death_pieces_0000s_0001_6.png` | 105×216 | 静止丝茧纯白缠绕外壳 | 边缘 Alpha=0 → **Mix** |
+| `death_cocoon_core.png`（`HornetDeathCocoonCoreTexture`） | `_all_extracted\01_unity_sprites\Atlases\Core\Hornet_death_pieces_0000s_0000_death_spider_core.png` | 70×186 | 黑色大黄蜂剪影（**仅破茧复活 T=0 现身**，静止丝茧严禁显示） | 边缘 Alpha=0 → **Mix** |
+
+- **混合模式实现**：`HornetCreatureVisuals.ResolveDeathMaterial` 在首次加载时用 `DetectOpaqueBackground` 扫描贴图四边采样 Alpha（结果按 `cacheKey` 缓存）：仅当边缘 Alpha 多数不透明（黑底白光素材）时创建 `CanvasItemMaterial { BlendMode = Add }`；透明底返回 `null`（Godot 默认正常 Mix）。当前 8 张原版死亡/破茧贴图全部为透明底，均走 **Mix**，杜绝黑色矩形背景框。
+- **已删除**：`death_silk_slash_00..05.png`（及 `.import`、`HornetDeathSilkSlashFrame` 常量与加载代码）；死亡/破茧演出不再加载或使用 `Hero_Break`（`hero_break_00..02.png` 保留为其他 VFX 资产，但死亡路径零引用）。
+- 原版精灵表中 `web_particle` 与 `Hornet_death_spiders` 高度不能被 4 整除，运行时 `AtlasTexture.Region` 按 `height / 4` 精确等分裁切。
+
+### 3. 原版死亡演出时间轴（`Hero Death` 真值还原）
+
+| 时间 | 演出 |
+| :--- | :--- |
+| **T = 0.00s** | `Creature.Died` 与 `NCreature.StartDeathAnim` 后置补丁双入口触发（`_deathSequenceActive` 幂等）：中断受击/位移并确保本体可见；播放 `hornet_death.wav`（**-3 dB**，完整不裁剪 3.44s）+ 固定循环轮播 1 条 `hornet_death_voice_01~04.wav`（**-4 dB**）；本体播放 `Death`（16 帧 @12 FPS ≈1.33s，`loop=false`）并叠加确定性高频颤抖（`±3→5 px`，持续至 T=2.50s）；同帧 `Hornet Death Effect Lines` 初爆 **22 条**细锐丝光针芒 + **16 颗纯黑小圆点**（12×12 代码缓存 ImageTexture，飞散 140~290px + 轻微重力，0.45~0.65s 淡出） |
+| **T ≈ 1.33s** | `Death` 首遍播完，无缝切入由 `death` 帧 5..8 动态注册的 **`death_struggle`** 循环动画（12 FPS，`loop=true`）持续倒地挣扎至 T=2.25s（对齐原版 `WrapMode=LoopSection, loopStart=5`） |
+| **T = 0.40s～2.50s** | 原版 `Blow` 起点（T=0.40s）启动吐丝与丝雾：`Pt Strands` 生成 **68 条**轻盈白色弯丝屑（scale 0.52~0.85，`ZIndex=2`），延迟均匀覆盖 `0~1.78s`（绝对 T=0.40~2.18s），飞散 220~476px；`Strands` 弯曲滚动 Shader 生成 **26 条**长丝束持续向外喷射；双层极坐标向外翻涌丝雾（层1 1080px/0.48 / 层2 1280px/0.36，`ZAsRelative=true, ZIndex=-1`）持续翻涌至 T=2.50s |
+| **T = 2.25s** | 原版 `Start 0.40s + Blow 1.85s = 2.25s Explode`（精准踩中 `hornet_death.wav` 爆裂轰鸣高潮）：切入 **`Death_Final`**（3 帧 @12 FPS = 0.25s，不循环）+ 原版 **`Death Flash`**（`death_flash_00..03` 4 帧 @18 FPS，`upwardPillar=true`、Rotation=-88°、Position=(0,-380)、Scale X 0.78→1.05 / Y 1.35→1.75 的底部抵身冲顶纯白光柱 + 身体中心星芒核心 Scale 1.0→1.8、0.16s 淡出）；不再发射第二轮辐射刺 |
+| **T = 2.50s** | `Death_Final` 结束：本体 `%Visuals` 在 **0.18s** 内 `Modulate.A → 0` 淡出；丝束 `DisperseDeathStrandsVfx` 保持向外扩张 `1.0→1.14` 并在 0.24s 内淡出；双层丝雾 0.28s 内外扩 `×1.12` 淡出；原位凝聚显形 **原版 `Hornet Cocoon Corpse` 静止态**：仅 `death_back_thread`（旋转 90° 竖直、alpha **0.35**、Mix）+ `death_cocoon_shell`（Mix，显示缩放 **0.95×**，205.2px 高）。**静止丝茧绝不显示 `death_cocoon_core`**；显形 `scale 0.55→1.0`（`Back.Out` 0.28s）、`alpha 0→1` |
+| **T ≈ 2.78s 起常驻** | 丝茧进入轻缓上下悬浮 `±5px`，完整周期 **2.2s**；单人失败结算与多人阵亡倒地期间稳定留存（失败界面重挂视觉根 `_ExitTree` 不清死亡容器） |
+| **单人死亡结算延迟** | `HornetDeathAnimStartPatch` 将 `NCreature.StartDeathAnim` 返回值抬升至至少 **3.60s**；`HornetGameOverDelayPatch` 单人模式拦截 `NRun.ShowGameOverScreen`，延后至 3.60s（听完 3.44s 音轨 + 丝茧悬停展示约 1.1s）后再弹出失败结算 |
+| 防重入 | `_deathSequenceActive` 守卫，同一场死亡仅触发一次；`Creature.Died` 与 `StartDeathAnim` 后置补丁双保险 |
+| 关键日志 | 触发、吐丝（`web_frames` / `silk_hair` / 数量）、化茧（`back_thread` / `shell` / `core=静止禁用隐藏`）各输出一行 `[SilksongMod]` `Log.Info` |
+| 新战斗/战斗结束 | `WeaverSpindle.BeforeCombatStart` / `AfterCombatEnd` 调 `HornetCreatureVisuals.TryCancelDeathForCreature` → 静默 `CancelDeathAndRestoreIdle()` 清理全部死亡/复活 Tween 与容器并复位 |
+
+### 4. 原版破茧复活演出（`Hornet Cocoon Corpse` Break + Dissolve）
+
+- **触发条件**：大黄蜂处于死亡丝茧态（`_deathSequenceActive == true`）并触发复活，包括多人联机队友打赢战斗复活、队友战斗中拉起复活、瓶中精灵复活等。`Creature.Revived` 事件监听与 `NCreature.StartReviveAnim` 后置补丁均调用 **`HornetCreatureVisuals.PlayReviveFromCocoonSequence()`**（`_reviveSequenceActive` 幂等防重入；新战斗开始/离房清理继续走静默的 `CancelDeathAndRestoreIdle()`）。
+
+| 时间（自破茧触发） | 演出 |
+| :--- | :--- |
+| **T = 0.00s** | 播放原版破茧音效 **`hornet_cocoon_break.wav`**（`silk_prop_kill.wav`，**-2 dB**；同时以 **-9 dB** 低增益叠加原版 Hit 轻击音 `hornet_cocoon_hit.wav`/`enemy_death_sword_old.wav`）；**纯白丝茧外壳与背丝立即隐藏**；原位瞬间爆出：<br>① **`Cocoon Chunk Particle`**：`death_cocoon_chunks.png` 裁切 4 帧（Mix），**10 块**黑白茧壳碎块向四周抛射、旋转、受重力下落淡出（时长 **0.80s**）；<br>② **`Pt Break`**：`death_web_particle.png` 裁切 4 帧（Mix，30 FPS），**18 条**白丝粒向四周爆散旋转飘飞（时长 **0.70s**）；<br>③ **黑色大黄蜂剪影 `Core`**（`death_cocoon_core.png`，Mix，缩放 0.95× 与丝茧 1:1 贴合）在丝茧原位瞬间现身，伴随确定性轻微抖动（约 ±1.2px）保持 **0.25s** |
+| **T = 0.25s** | 黑核消散：从黑色剪影位置喷出原版 **`Pt Spider Fall / Pt Spider Scuttle`**（`death_spiders.png` 裁切 4 帧，Mix），**12 只**黑色小蜘蛛粒受重力向下坠落并四散淡出（时长 **0.55s**）；同时黑核 `Modulate.A: 1 → 0` 在 **0.10s** 内淡出 |
+| **T = 0.35s** | 清理死亡容器（旧丝茧/死亡 VFX 节点），**大黄蜂本体 `%Visuals` 在原位迅速显现**：`Modulate.A: 0 → 1`（**0.15s**）+ 原版 **`Death Flash`**（`death_flash_00..03` 4 帧 @18 FPS，`baseScale=0.65` 星芒强光，播完自动 `QueueFree`）+ 坐标/缩放严格归位并切回 `Idle`；破茧粒子在 `ReviveVfxCleanupSeconds=1.00s` 统一释放；防重入与节点销毁安全清理兜底 |
+
+### 5. 原版死亡/破茧音效清单
+
+| 模组文件（`SilksongAssetPaths`） | 原版源 WAV（`D:\silksong_dump\AudioClip\`） | 时长 / 格式 | 使用与增益 |
+| :--- | :--- | :--- | :--- |
+| `hornet_death.wav`（`HornetDeathSfx`） | `hornet_death.wav` | 3.440s，48kHz 2ch 16bit | 死亡 T=0，**-3 dB** |
+| `hornet_death_voice_01~04.wav`（`HornetDeathVoiceSfxPaths`） | `d1.wav`～`d4.wav`（PathID 4325163643075427046 / 3040297461664970191 / 5136955793728932197 / 2342311460234470438，0.84 / 1.08 / 0.60 / 0.80s，48kHz 2ch） | — | 死亡 T=0 固定循环轮播，**-4 dB** |
+| `hornet_cocoon_break.wav`（`HornetCocoonBreakSfx`） | `silk_prop_kill.wav` | 0.7511s，44.1kHz 2ch 16bit | 破茧 T=0 主音，**-2 dB** |
+| `hornet_cocoon_hit.wav`（`HornetCocoonHitSfx`） | `enemy_death_sword_old.wav` | 0.5616s，44.1kHz 1ch 16bit | 破茧 T=0 轻击点缀，**-9 dB** |
+
+- 全部音效使用全局 `AudioStreamPlayer`（`HornetCombatAudio.PlaySfxIfExists`），已纳入 `PreloadForPlayerDeck` 轻预热与 `ReleaseCachedStreams` 退出释放；无任何 `System.Random`/`Guid.NewGuid()`/`GD.Randf()`，全部粒子方向/角度/延迟按索引取模确定性生成。
+
+### 6. 缓存与生命周期
+
+- 死亡帧 `Death` / `Death_Final` 复用 `SharedBodyFrameCache`；旧 `Hero_Break` / `death_silk_slash` 帧不再加载。
+- 死亡/破茧贴图缓存：`SharedDeathVfxTextureCache`（单图）、`SharedDeathAtlasFrameCache`（`AtlasTexture` 4 帧切片）、`SharedDeathTextureAdditiveCache`（边缘 Alpha 判定结果）、`SharedDeathAddMaterialCache`（仅必要时 Add 材质），均在 `HornetCreatureVisuals.ReleaseCachedAssets()` 与 `Core/SilksongModInitializer.OnProcessExitReleaseCaches` 统一清空。
+- 死亡期间 `_ExitTree` 不销毁 Tween/容器（失败结算重挂视觉根时丝茧继续显示）；复活/新战斗/离房通过 `CancelDeathAndRestoreIdle()` 或复活完成清理统一回收。

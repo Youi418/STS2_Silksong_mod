@@ -150,6 +150,59 @@ public static class SilksongAssetPaths
         $"{ModImageRoot}/vfx/characters/{characterId}/{vfxName}/{vfxName}_{frameIndex:00}.png";
 
     /// <summary>
+    /// 大黄蜂原版死亡/破茧演出真值贴图：.../images/characters/hornet/vfx/{fileName}。
+    /// 含 death_web_particle.png / death_silk_hair.png / death_blast_lines.png / death_cocoon_chunks.png /
+    /// death_spiders.png / death_flash_00..03.png / death_web_mist.png / death_back_thread.png /
+    /// death_cocoon_core.png / death_cocoon_shell.png。
+    /// </summary>
+    public static string HornetDeathVfxTexture(string fileName) =>
+        $"{ModImageRoot}/characters/hornet/vfx/{fileName}";
+
+    /// <summary>原版 Pt Strands / Pt Break 丝粒 1×4 竖排精灵表（透明底 Mix）：46×183。</summary>
+    public static string HornetDeathWebParticleTexture =>
+        HornetDeathVfxTexture("death_web_particle.png");
+
+    /// <summary>原版 Strands 细长飘散白丝单束（透明底 Mix）：256×512。</summary>
+    public static string HornetDeathSilkHairTexture =>
+        HornetDeathVfxTexture("death_silk_hair.png");
+
+    /// <summary>原版 Hornet Death Effect Lines 爆丝放射线 1×5 竖排 5 帧精灵表（透明底 Mix）：256×256。</summary>
+    public static string HornetDeathBlastLinesTexture =>
+        HornetDeathVfxTexture("death_blast_lines.png");
+
+    /// <summary>原版 Death Flash（tk2d Attack Flash 4 帧 @24 FPS）：death_flash_00.png ～ 03.png。</summary>
+    public static string HornetDeathFlashFrame(int frameIndex) =>
+        HornetDeathVfxTexture($"death_flash_{frameIndex:00}.png");
+
+    /// <summary>原版 Hero Death Mist Effect 丝雾贴图（512×512，Mix + 径向遮罩 Shader）：death_web_mist.png。</summary>
+    public static string HornetDeathWebMistTexture =>
+        HornetDeathVfxTexture("death_web_mist.png");
+
+    /// <summary>原版 Cocoon Chunk Particle 破茧碎块 1×4 竖排精灵表（透明底 Mix）：76×331。</summary>
+    public static string HornetDeathCocoonChunksTexture =>
+        HornetDeathVfxTexture("death_cocoon_chunks.png");
+
+    /// <summary>原版 Pt Spider Fall / Scuttle 黑核消散小蜘蛛 1×4 竖排精灵表（透明底 Mix）：37×148。</summary>
+    public static string HornetDeathSpidersTexture =>
+        HornetDeathVfxTexture("death_spiders.png");
+
+    /// <summary>丝茧背丝（透明底 Mix）：death_back_thread.png（仅悬停态低透明度背景与旧版预留）。</summary>
+    public static string HornetDeathBackThreadTexture =>
+        HornetDeathVfxTexture("death_back_thread.png");
+
+    /// <summary>旧版单侧喷射丝束路径保留（不再用于新版死亡/破茧演出）。</summary>
+    public static string HornetDeathBackThreadSingleTexture =>
+        HornetDeathVfxTexture("death_back_thread_single.png");
+
+    /// <summary>丝茧内核（透明底正常混合，仅在破茧复活时现身）：黑色大黄蜂剪影 death_cocoon_core.png。</summary>
+    public static string HornetDeathCocoonCoreTexture =>
+        HornetDeathVfxTexture("death_cocoon_core.png");
+
+    /// <summary>丝茧外壳（透明底正常混合）：纯白缠绕丝纹茧体 death_cocoon_shell.png。</summary>
+    public static string HornetDeathCocoonShellTexture =>
+        HornetDeathVfxTexture("death_cocoon_shell.png");
+
+    /// <summary>
     /// 红色工具投射物 / 场景特效序列帧：.../images/vfx/tools/{vfxDir}/{frameIndex:000}.png（000, 001 ...）
     /// 例：ToolVfxFrame("pin_fly", 0)。
     /// </summary>
@@ -387,6 +440,32 @@ public static class SilksongAssetPaths
         ModRoot + "/audio/sfx/hornet_hurt_voice_06.wav",
         ModRoot + "/audio/sfx/hornet_hurt_voice_07.wav",
     ];
+
+    /// <summary>
+    /// 大黄蜂原版死亡主音效（AudioClip <c>hornet_death</c>，含重击停顿 + 蓄力崩裂 + 爆散完整音效）：
+    /// res://silksong_mod/audio/sfx/hornet_death.wav
+    /// </summary>
+    public const string HornetDeathSfx = ModRoot + "/audio/sfx/hornet_death.wav";
+
+    /// <summary>
+    /// 大黄蜂原版死亡人声（Death Hornet Voice 4 条 Clip PathID 溯源：
+    /// 4325163643075427046→d1、3040297461664970191→d2、5136955793728932197→d3、2342311460234470438→d4）。
+    /// 纯表现层按固定循环索引轮换，不消耗战斗确定性 RNG。
+    /// </summary>
+    public static readonly string[] HornetDeathVoiceSfxPaths =
+    [
+        ModRoot + "/audio/sfx/hornet_death_voice_01.wav",
+        ModRoot + "/audio/sfx/hornet_death_voice_02.wav",
+        ModRoot + "/audio/sfx/hornet_death_voice_03.wav",
+        ModRoot + "/audio/sfx/hornet_death_voice_04.wav",
+    ];
+
+    /// <summary>原版 Cocoon Break 主音效（silk_prop_kill.wav，0.7511s）：res://silksong_mod/audio/sfx/hornet_cocoon_break.wav</summary>
+    public const string HornetCocoonBreakSfx = ModRoot + "/audio/sfx/hornet_cocoon_break.wav";
+
+    /// <summary>原版 Cocoon Hit 轻击音效（enemy_death_sword_old.wav，0.5616s，可选低增益搭配）：
+    /// res://silksong_mod/audio/sfx/hornet_cocoon_hit.wav</summary>
+    public const string HornetCocoonHitSfx = ModRoot + "/audio/sfx/hornet_cocoon_hit.wav";
 
     /// <summary>猎手缚丝音效：res://silksong_mod/audio/sfx/hunter_bind.ogg</summary>
     public const string HunterBindSfx = ModRoot + "/audio/sfx/hunter_bind.ogg";

@@ -196,8 +196,11 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     }
 
     /// <summary>
-    /// 大黄蜂非 Spine 战斗动画状态机：本轮仅循环播放 Idle，
-    /// Attack / Cast / Hit / Dead / Relaxed 等触发器全部安全回退到 Idle，后续再逐项接入独立动画。
+    /// 大黄蜂非 Spine 战斗动画状态机：
+    /// - Idle 循环播放；
+    /// - Dead 映射到原版 <c>death</c> 序列帧（由 <see cref="HornetCreatureVisuals"/> 在死亡触发时注册并接管后续
+    ///   Death_Final / Strands 吐丝 / 纯净丝茧与破茧复活时间轴，避免 RitsuLib 的 Dead 触发器把尸体切回 Idle）；
+    /// - Attack / Cast / Hit / Relaxed 等触发器安全回退到 Idle，由卡牌/受击演出直接播放独立动作。
     /// </summary>
     protected override ModAnimStateMachine? SetupCustomCombatAnimationStateMachine(Node visualsRoot, CharacterModel character)
     {
@@ -207,7 +210,7 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
                 visualsRoot,
                 character,
                 idleName: "Idle",
-                deadName: null,
+                deadName: HornetCreatureVisuals.DeathAnimName,
                 hitName: null,
                 attackName: null,
                 castName: null,

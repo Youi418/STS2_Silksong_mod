@@ -239,6 +239,7 @@ public static class HornetCrestRules
     /// <summary>
     /// 判断指定 ModelId 是否已【织入】当前激活纹章的指定颜色槽位，或（蓝/黄槽）织入蜕形纹章通用槽。
     /// 牌库中同名牌与战斗内临时副本拥有相同 ModelId，自动继承同一【织入】效果。
+    /// 读取蜕形纹章通用槽时不因 <c>IsMelted</c> 或遗物禁用状态拦截，确保已织入牌强化在 Boss 禁用遗物时仍生效。
     /// </summary>
     public static bool IsModelWovenInColor(Player? player, HornetSlotColor color, string? cardIdEntry)
     {
@@ -254,7 +255,7 @@ public static class HornetCrestRules
         }
 
         return (color is HornetSlotColor.Blue or HornetSlotColor.Yellow)
-               && player.GetRelic<HornetVesticrestRelic>() is { IsMelted: false } vesticrest
+               && player.GetRelic<HornetVesticrestRelic>() is HornetVesticrestRelic vesticrest
                && vesticrest.IsModelWoven(color, cardIdEntry);
     }
 

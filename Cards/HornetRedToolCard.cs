@@ -368,6 +368,33 @@ public abstract class HornetRedToolCard : ModCardTemplate, IHornetSlotCard, IHor
     }
 
     /// <summary>
+    /// 红槽【织入】洗牌自动装填 1 发（<see cref="AllowRedSlotShuffleReload"/> 为 false 的跳蚤秘酿除外）：
+    /// 引擎在洗牌完成后对全部战斗监听器分发 <c>Hook.AfterShuffle</c>，卡牌自身直接监听并仅装填自己，
+    /// 覆盖手牌 / 抽牌堆 / 弃牌堆中的本牌，不依赖织者纺锤遗物是否被禁用，且不会重复触发。
+    /// </summary>
+    public override Task AfterShuffle(PlayerChoiceContext choiceContext, Player shuffler)
+    {
+        if (!base.IsMutable
+            || base.Owner == null
+            || shuffler != base.Owner
+            || !AllowRedSlotShuffleReload
+            || !CombatManager.Instance.IsInProgress
+            || base.Owner.Creature == null
+            || base.Pile?.Type is not (PileType.Hand or PileType.Draw or PileType.Discard)
+            || !HornetCrestRules.IsCardWovenInColor(base.Owner, this, HornetSlotColor.Red))
+        {
+            return Task.CompletedTask;
+        }
+
+        if (CurrentAmmo < MaxAmmo)
+        {
+            ReloadAmmo(1);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
     /// 出牌后钩子（均在引擎把 Play 堆卡牌送入弃牌堆之前执行）：
     /// - <see cref="ReturnsToHandWhileAmmoRemains"/>：仍有弹药且本回合未达回手上限时拉回手牌；
     /// - <see cref="PutOnTopOfDrawPileWhileAmmoRemains"/>：仅在本次出牌最后一轮（<see cref="CardPlay.IsLastInSeries"/>）

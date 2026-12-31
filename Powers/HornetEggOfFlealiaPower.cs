@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using SilksongMod.Assets;
 using SilksongMod.Mechanics;
+using STS2RitsuLib.Combat.SecondaryResources;
 using STS2RitsuLib.Scaffolding.Content;
 
 namespace SilksongMod.Powers;
@@ -21,10 +22,10 @@ namespace SilksongMod.Powers;
 /// - <see cref="PowerModel.Amount"/> = 生效的【蚤母卵】张数（每施加一张 +1；每张使回合首次灵丝技能抽 1 张牌）；
 /// - 内部 Data 记录生效血线阈值百分比（普通 100、升级 80；多张叠加取最低阈值）与每回合首次触发标记；
 /// - 当持有者当前生命值满足 <c>CurrentHp × 100 &gt;= MaxHp × threshold</c> 时（<see cref="IsThresholdMet"/>）：
-///   ① 所有灵丝技能灵丝消耗 -1（最低 1，接入 <see cref="Relics.WeaverSpindle.ModifySecondaryResourceCost"/>，与白槽减费叠加）；
+///   ① 所有灵丝技能灵丝消耗 -1（最低 1，由本 Power 实现 RitsuLib <see cref="ISecondaryResourceHookListener.ModifySecondaryResourceCost"/>，不依赖遗物是否被禁用，与白槽减费叠加）；
 ///   ② 每回合首次打出灵丝技能时抽等同于 Amount 的牌（<see cref="AfterCardPlayed"/>，每回合开始重置标记）。
 /// </summary>
-public sealed class HornetEggOfFlealiaPower : ModPowerTemplate
+public sealed class HornetEggOfFlealiaPower : ModPowerTemplate, ISecondaryResourceHookListener
 {
     private sealed class Data
     {
@@ -46,6 +47,44 @@ public sealed class HornetEggOfFlealiaPower : ModPowerTemplate
         SilksongAssetPaths.ExistsOrPlaceholder(
             SilksongAssetPaths.HornetEggOfFlealiaPowerIcon(),
             SilksongAssetPaths.VanillaHornetEggOfFlealiaPowerIconPlaceholder));
+
+    /// <summary>
+    /// RitsuLib 次级资源费用钩子（由本 Power 独立承载，不依赖 WeaverSpindle 遗物）：
+    /// - 仅作用于持有者的灵丝技能牌且生命值达到蚤母卵血线；
+    /// - 【借我点丝】生效时归零优先（直接返回 0，保证与钩子执行顺序无关）；
+    /// - 否则若当前费用 &gt; 1 则 -1（最低 1，可与白槽【织入】减费叠加）。
+    /// </summary>
+    public decimal ModifySecondaryResourceCost(SecondaryResourceCostContext context, decimal cost)
+    {
+        Creature? owner = base.Owner;
+        if (owner?.Player == null
+            || base.Amount <= 0
+            || context.Player != owner.Player
+            || context.Definition == null
+            || !string.Equals(context.Definition.Id, SilkResource.Id, StringComparison.Ordinal)
+            || context.Card == null
+            || !HornetCrestRules.IsSilkSkillCard(context.Card))
+        {
+            return cost;
+        }
+
+        if (cost <= 0m)
+        {
+            return cost;
+        }
+
+        if (HornetFreeSilkPower.IsActiveFor(owner))
+        {
+            return 0m;
+        }
+
+        if (cost <= 1m || !IsThresholdMet(owner))
+        {
+            return cost;
+        }
+
+        return Math.Max(1m, cost - 1m);
+    }
 
     protected override object InitInternalData()
     {

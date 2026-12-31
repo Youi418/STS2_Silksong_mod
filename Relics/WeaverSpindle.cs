@@ -38,11 +38,11 @@ namespace SilksongMod.Relics;
 /// - 不可丢弃/替换/融化/交易（<see cref="IHornetProtectedRelic"/>）；
 /// - 非战斗时间右键打开 <see cref="HornetCrestMenu"/> 切换纹章与装卸四色【织入】插槽（战斗/事件战斗中严禁打开并弹 Toast）；
 /// - 承接大黄蜂全局战斗钩子：
-///   1. 【织针】产丝（含重放）、猎手专注叠层（【织针】攻击与【蓄力斩】）、缚丝双倍专注消费、黄槽【织入】额外抽 1；
+///   1. 【织针】产丝（含重放）、猎手专注叠层（【织针】攻击与【蓄力斩】）、缚丝双倍专注消费；
 ///   2. 穿盾受击底线：单段 20 上限 + 单敌单行动第 4 段起穿盾免疫；
 ///   3. 任意来源实际掉血 &gt; 0 清零猎手专注；
-///   4. 白槽【织入】能量费 -1（最低 0）与灵丝费 -1（最低 1，经 RitsuLib 次级资源费用钩子统一作用于卡面角标/可打出判定/实际扣丝）；
-///   5. 蓝槽【织入】：能力牌获得【固有】，技能/攻击牌获得【保留】；
+///   4. 四色【织入】插槽的战斗生效逻辑已下沉至对应卡牌基类 / Power（白/蓝/黄卡基类、红卡洗牌钩子、三张能力牌），
+///      即使本遗物被 Boss 禁用也照常生效；本遗物仅保留纹章数据与管理入口、寄生诅咒灵丝上限压制与丝轴碎片加成；
 /// - 战斗开始/结束重置灵丝、清理追踪计数并同步纹章状态与猎手专注 Power；
 /// - 贴图优先 silksong_mod_relic_weaver_spindle.png，缺图时回退复用现有 silksong_mod_relic_hornet_starter_relic.png（零复制）。
 /// </summary>
@@ -248,8 +248,8 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
     /// 出牌后结算：
     /// - 【织针】攻击牌获得 1 点灵丝（含重放；多段按牌计）；
     /// - 猎手纹章激活时，每打出 1 张【织针】攻击牌或【蓄力斩】专注 +1 并同步 Power；
-    /// - 猎手缚丝赋予的“下张【织针】攻击或【蓄力斩】双倍专注倍率”在完整打出整张符合条件牌后消耗（跨回合保留）；
-    /// - 黄槽【织入】牌额外抽 1 张牌。
+    /// - 猎手缚丝赋予的“下张【织针】攻击或【蓄力斩】双倍专注倍率”在完整打出整张符合条件牌后消耗（跨回合保留）。
+    /// （黄槽【织入】额外抽 1 已迁至 <see cref="HornetYellowToolCard.AfterCardPlayed"/>。）
     /// </summary>
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -284,11 +284,6 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
         {
             HornetHunterFocusRules.ConsumeDoubleFocus(base.Owner);
         }
-
-        if (HornetCrestRules.IsCardWovenInColor(base.Owner, card, HornetSlotColor.Yellow))
-        {
-            await CardPileCmd.Draw(choiceContext, 1m, base.Owner);
-        }
     }
 
     /// <summary>读取指定玩家本回合是否打出过任意工具牌（红/蓝/黄）。</summary>
@@ -312,56 +307,6 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
         }
 
         return Task.CompletedTask;
-    }
-
-    /// <summary>
-    /// 红槽【织入】洗牌自动装填 1 发：
-    /// 反编译核实 <see cref="AbstractModel.AfterShuffle"/> 签名为 <c>(PlayerChoiceContext, Player shuffler)</c>，
-    /// 由 <c>CardPileCmd.Shuffle</c> 在洗牌完成后经 <c>Hook.AfterShuffle</c> 分发。
-    /// 每次该玩家洗牌时遍历手牌 / 抽牌堆 / 弃牌堆中已织入当前激活纹章红槽的
-    /// <see cref="HornetRedToolCard"/>，各调用 <c>ReloadAmmo(1)</c>（不超过 <c>MaxAmmo</c>）。
-    /// </summary>
-    public override Task AfterShuffle(PlayerChoiceContext choiceContext, Player shuffler)
-    {
-        if (base.Owner == null
-            || shuffler != base.Owner
-            || !CombatManager.Instance.IsInProgress
-            || base.Owner.Creature == null)
-        {
-            return Task.CompletedTask;
-        }
-
-        PlayerCombatState? combatState = base.Owner.PlayerCombatState;
-        HornetCrestRelic? activeCrest = ResolveActiveCrestCached(base.Owner);
-        if (combatState == null || activeCrest == null)
-        {
-            return Task.CompletedTask;
-        }
-
-        ReloadWovenRedToolsFromPile(base.Owner, activeCrest, combatState.Hand);
-        ReloadWovenRedToolsFromPile(base.Owner, activeCrest, combatState.DrawPile);
-        ReloadWovenRedToolsFromPile(base.Owner, activeCrest, combatState.DiscardPile);
-        return Task.CompletedTask;
-    }
-
-    private static void ReloadWovenRedToolsFromPile(Player owner, HornetCrestRelic activeCrest, CardPile pile)
-    {
-        foreach (CardModel card in pile.Cards)
-        {
-            if (card is not HornetRedToolCard tool
-                || !tool.IsMutable
-                || tool.Owner != owner
-                || !tool.AllowRedSlotShuffleReload
-                || !activeCrest.IsModelWoven(HornetSlotColor.Red, card.Id.Entry))
-            {
-                continue;
-            }
-
-            if (tool.CurrentAmmo < tool.MaxAmmo)
-            {
-                tool.ReloadAmmo(1);
-            }
-        }
     }
 
     /// <summary>
@@ -614,87 +559,13 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
         return HornetHunterFocusRules.HalveFocusAsync(base.Owner, cardSource);
     }
 
-    /// <summary>白槽【织入】：战斗内能量消耗 -1（最低 0）。</summary>
-    public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
-    {
-        modifiedCost = originalCost;
-        if (base.Owner == null
-            || card == null
-            || card.Owner != base.Owner
-            || originalCost <= 0m)
-        {
-            return false;
-        }
-
-        HornetCrestRelic? activeCrest = ResolveActiveCrestCached(base.Owner);
-        if (activeCrest == null || !activeCrest.IsModelWoven(HornetSlotColor.White, card.Id.Entry))
-        {
-            return false;
-        }
-
-        decimal reduced = Math.Max(0m, originalCost - 1m);
-        if (reduced == originalCost)
-        {
-            return false;
-        }
-
-        modifiedCost = reduced;
-        return true;
-    }
-
-    /// <summary>
-    /// 白槽【织入】灵丝消耗 -1（最低 1），并与【蚤母卵】达标后的灵丝技能耗丝 -1 叠加（最低仍为 1）：
-    /// 通过 RitsuLib <see cref="ISecondaryResourceHookListener.ModifySecondaryResourceCost"/> 统一接入次级资源费用计算，
-    /// 卡面角标、可打出判定与实际扣丝三者一致。
-    /// </summary>
-    public decimal ModifySecondaryResourceCost(SecondaryResourceCostContext context, decimal cost)
-    {
-        if (base.Owner == null
-            || context.Card == null
-            || context.Definition == null
-            || !string.Equals(context.Definition.Id, SilkResource.Id, StringComparison.Ordinal)
-            || context.Player != base.Owner)
-        {
-            return cost;
-        }
-
-        // 【借我点丝】本回合免耗：所有固定灵丝消耗牌费用归 0（卡面角标 / 可打出校验 / 实际扣丝统一走此钩子）；
-        // 明确排除 X 灵丝牌（编织者丝弹），其仍保持 X 并消耗全部灵丝。
-        if (context.Card is not IHornetVariableSilkCostCard
-            && HornetFreeSilkPower.IsActiveFor(base.Owner.Creature))
-        {
-            return 0m;
-        }
-
-        if (cost <= 1m)
-        {
-            return cost;
-        }
-
-        decimal reduced = cost;
-        HornetCrestRelic? activeCrest = ResolveActiveCrestCached(base.Owner);
-        if (activeCrest != null && activeCrest.IsModelWoven(HornetSlotColor.White, context.Card.Id.Entry))
-        {
-            reduced = Math.Max(1m, reduced - 1m);
-        }
-
-        // 【蚤母卵】：生命值达到阈值时，所有灵丝技能耗丝再 -1（最低 1），可与白槽减费叠加。
-        if (reduced > 1m
-            && HornetCrestRules.IsSilkSkillCard(context.Card)
-            && HornetEggOfFlealiaPower.IsThresholdMet(base.Owner.Creature))
-        {
-            reduced = Math.Max(1m, reduced - 1m);
-        }
-
-        return reduced;
-    }
-
     /// <summary>
     /// 任务诅咒牌【寄生诅咒】在手时的灵丝上限动态修正（RitsuLib <c>ModifyMaxSecondaryResource</c>）：
     /// 反编译 / RitsuLib 源码核实：<c>SecondaryResourceStateStore.GetMaxAmount</c> 每次查询上限都会经
     /// <c>SecondaryResourceHook.ModifyMaxAmount</c> 动态计算（不缓存），因此手牌中一旦包含
     /// <see cref="HornetParasiteCurse"/>，上限立即变为 3；该牌离手后手牌判定失效，上限立即恢复为原值（9 或延展值）。
     /// 同时因为灵丝定义 <c>ClampToMaxAmount = true</c>，在手期间任何获得 / 设置操作都会被自动夹紧到 3。
+    /// 【丝轴延展器】上限加成已迁至对应 Power 自身钩子；此处仅保留寄生诅咒压制与【丝轴碎片】遗物加成。
     /// </summary>
     public decimal ModifyMaxSecondaryResource(SecondaryResourceMaxContext context, decimal amount)
     {
@@ -713,13 +584,6 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
 
         // 【丝轴碎片】：位于寄生诅咒压制判断之后，持有且未融化时按已收集碎片数永久提高灵丝上限（每 2 个 +1，最高 +6）。
         amount += HornetSpoolFragmentRelic.GetBonusMaxSilk(base.Owner);
-
-        // 【丝轴延展器】：在非寄生诅咒压制时累加灵丝上限（突破 9，最高由硬上限保护）。
-        HornetSpoolExtenderPower? spoolExtender = base.Owner.Creature?.GetPower<HornetSpoolExtenderPower>();
-        if (spoolExtender != null && spoolExtender.Amount > 0)
-        {
-            amount += spoolExtender.Amount;
-        }
 
         return amount;
     }
@@ -783,34 +647,6 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
         SilkResource.NotifyMaxAmountChanged(base.Owner);
     }
 
-    /// <summary>蓝槽【织入】：能力牌获得【固有】，技能/攻击牌获得【保留】。</summary>
-    public override bool TryModifyKeywordsInCombat(CardModel card, ISet<CardKeyword> keywords)
-    {
-        if (base.Owner == null
-            || card == null
-            || card.Owner != base.Owner)
-        {
-            return false;
-        }
-
-        if (!HornetCrestRules.IsCardWovenInColor(base.Owner, card, HornetSlotColor.Blue))
-        {
-            return false;
-        }
-
-        if (card.Type == CardType.Power)
-        {
-            return keywords.Add(CardKeyword.Innate);
-        }
-
-        if (card.Type is CardType.Skill or CardType.Attack)
-        {
-            return keywords.Add(CardKeyword.Retain);
-        }
-
-        return false;
-    }
-
     /// <summary>
     /// 玩家回合结束时（敌方出手前）：驱动独立驻场随从【齿轮蜂】依次冲向随机存活敌人（确定性 RNG）结算伤害。
     /// 猎手双倍专注跨回合保留，不在回合结束时清理（仅在战斗开始/结束清理）。
@@ -855,6 +691,7 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
         }
 
         HornetCrestRules.SyncPlayerCrestState(base.Owner);
+        SilksongMod.Characters.HornetCreatureVisuals.TryCancelDeathForCreature(base.Owner?.Creature);
         SilksongMod.Characters.HornetCreatureVisuals.PreloadForPlayerDeck(base.Owner);
         await HornetHunterFocusRules.SyncFocusPowerAsync(base.Owner);
     }
@@ -887,6 +724,7 @@ public class WeaverSpindle : ModRelicTemplate, IHornetProtectedRelic, IModRightC
         }
 
         HornetCrestRules.SyncPlayerCrestState(base.Owner);
+        SilksongMod.Characters.HornetCreatureVisuals.TryCancelDeathForCreature(base.Owner?.Creature);
         TryGrantBossCrestReward(room);
         TryGrantBossMemoryLocketReward(room);
         TryGrantFirstCombatTwistedBudReward(room);
