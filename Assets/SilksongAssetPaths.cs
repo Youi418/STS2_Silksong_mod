@@ -61,6 +61,24 @@ public static class SilksongAssetPaths
     public static string MapMarker(string characterId = CharacterId) =>
         $"{ModImageRoot}/packed/map/icons/map_marker_{characterId}.png";
 
+    // ---- 多人抢宝箱石头剪刀布手臂贴图（424×1200 RGBA 透明底，原版 NHandImage 规格）----
+
+    /// <summary>多人指向手势手臂（Point）：res://silksong_mod/images/ui/hands/multiplayer_hand_hornet_point.png</summary>
+    public const string HornetArmPointingTexture =
+        "res://silksong_mod/images/ui/hands/multiplayer_hand_hornet_point.png";
+
+    /// <summary>多人猜拳石头手臂（Rock）：res://silksong_mod/images/ui/hands/multiplayer_hand_hornet_rock.png</summary>
+    public const string HornetArmRockTexture =
+        "res://silksong_mod/images/ui/hands/multiplayer_hand_hornet_rock.png";
+
+    /// <summary>多人猜拳布手臂（Paper）：res://silksong_mod/images/ui/hands/multiplayer_hand_hornet_paper.png</summary>
+    public const string HornetArmPaperTexture =
+        "res://silksong_mod/images/ui/hands/multiplayer_hand_hornet_paper.png";
+
+    /// <summary>多人猜拳剪刀手臂（Scissors）：res://silksong_mod/images/ui/hands/multiplayer_hand_hornet_scissors.png</summary>
+    public const string HornetArmScissorsTexture =
+        "res://silksong_mod/images/ui/hands/multiplayer_hand_hornet_scissors.png";
+
     // ---- 模组专属事件插图（接入原版事件布局 %Portrait，3440×1616 RGBA PNG，与本体事件插图同规格）----
 
     /// <summary>模组事件插图根路径：res://silksong_mod/images/events/{fileName}</summary>

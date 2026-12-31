@@ -130,6 +130,22 @@ public sealed class Hornet : ModCharacterTemplate<HornetCardPool, HornetRelicPoo
     /// <summary>地图上的角色标记。</summary>
     public override string? CustomMapMarkerPath => SilksongAssetPaths.MapMarker();
 
+    /// <summary>多人抢宝箱指向手势手臂贴图；缺图时回退占位角色（铁甲战士）原版手臂。</summary>
+    public override string? CustomArmPointingTexturePath =>
+        ExistsOrPlaceholder(SilksongAssetPaths.HornetArmPointingTexture, base.CustomArmPointingTexturePath);
+
+    /// <summary>多人抢宝箱石头剪刀布「石头」手臂贴图；缺图时回退占位角色原版手臂。</summary>
+    public override string? CustomArmRockTexturePath =>
+        ExistsOrPlaceholder(SilksongAssetPaths.HornetArmRockTexture, base.CustomArmRockTexturePath);
+
+    /// <summary>多人抢宝箱石头剪刀布「布」手臂贴图；缺图时回退占位角色原版手臂。</summary>
+    public override string? CustomArmPaperTexturePath =>
+        ExistsOrPlaceholder(SilksongAssetPaths.HornetArmPaperTexture, base.CustomArmPaperTexturePath);
+
+    /// <summary>多人抢宝箱石头剪刀布「剪刀」手臂贴图；缺图时回退占位角色原版手臂。</summary>
+    public override string? CustomArmScissorsTexturePath =>
+        ExistsOrPlaceholder(SilksongAssetPaths.HornetArmScissorsTexture, base.CustomArmScissorsTexturePath);
+
     private static readonly Dictionary<string, bool> PathExistsCache = new(System.StringComparer.Ordinal);
 
     /// <summary>
