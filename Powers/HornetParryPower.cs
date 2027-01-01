@@ -15,6 +15,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
 using SilksongMod.Audio;
 using SilksongMod.Characters;
+using SilksongMod.Mechanics;
 using SilksongMod.Vfx;
 using STS2RitsuLib.Scaffolding.Content;
 
@@ -23,12 +24,11 @@ namespace SilksongMod.Powers;
 /// <summary>
 /// 大黄蜂【弹反】状态（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Counter"/>，层数 = 可弹反的敌方攻击行动次数）：
 /// - 通过 <see cref="ApplyParryAsync"/> 每次打入 1 层并将本层对应的基础反击伤害（6/10 等）入队；
-/// - 敌方攻击行动（含多段攻击）期间：<see cref="ModifyDamageMultiplicative"/> 把攻击者对持有者的每一段攻击伤害
-///   全部归零（<c>Amount &gt; 0</c> 或正在被同一攻击者弹反全程），<see cref="AfterDamageReceived"/> 仅登记
-///   <see cref="Data.ActiveParriedDealer"/>，**不提前消层/反击**；
+/// - 敌方攻击行动（含多段攻击）期间：首次计算攻击者对持有者的攻击伤害时，由 <see cref="ModifyDamageMultiplicative"/>
+///   绑定 <see cref="Data.ActiveParriedDealer"/> 并归零；仅该攻击者的后续段数继续归零，其他敌人的攻击不消耗本层；
 /// - 整次攻击行动结束后（<see cref="AfterAttack"/>）：清空登记、取出队首基础反击伤害、消耗 1 层，
-///   计算统一灵丝技能增伤倍率（萨满 +40% / 伏特丝 +25%，加法合并最高 ×1.65 四舍五入），播放原版三段十字连斩演出，
-///   对存活攻击者造成加成后的反击伤害（<see cref="ValueProp.Unpowered"/>），并在伏特丝生效时追加 1 次 5 点伤害；
+///   计算统一灵丝技能增伤倍率（萨满 / 伏特丝加法合并，四舍五入），播放原版三段十字连斩演出，
+///   对存活攻击者造成加成后的【强制真实伤害】，并在伏特丝生效时追加 1 次雷击伤害；
 /// - 敌方回合结束时清理待反击队列并移除剩余未触发的层数。
 /// </summary>
 public sealed class HornetParryPower : ModPowerTemplate
@@ -64,10 +64,21 @@ public sealed class HornetParryPower : ModPowerTemplate
             SilksongAssetPaths.HornetParryPowerIcon(),
             SilksongAssetPaths.VanillaHornetParryPowerIconPlaceholder));
 
-    public override LocString Description =>
-        !base.IsMutable || base.Owner == null
-            ? new LocString("powers", base.Id.Entry + ".preview")
-            : base.Description;
+    public override LocString Description
+    {
+        get
+        {
+            bool high = SilksongModSettings.HighCeilingMode;
+            if (!base.IsMutable || base.Owner == null)
+            {
+                return new LocString("powers", base.Id.Entry + (high ? ".preview" : ".preview_standard"));
+            }
+
+            LocString description = new("powers", base.Id.Entry + (high ? ".description" : ".description_standard"));
+            description.Add("Amount", Amount);
+            return description;
+        }
+    }
 
     protected override object InitInternalData()
     {
@@ -122,16 +133,30 @@ public sealed class HornetParryPower : ModPowerTemplate
             return 1m;
         }
 
-        Data data = GetInternalData<Data>();
-        if (Amount > 0 || ReferenceEquals(data.ActiveParriedDealer, dealer))
+        if (Amount <= 0)
         {
+            return 1m;
+        }
+
+        Data data = GetInternalData<Data>();
+        if (data.ActiveParriedDealer == null)
+        {
+            // 仅在真实攻击行动中绑定（IsAttacking 在 AttackCommand.Execute 期间为 true），
+            // 避免意图预览等非结算路径误绑定。
+            if (!dealer.IsAttacking)
+            {
+                return 1m;
+            }
+
+            data.ActiveParriedDealer = dealer;
             return 0m;
         }
 
-        return 1m;
+        // 本层已被另一名敌人占用：不归零该敌人的攻击，避免 1 层弹反抵消全场。
+        return ReferenceEquals(data.ActiveParriedDealer, dealer) ? 0m : 1m;
     }
 
-    /// <summary>仅登记本次攻击者（严禁在此提前消耗层数或反击）；多段攻击第 2 段起仍由 ActiveParriedDealer 保持全程归零。</summary>
+    /// <summary>兜底登记本次攻击者（仅当尚未绑定时）；严禁在此提前消耗层数或反击。</summary>
     public override Task AfterDamageReceived(
         PlayerChoiceContext choiceContext,
         Creature target,
@@ -145,12 +170,18 @@ public sealed class HornetParryPower : ModPowerTemplate
             || dealer == null
             || dealer.Side != CombatSide.Enemy
             || !props.IsPoweredAttack()
-            || Amount <= 0)
+            || Amount <= 0
+            || !dealer.IsAttacking)
         {
             return Task.CompletedTask;
         }
 
-        GetInternalData<Data>().ActiveParriedDealer = dealer;
+        Data data = GetInternalData<Data>();
+        if (data.ActiveParriedDealer == null)
+        {
+            data.ActiveParriedDealer = dealer;
+        }
+
         return Task.CompletedTask;
     }
 
@@ -286,7 +317,26 @@ public sealed class HornetParryPower : ModPowerTemplate
 
             if (counterDamage > 0m && !dealer.IsDead && !owner.IsDead)
             {
-                await CreatureCmd.Damage(choiceContext, dealer, counterDamage, ValueProp.Unpowered, owner, null, null);
+                if (SilksongModSettings.HighCeilingMode)
+                {
+                    await HornetTrueDamageRules.DealForcedTrueDamageAsync(
+                        choiceContext,
+                        dealer,
+                        counterDamage,
+                        owner,
+                        null);
+                }
+                else
+                {
+                    await CreatureCmd.Damage(
+                        choiceContext,
+                        dealer,
+                        counterDamage,
+                        ValueProp.Unpowered,
+                        owner,
+                        null,
+                        null);
+                }
             }
 
             if (voltActive && !dealer.IsDead && !owner.IsDead)

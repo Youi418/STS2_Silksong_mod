@@ -16,7 +16,7 @@ namespace SilksongMod.Mechanics;
 /// - 施加后直接检查持有者当前剩余的【生质护甲】层数，当前 Amount ≥ <see cref="OverloadThreshold"/>（15）时
 ///   立即赋予 <see cref="HornetPlasmiumOverloadPower"/>（已有则不再重复赋予）；
 /// - 单段受击吸收追踪 <see cref="LastHitAbsorbed"/> 用于把【生质护甲】被扣除视作「失去生命」；
-///   由 WeaverSpindle.ModifyHpLostBeforeOsty 在每次真实受击前清零，HornetPlasmiumArmorPower 实际扣甲时记录；
+///   由 HornetCharacterCombatDriver.ModifyHpLostBeforeOsty 在每次真实受击前清零，HornetPlasmiumArmorPower 实际扣甲时记录；
 /// - 战斗起止通过 <see cref="ClearForPlayer"/> / <see cref="ClearAll"/> 清理追踪（联机按玩家隔离）。
 /// </summary>
 public static class HornetPlasmiumRules

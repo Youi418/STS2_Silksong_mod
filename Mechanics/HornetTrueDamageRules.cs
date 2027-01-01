@@ -14,6 +14,7 @@ using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Vfx;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
+using SilksongMod.Powers;
 
 namespace SilksongMod.Mechanics;
 
@@ -41,6 +42,17 @@ public static class HornetTrueDamageRules
         string? hitVfx = null)
     {
         if (target == null || target.IsDead || amount <= 0m)
+        {
+            return null;
+        }
+
+        // 收割者【灵魂挥霍】独立乘区：强制真实伤害不经过 ModifyDamage 钩子，在此统一乘入（自伤不享受）。
+        decimal soulMultiplier = dealer != null
+            ? HornetSoulSpendPower.GetDamageMultiplier(dealer, target)
+            : 1m;
+        amount = Math.Round(amount * soulMultiplier, MidpointRounding.AwayFromZero);
+
+        if (amount <= 0m)
         {
             return null;
         }

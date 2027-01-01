@@ -48,7 +48,8 @@ public sealed class HornetRuneRage : HornetSilkSkillCard
     private const float RingStartScale = 0.35f;
     private const float RingEndScale = 1.95f;
     private const float RingDuration = 0.38f;
-    private const decimal BaseRuneDamage = 7m;
+    private const decimal BaseRuneDamage = 10m;
+    private const decimal UpgradedRuneDamageDelta = 3m;
     private const int BaseWeakPerRune = 1;
 
     public HornetRuneRage()
@@ -56,12 +57,37 @@ public sealed class HornetRuneRage : HornetSilkSkillCard
     {
     }
 
+    protected override bool ModeDependentForcedTrueDamageKeyword => true;
+
+    public override IEnumerable<CardKeyword> CanonicalKeywords =>
+        SilksongModSettings.HighCeilingMode
+            ? [SilkKeywords.ForcedTrueDamageKeyword]
+            : [];
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DynamicVar(RunesVar, 4m),
-        new DynamicVar(RuneDamageVar, BaseRuneDamage),
+        new ModeAwareRuneDamageVar(RuneDamageVar),
         new DynamicVar(WeakVar, BaseWeakPerRune)
     ];
+
+    /// <summary>每枚燃烧符文引爆伤害：标准固定 7；高上限 10(13)。</summary>
+    private sealed class ModeAwareRuneDamageVar : DynamicVar
+    {
+        public ModeAwareRuneDamageVar(string name)
+            : base(name, 7m)
+        {
+        }
+
+        public override void UpdateCardPreview(CardModel card, CardPreviewMode previewMode, Creature? target, bool runGlobalHooks)
+        {
+            bool high = SilksongModSettings.HighCeilingMode;
+            bool actualUp = card.IsUpgraded;
+            bool previewUp = previewMode == CardPreviewMode.Upgrade;
+            BaseValue = high ? (actualUp ? 13m : 10m) : 7m;
+            PreviewValue = high ? (previewUp ? 13m : (actualUp ? 13m : 10m)) : 7m;
+        }
+    }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -155,7 +181,7 @@ public sealed class HornetRuneRage : HornetSilkSkillCard
         }
 
         int runes = base.DynamicVars[RunesVar].IntValue;
-        decimal runeDamage = base.DynamicVars[RuneDamageVar].BaseValue;
+        decimal runeDamage = SilksongModSettings.HighCeilingMode ? (base.IsUpgraded ? 13m : 10m) : 7m;
         int weakPerRune = base.DynamicVars[WeakVar].IntValue;
         int aliveCount = aliveEnemies.Count;
         float hitChance = aliveCount <= 1
@@ -302,7 +328,7 @@ public sealed class HornetRuneRage : HornetSilkSkillCard
 
     protected override void OnUpgrade()
     {
-        // 升级仅增加符文枚数 4 → 5；每枚伤害固定 7、虚弱固定 1 层。
+        // 升级：符文枚数 4 → 5；高上限模式每枚伤害 10 → 13 由 ModeAwareRuneDamageVar 动态推导。
         base.DynamicVars[RunesVar].UpgradeValueBy(1m);
     }
 }

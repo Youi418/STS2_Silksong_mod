@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using SilksongMod.Assets;
 using SilksongMod.Mechanics;
+using SilksongMod.Relics;
 using STS2RitsuLib.Combat.SecondaryResources;
 
 namespace SilksongMod.Characters;
@@ -254,11 +255,12 @@ public partial class HornetSilkCounter : Control
         }
 
         int amount = SilkResource.GetSilk(_player);
+        bool unlimited = SilkResource.IsUnlimitedMax(_player);
         int max = SilkResource.GetMaxSilk(_player);
         int previous = _displayedSilk;
         _displayedSilk = amount;
 
-        string text = $"{amount}/{max}";
+        string text = unlimited ? amount.ToString() : $"{amount}/{max}";
         if (!string.Equals(_label.Text, text, StringComparison.Ordinal))
         {
             _label.Text = text;
@@ -323,10 +325,7 @@ public partial class HornetSilkCounter : Control
 
         try
         {
-            HoverTip tip = ModSecondaryResourceRegistry.CreateHoverTip(
-                SilkResource.Id,
-                SilkResource.GetSilk(_player),
-                SilkResource.GetMaxSilk(_player));
+            HoverTip tip = SilkResource.CreateHoverTip(_player);
             NHoverTipSet.CreateAndShow(this, tip)?.SetGlobalPosition(GlobalPosition + new Vector2(-40f, -230f));
         }
         catch (Exception)

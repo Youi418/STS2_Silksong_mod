@@ -250,6 +250,7 @@ public static class SilksongModInitializer
             .Power<HornetFarsightPower>()
             // 礼拜堂三大纹章回合缚丝 Power
             .Power<HornetReaperBindPower>()
+            .Power<HornetSoulSpendPower>()
             .Power<HornetWandererBindPower>()
             .Power<HornetBeastBindPower>()
             // Boss 掉落纹章回合缚丝 Power
@@ -355,6 +356,13 @@ public static class SilksongModInitializer
         hornetRulePatcher.RegisterPatch<HornetDeathAnimStartPatch>();
         hornetRulePatcher.RegisterPatch<HornetGameOverDelayPatch>();
         hornetRulePatcher.RegisterPatch<HornetReviveVisualRestorePatch>();
+        hornetRulePatcher.RegisterPatch<HornetBloodDebtCanPlayPatch>();
+        hornetRulePatcher.RegisterPatch<HornetBloodDebtSpendPatch>();
+        hornetRulePatcher.RegisterPatch<HornetCombatDriverInjectionPatch>();
+        hornetRulePatcher.RegisterPatch<HornetRunDriverInjectionPatch>();
+        hornetRulePatcher.RegisterPatch<HornetCardDescriptionModePatch>();
+        hornetRulePatcher.RegisterPatch<HornetRelicDescriptionModePatch>();
+        hornetRulePatcher.RegisterPatch<HornetCardKeywordModePatch>();
         hornetRulePatcher.PatchAll();
 
         var patcher = RitsuLibFramework.CreatePatcher(ModId, "CardVisualPatches");

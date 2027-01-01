@@ -11,9 +11,12 @@
   "SILKSONG_MOD_TIP_SILK_TIED_PARTNER.title": "Silk-Tied",
   "SILKSONG_MOD_TIP_SILK_TIED_PARTNER.description": "Silk-Tied with [gold]{Partners}[/gold].\nWhenever you draw this card this combat, automatically pull it from your draw or discard pile into your hand (if not already in hand).",
   "SILKSONG_MOD_TIP_COGFLY.title": "Cogfly",
-  "SILKSONG_MOD_TIP_COGFLY.description": "Mechanical companions (occupy companion slots, max 4): at the end of each turn, each attacks a random enemy and loses 1 Durability; destroyed when Durability reaches 0.",
+  "SILKSONG_MOD_TIP_COGFLY.description": "Mechanical companions (no cap): at the end of your turn, each attacks a random enemy; every 3 total Attack-card hits, all Cogflies immediately make a coordinated attack on random enemies (does not inherit Strength or other Tool bonuses; triggers Pollip Pouch poison).",
   "SILKSONG_MOD_TIP_SILK_HEART.title": "Silk Heart",
   "SILKSONG_MOD_TIP_SILK_HEART.description": "Hornet's persistent mechanic: at the start of each turn, if your current [gold]Silk[/gold] is below your [gold]Silk Heart[/gold] stacks, it automatically refills up to that value.",
   "SILKSONG_MOD_TIP_WISPFIRE.title": "Wispfire",
-  "SILKSONG_MOD_TIP_WISPFIRE.description": "Every 3 [gold]Silk[/gold] spent launches 1 homing fireball that deals 6 damage to a random enemy (unaffected by [gold]Strength[/gold])."
+  "SILKSONG_MOD_TIP_WISPFIRE.description": "Wispfire Lantern spends 1 [gold]Silk[/gold] at the end of your turn to summon Wisps that strike random enemies for 8 Forced True Damage each; after each trigger, Wisp damage permanently increases by +1 for this combat.",
+  "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.unlimited_description": "Current [gold]Silk[/gold]: {Amount} / Unlimited.\nGain 1 [gold]Silk[/gold] when playing an Attack card with the [gold]Needle[/gold] keyword; cards that cost [gold]Silk[/gold] cannot be played without enough [gold]Silk[/gold]. [gold]Silk[/gold] is reset to 0 after each combat.",
+  "SILKSONG_MOD_TIP_COGFLY.description_standard": "Mechanical companions (max 4): at the end of your turn, each attacks a random enemy (does not inherit Strength or other Tool bonuses; triggers Pollip Pouch poison).",
+  "SILKSONG_MOD_TIP_WISPFIRE.description_standard": "Wispfire Lantern spends 1 [gold]Silk[/gold] at the end of your turn to summon Wisps that strike random enemies for 8 Forced True Damage each."
 }

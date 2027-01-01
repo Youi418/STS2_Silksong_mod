@@ -27,7 +27,7 @@ public partial class HornetCogflyMinion : Node2D
     private const float SpriteScale = 0.85f;
     private static readonly Color PollipTintColor = new(0.86f, 0.52f, 1.0f, 1f);
 
-    /// <summary>4 个确定性悬停槽位（相对大黄蜂受击中心的右上方半空偏移）。</summary>
+    /// <summary>前 4 个确定性悬停槽位（相对大黄蜂受击中心的右上方半空偏移）。</summary>
     private static readonly Vector2[] SlotOffsets =
     [
         new Vector2(76f, -196f),
@@ -53,11 +53,11 @@ public partial class HornetCogflyMinion : Node2D
     public void Configure(Creature owner, int slotIndex, int damage, SpriteFrames frames, bool pollipTinted = false)
     {
         _ownerCreature = owner;
-        _slotIndex = Mathf.Clamp(slotIndex, 0, SlotOffsets.Length - 1);
+        _slotIndex = Math.Max(0, slotIndex);
         _damage = damage;
         _frames = frames;
         _pollipTinted = pollipTinted;
-        _bobTime = PhaseOffsets[_slotIndex % PhaseOffsets.Length];
+        _bobTime = PhaseOffsets[_slotIndex % PhaseOffsets.Length] + _slotIndex * 0.37f;
         ZIndex = 20;
     }
 
@@ -231,10 +231,27 @@ public partial class HornetCogflyMinion : Node2D
         _sprite.Play(key);
     }
 
+    /// <summary>按索引动态生成悬停偏移：前 4 只沿用原槽位，其余按 6 列错落网格向上排布避免重叠。</summary>
+    private static Vector2 GetSlotOffset(int slotIndex)
+    {
+        if (slotIndex < SlotOffsets.Length)
+        {
+            return SlotOffsets[slotIndex];
+        }
+
+        int extra = slotIndex - SlotOffsets.Length;
+        const int columns = 6;
+        int col = extra % columns;
+        int row = extra / columns;
+        float x = 40f + col * 52f + (row % 2 == 0 ? 0f : 26f);
+        float y = -250f - row * 44f;
+        return new Vector2(x, y);
+    }
+
     private Vector2 GetHoverBasePosition()
     {
         Vector2? center = HornetCombatVfx.GetCreatureCenter(_ownerCreature);
-        Vector2 slotOffset = SlotOffsets[_slotIndex % SlotOffsets.Length];
+        Vector2 slotOffset = GetSlotOffset(_slotIndex);
         return center.HasValue ? center.Value + slotOffset : GlobalPosition;
     }
 
@@ -246,8 +263,8 @@ public partial class HornetCogflyMinion : Node2D
             return;
         }
 
-        Vector2 slotOffset = SlotOffsets[_slotIndex % SlotOffsets.Length];
-        float phase = PhaseOffsets[_slotIndex % PhaseOffsets.Length];
+        Vector2 slotOffset = GetSlotOffset(_slotIndex);
+        float phase = PhaseOffsets[_slotIndex % PhaseOffsets.Length] + _slotIndex * 0.37f;
         float bob = Mathf.Sin(time * 2.4f) * 7f;
         float sway = Mathf.Cos(time * 1.7f + phase) * 5f;
         GlobalPosition = center.Value + slotOffset + new Vector2(sway, bob);

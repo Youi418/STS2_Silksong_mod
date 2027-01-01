@@ -39,7 +39,7 @@ namespace SilksongMod.Cards;
 ///   反编译核实 <c>ValueProp.Unpowered</c> 会使 <c>ValuePropExtensions.IsPoweredAttack()</c> 返回 false，
 ///   除力量外还会连带跳过 <c>VulnerablePower</c> / <c>WeakPower</c> 等修正，与工单要求
 ///   「不吃力量但正常与格挡/易伤结算」冲突。因此卡片攻击伤害使用 <see cref="ValueProp.Move"/>，
-///   由 <c>WeaverSpindle.ModifyDamageAdditive</c> 抵消 <c>StrengthPower</c> 对本类卡牌的加成；
+///   由 <c>HornetCharacterCombatDriver.ModifyDamageAdditive</c> 抵消 <c>StrengthPower</c> 对本类卡牌的加成；
 ///   卡面预览与实际结算共用同一 Hook，保持一致。Power / 技能衍生的红工具伤害仍按工单使用 <see cref="ValueProp.Unpowered"/>。
 /// </summary>
 public abstract class HornetRedToolCard : ModCardTemplate, IHornetSlotCard, IHornetAmmoToolCard
@@ -251,7 +251,7 @@ public abstract class HornetRedToolCard : ModCardTemplate, IHornetSlotCard, IHor
     /// <summary>
     /// 红色工具多段 / 随机目标攻击的单段结算：
     /// 与 <see cref="ExecuteRedToolAttackAsync"/> 同样走 <c>.WithNoAttackerAnim()</c> 与 <c>.FromCard</c>，
-    /// 从而沿用 <c>WeaverSpindle.ModifyDamageAdditive</c> 对力量的抵消，并正常与格挡/易伤结算。
+    /// 从而沿用 <c>HornetCharacterCombatDriver.ModifyDamageAdditive</c> 对力量的抵消，并正常与格挡/易伤结算。
     /// </summary>
     protected static async Task ExecuteRedToolHitAsync(
         CardModel card,

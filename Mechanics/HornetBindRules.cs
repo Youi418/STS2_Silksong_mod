@@ -9,9 +9,11 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Powers;
+using SilksongMod.Relics;
 
 namespace SilksongMod.Mechanics;
 
@@ -230,6 +232,14 @@ public static class HornetBindRules
             }
 
             await listeners[i].OnHornetBindExecutedAsync(choiceContext, player!, bindCard);
+        }
+
+        // 【远航者纹章 · 潮汐铸力】：每触发 1 次缚丝执行级，永久获得 1 点原版力量。
+        if (!owner.IsDead
+            && SilksongModSettings.HighCeilingMode
+            && HornetCrestRules.GetActiveCrest(player) is HornetSeafarerCrest)
+        {
+            await PowerCmd.Apply<StrengthPower>(choiceContext, owner, 1m, owner, bindCard);
         }
     }
 

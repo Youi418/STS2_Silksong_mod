@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using SilksongMod.Assets;
+using SilksongMod.Cards;
 using SilksongMod.Characters;
 using SilksongMod.Powers;
 using SilksongMod.Relics;
@@ -32,7 +33,7 @@ public interface IHornetVariableSilkCostCard
 /// 大黄蜂全局规则与「灵丝」副资源的统一入口。
 /// 灵丝不再作为 Buff（Power）挂在血条下方，而是使用 RitsuLib 0.6.24 的次级战斗资源（SecondaryResource）框架：
 /// - 独立于储君的辉星（Stars），状态按玩家附加在 PlayerCombatState 上，不读写 PlayerCombatState.Stars；
-/// - 初始 0、上限 9（baseMaxAmount / hardMaxAmount = 9 且 ClampToMaxAmount = true，任意写入都会夹紧）；
+/// - 初始 0、名义上限 9（ClampToMaxAmount = true，任意写入都会按动态上限夹紧；收割者纹章激活时经上限钩子放宽至安全硬上限实现无限囤丝）；
 /// - 默认无回合开始保底回丝（TurnStartPolicy.None）；
 /// - 全量操作走 <see cref="SecondaryResourceCmd"/>，记录到 RitsuLib 战斗历史，联机确定性安全；
 /// - 战斗 UI 计数器（<see cref="HornetSilkCounter"/>）与卡面第二费用角标（<see cref="NSecondaryResourceCardCostUi"/>）均由该定义驱动。
@@ -48,7 +49,7 @@ public static class SilkResource
     /// <summary>
     /// 灵丝硬上限（仅用于次级资源存储防溢出；实际可突破 9 上限，由【丝轴延展器】等上限钩子动态决定）。
     /// </summary>
-    public const int MaxHardSilk = 99;
+    public const int MaxHardSilk = 999_999_999;
 
     /// <summary>每打出 1 张【织针攻击】卡牌获得的灵丝。</summary>
     public const int NeedleAttackSilkGain = 1;
@@ -426,7 +427,15 @@ public static class SilkResource
             : 0;
     }
 
-    /// <summary>读取玩家当前灵丝上限（经钩子修正并夹紧后的值，默认 9）。</summary>
+    /// <summary>收割者纹章激活时灵丝无实际上限（UI 显示 ∞）。</summary>
+    public static bool IsUnlimitedMax(Player? player)
+    {
+        return SilksongModSettings.HighCeilingMode
+               && HornetCrestRules.GetActiveCrest(player) is HornetReaperCrest
+               && !HornetParasiteCurse.IsInHand(player);
+    }
+
+    /// <summary>读取玩家当前灵丝上限（经钩子修正并夹紧后的值，默认 9；收割者激活时为安全硬上限）。</summary>
     public static int GetMaxSilk(Player? player)
     {
         if (player == null || !ModSecondaryResourceRegistry.HasAny)
@@ -459,7 +468,7 @@ public static class SilkResource
         int max = GetMaxSilk(player);
         int after = await SecondaryResourceCmd.Gain(player, Id, amount, source);
 
-        int overflow = System.Math.Max(0, before + amount - max);
+        int overflow = (int)System.Math.Max(0L, (long)before + amount - max);
         if (overflow > 0)
         {
             await HornetSpoolExtenderPower.OnSilkOverflowAsync(player, overflow, source);
@@ -547,24 +556,41 @@ public static class SilkResource
     {
         if (player != null && CombatManager.Instance.IsInProgress)
         {
-            return ModSecondaryResourceRegistry.CreateHoverTip(Id, GetSilk(player), GetMaxSilk(player));
+            if (IsUnlimitedMax(player))
+            {
+                // 收割者无限上限：RitsuLib 在 maxAmount = null 时不会替换 {MaxAmount}，
+                // 改用手动本地化键 .unlimited_description 填充当前灵丝 {Amount}。
+                LocString unlimitedTitle = new(Definition.EffectiveLocTable, Definition.EffectiveTitleKey);
+                LocString unlimitedDesc = new(Definition.EffectiveLocTable, $"{Id}.unlimited_description");
+                unlimitedDesc.Add("Amount", GetSilk(player));
+                return new HoverTip(unlimitedTitle, unlimitedDesc, LoadSmallIcon());
+            }
+
+            return ModSecondaryResourceRegistry.CreateHoverTip(
+                Id,
+                GetSilk(player),
+                GetMaxSilk(player));
         }
 
         LocString title = new(Definition.EffectiveLocTable, Definition.EffectiveTitleKey);
         LocString rules = new(Definition.EffectiveLocTable, $"{Id}.rules");
-        Texture2D? icon = null;
-        if (!string.IsNullOrEmpty(Definition.SmallIconPath))
+        return new HoverTip(title, rules, LoadSmallIcon());
+    }
+
+    private static Texture2D? LoadSmallIcon()
+    {
+        if (string.IsNullOrEmpty(Definition.SmallIconPath))
         {
-            try
-            {
-                icon = ResourceLoader.Load<Texture2D>(Definition.SmallIconPath);
-            }
-            catch
-            {
-                icon = null;
-            }
+            return null;
         }
 
-        return new HoverTip(title, rules, icon);
+        try
+        {
+            return ResourceLoader.Load<Texture2D>(Definition.SmallIconPath);
+        }
+        catch
+        {
+            return null;
+        }
     }
 }

@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
 using SilksongMod.Audio;
+using SilksongMod.Mechanics;
 using SilksongMod.Characters;
 using SilksongMod.Powers;
 using SilksongMod.Vfx;
@@ -19,8 +20,8 @@ using SilksongMod.Vfx;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 白卡「灵丝风暴」（Thread Storm）：稀有 2 费 / 4 灵丝，攻击，对单个敌人造成 6(8) 点伤害 4 次；
-/// 伏特丝追加 3 次 5 点伤害（单体目标）。
+/// 白卡「灵丝风暴」（Thread Storm）：稀有 2 费 / 4 灵丝，攻击，对单个敌人造成 6(8) 点【强制真实伤害】 4 次；
+/// 伏特丝追加 3 次雷击伤害（单体目标）。
 /// 多段攻击仅播放一次角色动作（OnlyPlayAnimOnce）。
 /// 源码级三段式场景演出（全程 try...finally 必归位）：
 /// - 段 1：原地低伏蓄力 silk_storm_antic（6 帧 / 30 fps，0001..0006）同时平滑位移至目标敌人中心微滞空（-28px）；
@@ -75,9 +76,16 @@ public sealed class HornetSilkStorm : HornetSilkSkillCard
     {
     }
 
+    protected override bool ModeDependentForcedTrueDamageKeyword => true;
+
+    public override IEnumerable<CardKeyword> CanonicalKeywords =>
+        SilksongModSettings.HighCeilingMode
+            ? [SilkKeywords.ForcedTrueDamageKeyword]
+            : [];
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(6m, ValueProp.Move),
+        new ModeAwareSilkSkillDamageVar(6m, 8m),
         new RepeatVar(HitsVarName, 4)
     ];
 
@@ -189,36 +197,75 @@ public sealed class HornetSilkStorm : HornetSilkSkillCard
             // 等待风暴球膨胀展开后再结算多段伤害，避免伤害早于球体成型。
             await Cmd.CustomScaledWait(0.18f, 0.24f);
 
-            int slashSegmentIndex = 0;
-            var attack = DamageCmd.Attack(base.DynamicVars.Damage.BaseValue)
-                .FromCard(this, cardPlay)
-                .WithNoAttackerAnim()
-                .Targeting(target)
-                .WithHitCount(hits)
-                .OnlyPlayAnimOnce()
-                .BeforeDamage(() =>
+            decimal rawDamage = base.IsUpgraded ? 8m : 6m;
+            if (SilksongModSettings.HighCeilingMode)
+            {
+                decimal baseDamage = System.Math.Round(
+                    rawDamage * HornetVoltFilamentPower.GetSilkSkillDamageMultiplier(base.Owner),
+                    System.MidpointRounding.AwayFromZero);
+                bool hitAtLeastOnce = false;
+                for (int segment = 0; segment < hits; segment++)
                 {
-                    int segment = slashSegmentIndex++;
+                    if (target.IsDead || base.Owner.Creature.IsDead)
+                    {
+                        break;
+                    }
+
                     PlayStormSlashes(target, segment, hasSlash1Frames, hasSlash2Frames);
-                    return Task.CompletedTask;
-                });
+                    DamageResult? result = await HornetTrueDamageRules.DealForcedTrueDamageAsync(
+                        choiceContext,
+                        target,
+                        baseDamage,
+                        base.Owner.Creature,
+                        this,
+                        hitVfx: hasCustomVfx ? null : "vfx/vfx_attack_slash");
+                    if (result != null)
+                    {
+                        hitAtLeastOnce = true;
+                    }
+                }
 
-            if (!hasCustomVfx)
-            {
-                attack = attack.WithHitFx("vfx/vfx_attack_slash");
+                if (voltActive && hitAtLeastOnce && base.Owner?.Creature != null && !target.IsDead)
+                {
+                    await HornetVoltFilamentPower.ApplyBonusDamageAsync(
+                        choiceContext,
+                        base.Owner.Creature,
+                        new List<Creature> { target },
+                        3,
+                        playSfx: false);
+                }
             }
-
-            AttackCommand command = await attack.Execute(choiceContext);
-
-            if (voltActive && base.Owner?.Creature != null)
+            else
             {
-                List<Creature> hitTargets = HornetVoltFilamentPower.CollectSurvivingEnemyTargets(command);
-                await HornetVoltFilamentPower.ApplyBonusDamageAsync(
-                    choiceContext,
-                    base.Owner.Creature,
-                    hitTargets,
-                    3,
-                    playSfx: false);
+                int slashSegmentIndex = 0;
+                var attack = DamageCmd.Attack(rawDamage)
+                    .FromCard(this, cardPlay)
+                    .WithNoAttackerAnim()
+                    .Targeting(target)
+                    .WithHitCount(hits)
+                    .OnlyPlayAnimOnce()
+                    .BeforeDamage(() =>
+                    {
+                        int segment = slashSegmentIndex++;
+                        PlayStormSlashes(target, segment, hasSlash1Frames, hasSlash2Frames);
+                        return Task.CompletedTask;
+                    });
+                if (!hasCustomVfx)
+                {
+                    attack = attack.WithHitFx("vfx/vfx_attack_slash");
+                }
+
+                AttackCommand command = await attack.Execute(choiceContext);
+                if (voltActive && base.Owner?.Creature != null)
+                {
+                    List<Creature> hitTargets = HornetVoltFilamentPower.CollectSurvivingEnemyTargets(command);
+                    await HornetVoltFilamentPower.ApplyBonusDamageAsync(
+                        choiceContext,
+                        base.Owner.Creature,
+                        hitTargets,
+                        3,
+                        playSfx: false);
+                }
             }
 
             // 防止快速模式下多段伤害瞬间结算完毕导致大黄蜂提前飞回，让 16 帧发力与丝球完整呈现。
@@ -314,6 +361,6 @@ public sealed class HornetSilkStorm : HornetSilkSkillCard
 
     protected override void OnUpgrade()
     {
-        base.DynamicVars.Damage.UpgradeValueBy(2m);
+        // 基础/升级伤害由 ModeAwareSilkSkillDamageVar 按 IsUpgraded 动态推导。
     }
 }

@@ -19,7 +19,7 @@ namespace SilksongMod.Relics;
 /// 大黄蜂专属 Boss 遗物【生质液腺】（当前版本无 <c>RelicRarity.Boss</c>，原版 Boss 遗物如 SneckoEye / CallingBell /
 /// RunicPyramid 等均使用 <see cref="RelicRarity.Ancient"/>，故按同层级 Boss/先古遗物稀有度注册进 HornetRelicPool）：
 /// 1. 每场战斗开始时获得 6 点【生质护甲】：在首回合 <see cref="BeforeSideTurnStart"/>
-///    （晚于 <see cref="WeaverSpindle.BeforeCombatStart"/> 的 <see cref="HornetPlasmiumRules.ClearForPlayer"/>）发放，
+///    （晚于 <see cref="HornetCharacterCombatDriver.BeforeCombatStart"/> 的 <see cref="HornetPlasmiumRules.ClearForPlayer"/>）发放，
 ///    且以每场战斗一次性守卫与 <c>combatState.RoundNumber == 1</c> 防止重复/额外回合重复发放；
 /// 2. 处于【生质过载】（<see cref="HornetPlasmiumOverloadPower"/>）状态下，每回合额外获得 1 点能量：
 ///    在玩家每回合能量重置后 <see cref="AfterEnergyReset"/> 中检查并 <c>Flash()</c>、<c>PlayerCmd.GainEnergy(1m)</c>。

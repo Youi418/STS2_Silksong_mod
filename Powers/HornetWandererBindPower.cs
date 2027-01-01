@@ -20,7 +20,7 @@ namespace SilksongMod.Powers;
 /// 大黄蜂【漫游者缚丝】状态（Buff / Counter），持续到我方回合结束：
 /// - <see cref="PowerModel.Amount"/> = 当前每段伤害获得的格挡值（2 层；多重缚丝器触发两次叠加为 4 层）；
 /// - 每段伤害（<see cref="AfterDamageGiven"/>）：仅当持有者打出的【织针】攻击或【蓄力斩】对敌方造成伤害时，
-///   以 <see cref="ValueProp.Unpowered"/> 获得等于 <see cref="PowerModel.Amount"/> 的格挡（天然不受敏捷/脆弱影响）；
+///   以 <see cref="ValueProp.Move"/> 获得等于 <see cref="PowerModel.Amount"/> 的格挡（正常受【敏捷】正负面加成影响）；
 /// - 溅射等无 cardSource 的伤害被过滤，绝不重复叠盾；
 /// - 我方回合结束时自动移除。
 /// </summary>
@@ -38,10 +38,21 @@ public sealed class HornetWandererBindPower : ModPowerTemplate
             SilksongAssetPaths.HornetWandererBindPowerIcon(),
             SilksongAssetPaths.VanillaHornetWandererBindPowerIconPlaceholder));
 
-    public override LocString Description =>
-        !base.IsMutable || base.Owner == null
-            ? new LocString("powers", base.Id.Entry + ".preview")
-            : base.Description;
+    public override LocString Description
+    {
+        get
+        {
+            bool high = SilksongModSettings.HighCeilingMode;
+            if (!base.IsMutable || base.Owner == null)
+            {
+                return new LocString("powers", base.Id.Entry + (high ? ".preview" : ".preview_standard"));
+            }
+
+            LocString description = new("powers", base.Id.Entry + (high ? ".description" : ".description_standard"));
+            description.Add("Amount", Amount);
+            return description;
+        }
+    }
 
     /// <summary>【织针】攻击与全部【蓄力斩】的每段伤害均可触发格挡。</summary>
     private static bool IsWandererMultiHitCard(CardModel card)
@@ -50,7 +61,7 @@ public sealed class HornetWandererBindPower : ModPowerTemplate
                || card is HornetCrestChargeSlashCard;
     }
 
-    /// <summary>每段伤害以 ValueProp.Unpowered 获得 Amount 点格挡（不受敏捷正负面影响与脆弱影响）。</summary>
+    /// <summary>每段伤害以 ValueProp.Move 获得 Amount 点格挡（正常受敏捷正负面加成影响）。</summary>
     public override async Task AfterDamageGiven(
         PlayerChoiceContext choiceContext,
         Creature? dealer,
@@ -73,7 +84,7 @@ public sealed class HornetWandererBindPower : ModPowerTemplate
             return;
         }
 
-        await CreatureCmd.GainBlock(base.Owner, Amount, ValueProp.Unpowered, null);
+        await CreatureCmd.GainBlock(base.Owner, Amount, ValueProp.Move, null);
     }
 
     /// <summary>我方回合结束时自动移除本 Power（层数不保留到下一回合）。</summary>

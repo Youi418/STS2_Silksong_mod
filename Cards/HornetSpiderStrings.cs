@@ -17,7 +17,7 @@ namespace SilksongMod.Cards;
 /// 【系丝】实例标签系统（<see cref="HornetSilkTiedRules"/>）：
 /// - 当当前手牌少于 2 张时无法建立系丝，直接结束（不打开选牌界面）；
 /// - 通过 <see cref="CardSelectCmd.FromHand"/> 选择手牌中 2 张牌，按 <see cref="CardModel"/> 实例引用
-///   双向绑定为【系丝】伙伴；本场战斗中每当持有者抽到其中一张（<c>WeaverSpindle.AfterCardDrawn</c>），
+///   双向绑定为【系丝】伙伴；本场战斗中每当持有者抽到其中一张（<c>HornetCharacterCombatDriver.AfterCardDrawn</c>），
 ///   自动把其不在手牌中的伙伴（位于抽牌堆或弃牌堆且手牌未满时）直接拽进手牌；战后清空。
 /// </summary>
 public sealed class HornetSpiderStrings : HornetYellowToolCard

@@ -11,9 +11,12 @@
   "SILKSONG_MOD_TIP_SILK_TIED_PARTNER.title": "系丝",
   "SILKSONG_MOD_TIP_SILK_TIED_PARTNER.description": "已与 [gold]{Partners}[/gold] 建立系丝。\n本场战斗中每当你抽到这张牌，自动将其从抽牌堆或弃牌堆拽进手牌（已在手牌中则不触发）。",
   "SILKSONG_MOD_TIP_COGFLY.title": "齿轮蜂",
-  "SILKSONG_MOD_TIP_COGFLY.description": "机械随从（占用随从槽，上限 4 只）：每回合结束自动攻击随机敌人并消耗 1 点耐久，耐久归零时销毁。",
+  "SILKSONG_MOD_TIP_COGFLY.description": "机械随从（无数量上限）：你的回合结束时，每只自动攻击随机敌人；你的攻击牌每累计命中 3 次，所有齿轮蜂立即各协同攻击随机敌人 1 次（不继承力量等工具加成，触发【花芯囊】中毒）。",
   "SILKSONG_MOD_TIP_SILK_HEART.title": "丝之心",
   "SILKSONG_MOD_TIP_SILK_HEART.description": "大黄蜂的常驻机制：每回合开始时，若当前[gold]灵丝[/gold]低于[gold]丝之心[/gold]层数，自动补满至对应数值。",
   "SILKSONG_MOD_TIP_WISPFIRE.title": "灵火",
-  "SILKSONG_MOD_TIP_WISPFIRE.description": "每消耗 3 点[gold]灵丝[/gold]发射 1 枚追踪火球，对随机敌人造成 6 点伤害（不受[gold]力量[/gold]影响）。"
+  "SILKSONG_MOD_TIP_WISPFIRE.description": "【灵火提灯】在回合结束时消耗 1 点[gold]灵丝[/gold]召唤【灵火】，每团随机轰击敌人造成基础 8 点强制真实伤害；每次触发后本场战斗单团伤害永久 +1。",
+  "SILKSONG_MOD_SECONDARY_RESOURCE_SILK.unlimited_description": "当前[gold]灵丝[/gold]：{Amount} / 无上限。\n打出带有[gold]【织针】[/gold]词条的攻击牌获得 1 点[gold]灵丝[/gold]；[gold]灵丝[/gold]不足时无法打出耗丝牌。每场战斗结束时清零。",
+  "SILKSONG_MOD_TIP_COGFLY.description_standard": "机械随从（上限 4 只）：你的回合结束时，每只自动攻击随机敌人（不继承力量等工具加成，触发【花芯囊】中毒）。",
+  "SILKSONG_MOD_TIP_WISPFIRE.description_standard": "【灵火提灯】在回合结束时消耗 1 点[gold]灵丝[/gold]召唤【灵火】，每团随机轰击敌人造成 8 点强制真实伤害。"
 }

@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using SilksongMod.Mechanics;
 using SilksongMod.Powers;
+using SilksongMod.Relics;
 using SilksongMod.Vfx;
 using STS2RitsuLib.Scaffolding.Content;
 
@@ -56,7 +57,14 @@ public sealed class HornetLendMeYourSilk : ModCardTemplate
         HornetCombatVfx.PlaySilkMotherAvatar(owner.Creature, base.CombatState);
 
         // 精准补满至当前动态上限（含丝轴碎片 / 丝轴延展器加成），缺失量恰等于 gap，溢出必为 0。
-        int missing = System.Math.Max(0, SilkResource.GetMaxSilk(owner) - SilkResource.GetSilk(owner));
+        // 收割者纹章激活时灵丝无上限，改按「名义上限或当前灵丝 +9」给出合理保底补丝，避免 int 上限异常。
+        int maxSilk = SilkResource.GetMaxSilk(owner);
+        if (SilkResource.IsUnlimitedMax(owner))
+        {
+            maxSilk = System.Math.Max(SilkResource.MaxSilk, SilkResource.GetSilk(owner) + 9);
+        }
+
+        int missing = System.Math.Max(0, maxSilk - SilkResource.GetSilk(owner));
         if (missing > 0)
         {
             await SilkResource.GainSilk(owner, missing, this);

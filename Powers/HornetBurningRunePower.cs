@@ -23,12 +23,12 @@ namespace SilksongMod.Powers;
 
 /// <summary>
 /// 大黄蜂【燃烧符文】状态（<see cref="PowerType.Debuff"/>、<see cref="PowerStackType.Counter"/>）：
-/// - <see cref="PowerModel.Amount"/> = 当前符文枚数；内部累计引爆总伤每刻入 1 枚按符文之怒固定 7 点累加，
+/// - <see cref="PowerModel.Amount"/> = 当前符文枚数；内部累计引爆总伤每刻入 1 枚按符文之怒当前基础伤害 10(13) 累加，
 ///   并累计每枚对应的 1 层虚弱；
 /// - 引爆时机 1：玩家下回合开始时引爆（<see cref="BeforeSideTurnStart"/>），随后施加的【虚弱】作用于敌人接下来的行动；
 /// - 引爆时机 2：目标受到灵丝技能伤害时立即引爆（排除「符文之怒」自身）；
 /// - 引爆时先取出枚数与总伤并移除自身（含防重入守卫），总伤按统一灵丝技能增伤倍率（萨满 +40% / 伏特丝 +25%，
-///   加法叠加最高 ×1.65，四舍五入取整）加成后一次性造成（<see cref="ValueProp.Unpowered"/>，<c>cardSource: null</c>）
+///   加法叠加，四舍五入取整）加成后一次性造成【强制真实伤害】（<c>cardSource: null</c>，仍再乘灵魂挥霍独立乘区）
 ///   并施加等量层数【虚弱】；防重入锁 + cardSource 为空双保险杜绝连锁引爆。
 /// </summary>
 public sealed class HornetBurningRunePower : ModPowerTemplate
@@ -281,7 +281,19 @@ public sealed class HornetBurningRunePower : ModPowerTemplate
                 // 引爆伤害吃统一灵丝技能增伤（萨满 +40% / 伏特丝 +25%，加法叠加最高 ×1.65，四舍五入）。
                 decimal multiplier = HornetVoltFilamentPower.GetSilkSkillDamageMultiplier(applier?.Player);
                 decimal boostedDamage = Math.Round(totalDamage * multiplier, MidpointRounding.AwayFromZero);
-                await CreatureCmd.Damage(choiceContext, owner, boostedDamage, ValueProp.Unpowered, applier, null, null);
+                if (SilksongModSettings.HighCeilingMode)
+                {
+                    await HornetTrueDamageRules.DealForcedTrueDamageAsync(
+                        choiceContext,
+                        owner,
+                        boostedDamage,
+                        applier,
+                        null);
+                }
+                else
+                {
+                    await CreatureCmd.Damage(choiceContext, owner, boostedDamage, ValueProp.Unpowered, applier, null, null);
+                }
             }
 
             if (!owner.IsDead && totalWeak > 0 && owner.CanReceivePowers)

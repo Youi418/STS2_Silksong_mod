@@ -13,7 +13,7 @@ namespace SilksongMod.Mechanics;
 /// <summary>
 /// 大黄蜂黄色工具【蛛丝弦】的【系丝】实例标签系统（按 <see cref="CardModel"/> 实例引用双向绑定，仅本场战斗有效）：
 /// - <see cref="Tie"/>：把两张手牌绑定为【系丝】伙伴（双向映射，同一张牌可拥有多名伙伴，按 List 插入顺序确定性遍历）；
-/// - <see cref="HandleCardDrawnAsync"/>：由 <see cref="Relics.WeaverSpindle.AfterCardDrawn"/> 转发——每当持有者抽到
+/// - <see cref="HandleCardDrawnAsync"/>：由 <see cref="HornetCharacterCombatDriver.AfterCardDrawn"/> 转发——每当持有者抽到
 ///   任意已【系丝】的牌时，检查其全部【系丝】伙伴：伙伴当前须仍归属该玩家、未被移出战斗且位于
 ///   抽牌堆或弃牌堆（即不在手牌 / 打出区 / 消耗堆），且手牌未满时，自动通过
 ///   <see cref="CardPileCmd.Add(CardModel, PileType, CardPilePosition, AbstractModel?, bool)"/> 直接拽进手牌

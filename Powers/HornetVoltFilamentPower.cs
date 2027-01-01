@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
@@ -7,6 +8,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -21,9 +23,9 @@ namespace SilksongMod.Powers;
 
 /// <summary>
 /// 大黄蜂蓝色工具【伏特丝】状态（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Single"/>）：
-/// - 所有白色【灵丝技能】伤害 +25%；与萨满纹章 +40% 在统一加法倍率入口合并为 ×1.65
+/// - 所有白色【灵丝技能】伤害 +25%；与萨满纹章【法术共鸣】在统一加法倍率入口合并
 ///   （由 <see cref="HornetShamanCrest"/> 负责加法合计，本 Power 在萨满纹章激活时不再重复乘算）；
-/// - 【灵丝技能】触发追加固定次数 5 点伤害（<see cref="ValueProp.Unpowered"/>）：
+/// - 【灵丝技能】触发追加固定次数 5 点伤害（<see cref="ValueProp.Unpowered"/>，同步乘以萨满当前法术共鸣百分比倍率）：
 ///   丝之矛 1（每个目标）、灵丝风暴 3（单体）、十字绣 1（弹反反击时）、丝刃冲刺 1（单体）、
 ///   符文之怒 1（至少刻中 1 枚时随机 1 名中符文敌人；全空放不触发）、苍白之爪 1（普通伤害）；
 /// - 追加伤害触发时播放紫电火花爆发，并按技能播放对应原版紫电雷纹音效；
@@ -52,6 +54,10 @@ public sealed class HornetVoltFilamentPower : ModPowerTemplate
             SilksongAssetPaths.HornetVoltFilamentPowerIcon(),
             SilksongAssetPaths.VanillaHornetVoltFilamentPowerIconPlaceholder));
 
+    public override LocString Description => new(
+        "powers",
+        base.Id.Entry + (SilksongModSettings.HighCeilingMode ? ".description" : ".description_standard"));
+
     /// <summary>指定生物当前是否持有生效中的【伏特丝】。</summary>
     public static bool IsActiveFor(Creature? creature)
     {
@@ -61,7 +67,7 @@ public sealed class HornetVoltFilamentPower : ModPowerTemplate
     }
 
     /// <summary>
-    /// 统一灵丝技能增伤倍率：基础 1.0 + 激活的萨满纹章 0.40 + 生效中的伏特丝 0.25（加法叠加，最高 1.65）。
+    /// 统一灵丝技能增伤倍率：基础 1.0 + 激活的萨满纹章当前法术共鸣增伤 + 生效中的伏特丝 0.25（加法叠加）。
     /// 供苍白之爪、十字绣反击、燃烧符文引爆等非标准伤害入口共用。
     /// </summary>
     public static decimal GetSilkSkillDamageMultiplier(Player? player)
@@ -72,9 +78,9 @@ public sealed class HornetVoltFilamentPower : ModPowerTemplate
         }
 
         decimal multiplier = 1m;
-        if (HornetCrestRules.GetActiveCrest(player) is HornetShamanCrest)
+        if (HornetCrestRules.GetActiveCrest(player) is HornetShamanCrest shamanCrest)
         {
-            multiplier += ShamanCrestBonusMultiplier;
+            multiplier += shamanCrest.CurrentSilkSkillBonusMultiplier;
         }
 
         if (IsActiveFor(player.Creature))
@@ -86,7 +92,7 @@ public sealed class HornetVoltFilamentPower : ModPowerTemplate
     }
 
     /// <summary>
-    /// 灵丝技能伤害 +25%：当萨满纹章当前激活时，由 <see cref="HornetShamanCrest.ModifyDamageMultiplicative"/>
+    /// 灵丝技能伤害 +25%：当萨满纹章当前激活时，由 角色本体驱动器 <see cref="HornetCharacterCombatDriver.ModifyDamageMultiplicative"/>
     /// 统一返回 1.40 + 0.25 = 1.65（避免两个乘区相乘成 1.75）；否则由本 Power 返回 1.25。
     /// </summary>
     public override decimal ModifyDamageMultiplicative(
@@ -199,6 +205,12 @@ public sealed class HornetVoltFilamentPower : ModPowerTemplate
             HornetCombatAudio.PlaySfxIfExists(sfxPath ?? SilksongAssetPaths.ToolVoltOverlaySfx);
         }
 
+        // 追加雷击伤害同步乘以萨满当前法术共鸣百分比倍率（仍为普通伤害，不改强制真实伤害）。
+        decimal resonanceMultiplier = HornetShamanCrest.GetResonanceDamageMultiplier(sourceOwner.Player);
+        decimal bonusDamage = resonanceMultiplier == 1m
+            ? BonusDamagePerTrigger
+            : Math.Round(BonusDamagePerTrigger * resonanceMultiplier, MidpointRounding.AwayFromZero);
+
         for (int trigger = 0; trigger < times; trigger++)
         {
             if (sourceOwner.IsDead)
@@ -223,7 +235,7 @@ public sealed class HornetVoltFilamentPower : ModPowerTemplate
                 await CreatureCmd.Damage(
                     choiceContext,
                     target,
-                    BonusDamagePerTrigger,
+                    bonusDamage,
                     ValueProp.Unpowered,
                     sourceOwner,
                     null,

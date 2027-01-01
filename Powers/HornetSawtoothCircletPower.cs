@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
@@ -10,6 +11,7 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
 using SilksongMod.Audio;
@@ -22,13 +24,13 @@ namespace SilksongMod.Powers;
 
 /// <summary>
 /// 大黄蜂蓝色工具【锯齿环】状态（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Counter"/>）：
-/// - 层数 = 每次触发对随机存活敌人造成的伤害 4(6)；
+/// - 层数 = 每次触发对随机存活敌人造成的基础伤害 4(6)（实际伤害再受原版【力量】正负加成，最低 0）；
 /// - 每当你打出技能牌，或发动任意【缚丝】时触发；
 /// - 因【缚丝】本身是技能牌，打出的 `[纹章]缚丝` 与 `储备缚丝` 在 <see cref="AfterCardPlayed"/> 中均排除
 ///   （由统一【缚丝】执行级总线 <see cref="IHornetBindExecutedListener"/> 按总执行次数触发），
 ///   确保每次技能出牌 / 每段缚丝执行各精准触发 1 次，不会重复结算或让储备缚丝多打 1 次；
-/// - 以确定性 <c>RunState.Rng.CombatTargets</c> 选择随机存活敌人，造成
-///   <see cref="ValueProp.Unpowered"/> 伤害并在目标处播放原版 <c>sawtooth_slash</c>（8 帧 @24 FPS）
+/// - 以确定性 <c>RunState.Rng.CombatTargets</c> 选择随机存活敌人，造成 <see cref="ValueProp.Unpowered"/> 伤害
+///   （已手动计入力量，避免与 <see cref="StrengthPower"/> 重复加成）并在目标处播放原版 <c>sawtooth_slash</c>（8 帧 @24 FPS）
 ///   + <c>tool_cogwork_saw.ogg</c>。
 /// </summary>
 public sealed class HornetSawtoothCircletPower : ModPowerTemplate, IHornetBindExecutedListener
@@ -45,10 +47,21 @@ public sealed class HornetSawtoothCircletPower : ModPowerTemplate, IHornetBindEx
             SilksongAssetPaths.HornetSawtoothCircletPowerIcon(),
             SilksongAssetPaths.VanillaHornetSawtoothCircletPowerIconPlaceholder));
 
-    public override LocString Description =>
-        !base.IsMutable || base.Owner == null
-            ? new LocString("powers", base.Id.Entry + ".preview")
-            : base.Description;
+    public override LocString Description
+    {
+        get
+        {
+            bool high = SilksongModSettings.HighCeilingMode;
+            if (!base.IsMutable || base.Owner == null)
+            {
+                return new LocString("powers", base.Id.Entry + (high ? ".preview" : ".preview_standard"));
+            }
+
+            LocString description = new("powers", base.Id.Entry + (high ? ".description" : ".description_standard"));
+            description.Add("Amount", Amount);
+            return description;
+        }
+    }
 
     /// <summary>打出技能牌时触发；缚丝牌交由统一缚丝总线处理，避免同一张缚丝触发两次。</summary>
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -128,6 +141,12 @@ public sealed class HornetSawtoothCircletPower : ModPowerTemplate, IHornetBindEx
         }
 
         int damage = Amount;
+        if (SilksongModSettings.HighCeilingMode)
+        {
+            int strength = owner.GetPower<StrengthPower>()?.Amount ?? 0;
+            damage = Math.Max(0, Amount + strength);
+        }
+
         HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.ToolCogworkSawSfx);
         Vector2? center = HornetCombatVfx.GetCreatureCenter(target);
         if (center.HasValue)

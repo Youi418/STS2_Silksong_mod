@@ -22,19 +22,29 @@ public static class HornetHoverTips
     /// <summary>【蓄力斩】各纹章专属重击牌与保留降费规则。</summary>
     public static IHoverTip ChargeSlash() => Create("SILKSONG_MOD_TIP_CHARGE_SLASH");
 
-    /// <summary>【齿轮蜂】机械随从机制提示。</summary>
-    public static IHoverTip Cogfly() => Create("SILKSONG_MOD_TIP_COGFLY");
+    /// <summary>【齿轮蜂】机械随从机制提示（按高上限模式切换标准/高上限描述）。</summary>
+    public static IHoverTip Cogfly() => Create("SILKSONG_MOD_TIP_COGFLY", useStandardVariant: true);
 
     /// <summary>【丝之心】回合开始保底补丝机制提示。</summary>
     public static IHoverTip SilkHeart() => Create("SILKSONG_MOD_TIP_SILK_HEART");
 
-    /// <summary>【灵火】每消耗 3 点灵丝发射追踪火球的机制提示。</summary>
-    public static IHoverTip Wispfire() => Create("SILKSONG_MOD_TIP_WISPFIRE");
+    /// <summary>【灵火】机制提示（按高上限模式切换标准/高上限描述）。</summary>
+    public static IHoverTip Wispfire() => Create("SILKSONG_MOD_TIP_WISPFIRE", useStandardVariant: true);
 
-    private static IHoverTip Create(string key)
+    private static IHoverTip Create(string key, bool useStandardVariant = false)
     {
         LocString title = new(LocTable, $"{key}.title");
-        LocString description = new(LocTable, $"{key}.description");
+        string descKey = $"{key}.description";
+        if (useStandardVariant && !SilksongModSettings.HighCeilingMode)
+        {
+            LocString standard = new(LocTable, $"{key}.description_standard");
+            if (standard.Exists())
+            {
+                descKey = $"{key}.description_standard";
+            }
+        }
+
+        LocString description = new(LocTable, descKey);
         return new HoverTip(title, description);
     }
 

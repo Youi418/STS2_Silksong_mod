@@ -23,14 +23,17 @@ namespace SilksongMod.Powers;
 /// - 玩家回合结束时（<see cref="AfterSideTurnEnd"/>，<c>side == CombatSide.Player</c>）：
 ///   若当前灵丝 ≥ 1，则消耗 1 点灵丝（<see cref="SilkResource.SpendSilk"/>），
 ///   依次召唤 Amount 团【灵火】轰击随机存活敌人（确定性 <c>RunState.Rng.CombatTargets.NextItem</c>），
-///   每团飞行命中造成 8 点【强制真实伤害】（<see cref="HornetTrueDamageRules.DealForcedTrueDamageAsync"/>）；
+///   每团飞行命中造成当前单团伤害（基础 8 点，每次成功触发后本场战斗永久 +1）的【强制真实伤害】；
 /// - 每团播放原版 19 帧灵火飞弹 VFX（<c>wisp_fireball</c>，20 FPS，Additive）与
 ///   <c>tool_wisp_shoot.ogg</c> / <c>tool_wisp_explode.ogg</c>。
 /// </summary>
 public sealed class HornetWispfireLanternPower : ModPowerTemplate
 {
-    /// <summary>每团【灵火】造成的强制真实伤害。</summary>
-    public const decimal WispDamage = 8m;
+    /// <summary>每团【灵火】的初始强制真实伤害。</summary>
+    public const decimal BaseWispDamage = 8m;
+
+    /// <summary>每次成功触发后，本场战斗单团【灵火】伤害永久增加量。</summary>
+    public const decimal WispDamageBonusPerTrigger = 1m;
 
     /// <summary>灵火飞弹默认飞行时长（秒）。</summary>
     private const float WispTravelDuration = 0.42f;
@@ -47,10 +50,38 @@ public sealed class HornetWispfireLanternPower : ModPowerTemplate
             SilksongAssetPaths.HornetWispfireLanternPowerIcon(),
             SilksongAssetPaths.VanillaHornetWispfireLanternPowerIconPlaceholder));
 
-    public override LocString Description =>
-        !base.IsMutable || base.Owner == null
-            ? new LocString("powers", base.Id.Entry + ".preview")
-            : base.Description;
+    private sealed class Data
+    {
+        public decimal CurrentWispDamage = BaseWispDamage;
+    }
+
+    protected override object InitInternalData()
+    {
+        return new Data();
+    }
+
+    /// <summary>当前单团【灵火】伤害（规范实例返回基础 8 点）。</summary>
+    public decimal CurrentWispDamage => base.IsMutable
+        ? GetInternalData<Data>().CurrentWispDamage
+        : BaseWispDamage;
+
+    /// <summary>动态描述：显示团数 {Amount} 与当前单团强制真实伤害 {WispDamage}。</summary>
+    public override LocString Description
+    {
+        get
+        {
+            bool high = SilksongModSettings.HighCeilingMode;
+            if (!base.IsMutable || base.Owner == null)
+            {
+                return new LocString("powers", base.Id.Entry + (high ? ".preview" : ".preview_standard"));
+            }
+
+            LocString description = new("powers", base.Id.Entry + (high ? ".description" : ".description_standard"));
+            description.Add("Amount", Amount);
+            description.Add("WispDamage", (int)(high ? CurrentWispDamage : BaseWispDamage));
+            return description;
+        }
+    }
 
     public override async Task AfterSideTurnEnd(
         PlayerChoiceContext choiceContext,
@@ -92,6 +123,9 @@ public sealed class HornetWispfireLanternPower : ModPowerTemplate
             return;
         }
 
+        Data data = GetInternalData<Data>();
+        bool high = SilksongModSettings.HighCeilingMode;
+        decimal wispDamage = high ? data.CurrentWispDamage : BaseWispDamage;
         for (int orb = 0; orb < Amount; orb++)
         {
             if (owner.IsDead || CombatManager.Instance.IsOverOrEnding)
@@ -135,9 +169,15 @@ public sealed class HornetWispfireLanternPower : ModPowerTemplate
             await HornetTrueDamageRules.DealForcedTrueDamageAsync(
                 choiceContext,
                 target,
-                WispDamage,
+                wispDamage,
                 owner,
                 null);
+        }
+
+        // 高上限模式：每次成功触发后本场战斗单团【灵火】伤害永久 +1（8 → 9 → 10 → ...）；标准模式固定 8。
+        if (high)
+        {
+            data.CurrentWispDamage += WispDamageBonusPerTrigger;
         }
     }
 

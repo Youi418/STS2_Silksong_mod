@@ -16,7 +16,7 @@ namespace SilksongMod.Relics;
 ///   <see cref="DisplayAmount"/> = <see cref="CollectedCount"/>）；
 /// - 总上限 <see cref="MaxCollected"/>（12 个）；每集齐 2 个永久使灵丝上限 +1（至多 6 次，9 → 15）：
 ///   <see cref="BonusMaxSilk"/> = <c>Math.Min(6, CollectedCount / 2)</c>；
-/// - 由 <see cref="WeaverSpindle.ModifyMaxSecondaryResource"/> 在【寄生诅咒】压制判断之后累加，
+/// - 由 <see cref="HornetCharacterCombatDriver.ModifyMaxSecondaryResource"/> 在【寄生诅咒】压制判断之后累加，
 ///   保证寄生诅咒在手仍压至 3，平时与离手后永久生效。
 /// </summary>
 public sealed class HornetSpoolFragmentRelic : ModRelicTemplate

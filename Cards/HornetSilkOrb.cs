@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models;
 using SilksongMod.Mechanics;
 using STS2RitsuLib.Scaffolding.Content;
 
@@ -12,7 +13,7 @@ namespace SilksongMod.Cards;
 
 /// <summary>
 /// 衍生牌「灵丝球」（Token，不进常规奖励/商店/战斗随机生成/修饰符池）：
-/// 0 费，技能，消耗 + 虚无；获得 1 点灵丝并抽 1(2) 张牌；仅由收割者缚丝/灵魂收割/收割者蓄力斩在战斗中生成入手牌。
+/// 0 费，技能，消耗；获得 1 点灵丝并抽 1(2) 张牌；仅由收割者缚丝/灵魂收割/收割者蓄力斩在战斗中生成入手牌。
 /// 反编译核实：<see cref="CardRarity.Token"/> 不会出现在常规奖励与带稀有度过滤的奖励中；
 /// 覆写 <c>CanBeGeneratedInCombat</c> / <c>CanBeGeneratedByModifiers</c> 为 false 排除随机生成，且变换选项仅接受普通奖励候选。
 /// </summary>
@@ -38,10 +39,25 @@ public sealed class HornetSilkOrb : ModCardTemplate
     public override bool CanBeGeneratedByModifiers => false;
 
     public override IEnumerable<CardKeyword> CanonicalKeywords =>
-    [
-        CardKeyword.Exhaust,
-        CardKeyword.Ethereal
-    ];
+        SilksongModSettings.HighCeilingMode
+            ? [CardKeyword.Exhaust]
+            : [CardKeyword.Exhaust, CardKeyword.Ethereal];
+
+    /// <summary>动态关键词兜底：标准模式保留【虚无】，高上限模式移除【虚无】（兼容中途切换设置）。</summary>
+    public override bool TryModifyKeywordsInCombat(CardModel card, ISet<CardKeyword> keywords)
+    {
+        if (!ReferenceEquals(card, this) || !card.IsMutable)
+        {
+            return false;
+        }
+
+        if (SilksongModSettings.HighCeilingMode)
+        {
+            return keywords.Remove(CardKeyword.Ethereal);
+        }
+
+        return keywords.Add(CardKeyword.Ethereal);
+    }
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

@@ -16,7 +16,7 @@ namespace SilksongMod.Cards;
 ///   都会以 <c>CanBeGeneratedByModifiers</c> 过滤 CurseCardPool，因此本牌绝不会被随机塞入牌库；
 /// - 关键词 <see cref="CardKeyword.Unplayable"/> + <see cref="CardKeyword.Eternal"/>（不可打出 / 不可被商店或常规删牌移除，
 ///   仅事件 E2 的净化交付会通过 <c>CardPileCmd.RemoveFromDeck</c> 定向移除）；
-/// - 在手牌中时通过 <see cref="WeaverSpindle"/> 的 RitsuLib <c>ModifyMaxSecondaryResource</c> 钩子
+/// - 在手牌中时通过 <see cref="HornetCharacterCombatDriver"/> 的 RitsuLib <c>ModifyMaxSecondaryResource</c> 钩子
 ///   将灵丝上限临时压为 <see cref="SilkMaxWhileInHand"/>（3 点），离手后动态恢复；
 ///   抽入手牌时由织者纺锤调用 <c>SecondaryResourceCmd.ClampToMax</c> 将超额灵丝截断至 3。
 /// </summary>

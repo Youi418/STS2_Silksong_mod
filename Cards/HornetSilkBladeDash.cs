@@ -22,8 +22,8 @@ namespace SilksongMod.Cards;
 
 /// <summary>
 /// 白卡「丝刃冲刺」（Sharp Dart）：稀有 2 费 / 4 灵丝，攻击，
-/// 对单个敌人造成 10(15) 点伤害，结算后对自身施加 2 层【虚化】（<see cref="HornetPhasedPower"/>）；
-/// 移除旧版全体伤害、抽牌、破盾/击杀返费返丝逻辑；伏特丝保持对目标追加 1 次 5 点伤害。
+/// 对单个敌人造成 10(15) 点【强制真实伤害】，结算后对自身施加 2 层【虚化】（<see cref="HornetPhasedPower"/>）；
+/// 移除旧版全体伤害、抽牌、破盾/击杀返费返丝逻辑；伏特丝保持对目标追加 1 次雷击伤害。
 /// 源码级三段式场景演出（全程 try...finally 必归位，本体全程可见）：
 /// - 段 1：原地可见前摇 sharp_dart_antic（6 帧 / 24 fps，0 与 4 均为 0000）；
 /// - 段 2：音效 + 起冲点 25 fps sharp_dart/burst 速度线 + 本体切 sharp_dart_charge（4 帧 / 24 fps）
@@ -72,9 +72,16 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
         }
     }
 
+    protected override bool ModeDependentForcedTrueDamageKeyword => true;
+
+    public override IEnumerable<CardKeyword> CanonicalKeywords =>
+        SilksongModSettings.HighCeilingMode
+            ? [SilkKeywords.ForcedTrueDamageKeyword]
+            : [];
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(10m, ValueProp.Move),
+        new ModeAwareSilkSkillDamageVar(10m, 15m),
         new DynamicVar(PhasedVarName, 2m)
     ];
 
@@ -169,22 +176,41 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
             await Cmd.CustomScaledWait(0.11f, 0.13f);
 
             int slashCounter = 0;
-            var attack = DamageCmd.Attack(base.DynamicVars.Damage.BaseValue)
-                .FromCard(this, cardPlay)
-                .WithNoAttackerAnim()
-                .Targeting(target)
-                .BeforeDamage(() =>
-                {
-                    PlayHitSlashes(target, ref slashCounter, hasSlash1Frames, hasSlash2Frames);
-                    return Task.CompletedTask;
-                });
-
-            if (!hasCustomVfx)
+            decimal rawDamage = base.IsUpgraded ? 15m : 10m;
+            bool hitTarget;
+            if (SilksongModSettings.HighCeilingMode)
             {
-                attack = attack.WithHitFx("vfx/vfx_attack_slash");
+                PlayHitSlashes(target, ref slashCounter, hasSlash1Frames, hasSlash2Frames);
+                decimal baseDamage = System.Math.Round(
+                    rawDamage * HornetVoltFilamentPower.GetSilkSkillDamageMultiplier(owner),
+                    System.MidpointRounding.AwayFromZero);
+                hitTarget = await HornetTrueDamageRules.DealForcedTrueDamageAsync(
+                    choiceContext,
+                    target,
+                    baseDamage,
+                    owner.Creature,
+                    this,
+                    hitVfx: hasCustomVfx ? null : "vfx/vfx_attack_slash") != null;
             }
+            else
+            {
+                var attack = DamageCmd.Attack(rawDamage)
+                    .FromCard(this, cardPlay)
+                    .WithNoAttackerAnim()
+                    .Targeting(target)
+                    .BeforeDamage(() =>
+                    {
+                        PlayHitSlashes(target, ref slashCounter, hasSlash1Frames, hasSlash2Frames);
+                        return Task.CompletedTask;
+                    });
+                if (!hasCustomVfx)
+                {
+                    attack = attack.WithHitFx("vfx/vfx_attack_slash");
+                }
 
-            AttackCommand command = await attack.Execute(choiceContext);
+                await attack.Execute(choiceContext);
+                hitTarget = true;
+            }
 
             // 结算后对自身施加 2 层【虚化】（Phased）。
             if (owner.Creature != null && !owner.Creature.IsDead)
@@ -207,14 +233,13 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
                 loop: false);
             await Cmd.CustomScaledWait(0.04f, 0.05f);
 
-            // 伏特丝保持对单体目标追加 1 次 5 点伤害。
-            if (voltActive && owner.Creature != null)
+            // 伏特丝保持对单体目标追加 1 次雷击伤害（目标仍存活时）。
+            if (voltActive && hitTarget && owner.Creature != null && !target.IsDead)
             {
-                List<Creature> hitTargets = HornetVoltFilamentPower.CollectSurvivingEnemyTargets(command);
                 await HornetVoltFilamentPower.ApplyBonusDamageAsync(
                     choiceContext,
                     owner.Creature,
-                    hitTargets,
+                    new List<Creature> { target },
                     1,
                     playSfx: false);
             }
@@ -319,6 +344,6 @@ public sealed class HornetSilkBladeDash : HornetSilkSkillCard
 
     protected override void OnUpgrade()
     {
-        base.DynamicVars.Damage.UpgradeValueBy(5m);
+        // 基础/升级伤害由 ModeAwareSilkSkillDamageVar 按 IsUpgraded 动态推导。
     }
 }

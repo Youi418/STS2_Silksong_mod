@@ -11,7 +11,7 @@ namespace SilksongMod.Mechanics;
 
 /// <summary>
 /// 大黄蜂【佩戴】词条通用规则（由先古升级版初始遗物【织者圣纺锤】赋予所有 `[纹章]缚丝`）：
-/// - 战斗开始时直接置入手牌（通过 <see cref="HornetUpgradedWeaverSpindle.TryModifyKeywordsInCombat"/> 附加固有/保留/佩戴）；
+/// - 战斗开始时直接置入手牌（通过 <see cref="HornetCharacterCombatDriver.TryModifyKeywordsInCombat"/> 附加固有/保留/佩戴）；
 /// - 打出后自动返回手牌、因弃置/消耗/洗回抽牌堆等任何效果离开手牌时立即拉回手牌；
 /// - 回手时若手牌达到 10 张上限，将手牌中最后获得的非【佩戴】牌送回抽牌堆顶，再置入手牌。
 /// 全程无随机数，联机确定性安全。

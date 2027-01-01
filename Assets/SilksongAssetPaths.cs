@@ -690,6 +690,14 @@ public static class SilksongAssetPaths
     public const string VanillaHornetReaperBindPowerIconPlaceholder =
         "res://images/powers/reaper_form_power.png";
 
+    /// <summary>收割者【灵魂挥霍】Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_soul_spend_power.png</summary>
+    public static string HornetSoulSpendPowerIcon() =>
+        $"{ModImageRoot}/ui/combat/powers/hornet_soul_spend_power.png";
+
+    /// <summary>灵魂挥霍 Power 缺图时的原版占位图标（reaper_form_power）。</summary>
+    public const string VanillaHornetSoulSpendPowerIconPlaceholder =
+        "res://images/powers/reaper_form_power.png";
+
     /// <summary>漫游者缚丝 Power 图标（可选，256×256）：res://silksong_mod/images/ui/combat/powers/hornet_wanderer_bind_power.png</summary>
     public static string HornetWandererBindPowerIcon() =>
         $"{ModImageRoot}/ui/combat/powers/hornet_wanderer_bind_power.png";

@@ -1,9 +1,14 @@
 using System;
 using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Mechanics;
+using SilksongMod.Powers;
 using STS2RitsuLib.Combat.SecondaryResources;
 using STS2RitsuLib.Scaffolding.Content;
 
@@ -42,6 +47,24 @@ public abstract class HornetSilkSkillCard : ModCardTemplate, IHornetSlotCard, IS
 
     /// <summary>白卡池灵丝技能固定属于白槽（后续可由 WeaverSpindle 按白槽【织入】减费）。</summary>
     public HornetSlotColor SlotColor => HornetSlotColor.White;
+
+    /// <summary>为 true 时该白卡的【强制真实伤害】关键词随 HighCeilingMode 动态启停（标准普通伤害无关键词，高上限强制真伤）。</summary>
+    protected virtual bool ModeDependentForcedTrueDamageKeyword => false;
+
+    public override bool TryModifyKeywordsInCombat(CardModel card, ISet<CardKeyword> keywords)
+    {
+        if (!ReferenceEquals(card, this) || !ModeDependentForcedTrueDamageKeyword)
+        {
+            return false;
+        }
+
+        if (SilksongModSettings.HighCeilingMode)
+        {
+            return keywords.Add(SilkKeywords.ForcedTrueDamageKeyword);
+        }
+
+        return keywords.Remove(SilkKeywords.ForcedTrueDamageKeyword);
+    }
 
     public override CardAssetProfile AssetProfile => HornetCardAssets.ProfileFor(_assetEntry);
 
@@ -98,5 +121,66 @@ public abstract class HornetSilkSkillCard : ModCardTemplate, IHornetSlotCard, IS
         }
 
         return Math.Max(1m, cost - 1m);
+    }
+}
+
+/// <summary>
+/// 白卡【强制真实伤害】统一动态伤害变量：
+/// 卡面预览按「基础值 × 当前灵丝技能增伤（萨满法术共鸣与伏特丝加法合并）」四舍五入，
+/// 再乘入收割者【灵魂挥霍】独立乘区并四舍五入，与实际强制真实伤害结算完全一致。
+/// </summary>
+internal sealed class SilkSkillTrueDamageVar : DamageVar
+{
+    public SilkSkillTrueDamageVar(decimal damage)
+        : base(damage, HornetTrueDamageRules.ForcedTrueDamageProps)
+    {
+    }
+
+    public override void UpdateCardPreview(CardModel card, CardPreviewMode previewMode, Creature? target, bool runGlobalHooks)
+    {
+        Player? owner = card.IsMutable ? card.Owner : null;
+        decimal boosted = Math.Round(
+            BaseValue * HornetVoltFilamentPower.GetSilkSkillDamageMultiplier(owner),
+            MidpointRounding.AwayFromZero);
+        PreviewValue = Math.Round(
+            boosted * HornetSoulSpendPower.GetDamageMultiplier(owner),
+            MidpointRounding.AwayFromZero);
+    }
+}
+
+/// <summary>
+/// 双模式攻击白卡伤害变量：
+/// - 高上限模式：按强制真实伤害结算，预览乘入灵丝技能增伤与灵魂挥霍；
+/// - 标准模式：普通伤害，预览仅乘入灵丝技能增伤（不乘灵魂挥霍）。
+/// 数值直接从当前模式与卡牌升级状态推导，支持中途切换设置。
+/// </summary>
+internal sealed class ModeAwareSilkSkillDamageVar : DamageVar
+{
+    private readonly decimal _baseDamage;
+    private readonly decimal _upgradedDamage;
+
+    public ModeAwareSilkSkillDamageVar(decimal baseDamage, decimal upgradedDamage)
+        : base(baseDamage, ValueProp.Move)
+    {
+        _baseDamage = baseDamage;
+        _upgradedDamage = upgradedDamage;
+    }
+
+    public override void UpdateCardPreview(CardModel card, CardPreviewMode previewMode, Creature? target, bool runGlobalHooks)
+    {
+        bool high = SilksongModSettings.HighCeilingMode;
+        bool actualUp = card.IsUpgraded;
+        bool previewUp = previewMode == CardPreviewMode.Upgrade;
+        decimal actual = actualUp ? _upgradedDamage : _baseDamage;
+        decimal shown = previewUp ? _upgradedDamage : actual;
+        BaseValue = actual;
+        EnchantedValue = actual;
+        Player? owner = card.IsMutable ? card.Owner : null;
+        decimal boosted = Math.Round(
+            shown * HornetVoltFilamentPower.GetSilkSkillDamageMultiplier(owner),
+            MidpointRounding.AwayFromZero);
+        PreviewValue = high
+            ? Math.Round(boosted * HornetSoulSpendPower.GetDamageMultiplier(owner), MidpointRounding.AwayFromZero)
+            : boosted;
     }
 }

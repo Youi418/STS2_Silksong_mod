@@ -10,8 +10,9 @@ namespace SilksongMod.Relics;
 /// 野兽纹章（织巢礼拜堂三选一获取，<see cref="RelicRarity.Event"/>，不进常规遗物池）：
 /// - 槽位：白 1（开 1/锁 0）｜红 2（开 2/锁 0）｜蓝 0｜黄 2（开 0/锁 2）；
 /// - 专属牌：`[野兽]攻击` / `[野兽]缚丝`（0 费 / 4 丝，替换基础格挡与回血）/ `[野兽]蓄力斩`（15(22) + 1 层缓冲）；
-/// - 缚丝效果由 <see cref="Powers.HornetBeastBindPower"/> 承载：本回合攻击后吸血（至多 3 次，不计配额），
-///   织针攻击与蓄力斩 ×1.25 且对拥有格挡的目标伤害翻倍。
+/// - 缚丝效果由 <see cref="Powers.HornetBeastBindPower"/> 承载：本回合攻击后吸血（不限次数，不计配额），
+///   织针攻击与蓄力斩 ×1.25 且对拥有格挡的目标伤害翻倍；
+/// - 缚丝生效期间【血债血偿】：能量不足时可消耗生命值代替能量打出任意牌。
 /// </summary>
 public sealed class HornetBeastCrest : HornetCrestRelic
 {

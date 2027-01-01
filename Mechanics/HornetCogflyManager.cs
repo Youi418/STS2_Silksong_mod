@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Godot;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -20,9 +21,11 @@ namespace SilksongMod.Mechanics;
 
 /// <summary>
 /// 独立驻场随从【齿轮蜂】管理器：
-/// - 每名玩家最多同时驻场 <see cref="MaxCogfliesPerPlayer"/>（4）只，每只均为独立 <see cref="HornetCogflyMinion"/> 视觉实体；
-/// - 召唤时若新蜂伤害更高（升级 8 伤覆盖未升级 5 伤），先把已有低伤齿轮蜂升级为高伤，再补足至上限 4 只；
-/// - 玩家回合结束由 WeaverSpindle.AfterSideTurnEnd 调用 <see cref="ExecuteTurnEndAsync"/>：
+/// - 不限制驻场数量（每次召唤 2 只，按索引动态环形/网格错落排布避免重叠），每只均为独立 <see cref="HornetCogflyMinion"/> 视觉实体；
+/// - 召唤时若新蜂伤害更高（升级 8 伤覆盖未升级 5 伤），先把已有低伤齿轮蜂升级为高伤，再补足本次召唤数量；
+/// - 协同追击：战斗中累计持有者打出的攻击牌命中次数（单段=1、多段按段数），每累计 3 次，
+///   场上所有存活齿轮蜂立即各自对随机存活敌人协同攻击 1 次（伤害来源 cardSource = null，不递归计数）；
+/// - 玩家回合结束由角色本体驱动器 HornetCharacterCombatDriver.AfterSideTurnEnd 调用 <see cref="ExecuteTurnEndAsync"/>：
 ///   每只存活齿轮蜂依次冲向随机存活敌人（确定性 <c>RunState.Rng.CombatTargets.NextItem</c>）：
 ///   charge 蓄力 0.15s → dash 高速冲撞 + tool_cogfly_dash.ogg → burst 爆裂火花并造成 5(8) 点
 ///   <see cref="ValueProp.Unpowered"/> 伤害 → 飞回切回 fly 盘旋；
@@ -33,6 +36,9 @@ public static class HornetCogflyManager
 {
     public const int MaxCogfliesPerPlayer = 4;
     public const int SummonCountPerPlay = 2;
+    public const int AttackCardHitsPerCoordination = 3;
+    public const int CoordinatedDamage = 5;
+    public const int CoordinatedDamageUpgradeDelta = 3;
 
     /// <summary>
     /// 猩红机械齿轮蜂完整 5 段动画表（文件名 `cogfly/{Prefix}_{i:00}.png`）：
@@ -55,6 +61,7 @@ public static class HornetCogflyManager
     }
 
     private static readonly Dictionary<Player, List<Entry>> Active = new();
+    private static readonly Dictionary<Player, int> AttackCardHitCounters = new();
     private static readonly List<Texture2D> CachedTextures = [];
     private static SpriteFrames? _sharedFrames;
 
@@ -133,8 +140,8 @@ public static class HornetCogflyManager
     }
 
     /// <summary>
-    /// 召唤齿轮蜂（每次打出召唤 2 只，总上限 4 只）。
-    /// 若为新升级版 8 伤，先升级已有低伤齿轮蜂，再补足数量。
+    /// 召唤齿轮蜂（每次打出召唤 2 只，无数量上限）。
+    /// 若为新升级版 8 伤，先升级已有低伤齿轮蜂，再补足本次召唤数量。
     /// </summary>
     public static Task SummonAsync(
         PlayerChoiceContext choiceContext,
@@ -163,8 +170,13 @@ public static class HornetCogflyManager
             }
         }
 
-        int room = MaxCogfliesPerPlayer - list.Count;
-        int toAdd = Math.Min(count, Math.Max(0, room));
+        int toAdd = count;
+        if (!SilksongModSettings.HighCeilingMode)
+        {
+            int room = MaxCogfliesPerPlayer - list.Count;
+            toAdd = Math.Min(count, Math.Max(0, room));
+        }
+
         if (toAdd <= 0)
         {
             return Task.CompletedTask;
@@ -175,7 +187,7 @@ public static class HornetCogflyManager
         bool pollipTinted = HornetPollipPouchPower.IsActiveFor(owner.Creature);
         for (int i = 0; i < toAdd; i++)
         {
-            int slot = FindFreeSlot(list);
+            int slot = list.Count;
             HornetCogflyMinion? minion = null;
             if (container != null && frames != null)
             {
@@ -246,55 +258,149 @@ public static class HornetCogflyManager
                 continue;
             }
 
-            int damage = entry.Damage;
-            Vector2? targetCenter = HornetCombatVfx.GetCreatureCenter(target);
-            HornetCogflyMinion? visual = entry.Visual;
-            bool hasVisual = visual != null && GodotObject.IsInstanceValid(visual);
-
-            // 1) charge 蓄力 0.15s（4 帧 @18 FPS）。
-            if (hasVisual)
-            {
-                visual!.BeginCharge();
-            }
-
-            await Cmd.CustomScaledWait(0.10f, 0.15f);
-
-            // 2) dash 高速冲撞（1 帧）+ tool_cogfly_dash.ogg。
-            if (hasVisual && targetCenter.HasValue)
-            {
-                visual!.BeginDash(targetCenter.Value + new Vector2(-14f, -8f), 0.12f);
-            }
-
-            HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.ToolCogflyDashSfx);
-            await Cmd.CustomScaledWait(0.08f, 0.12f);
-
-            // 3) 命中瞬间播 burst 爆裂火花（6 帧 @18 FPS）并结算伤害。
-            if (hasVisual)
-            {
-                visual!.PlayBurst();
-            }
-
-            if (!owner.Creature.IsDead && !target.IsDead && damage > 0)
-            {
-                await CreatureCmd.Damage(
-                    choiceContext,
-                    target,
-                    damage,
-                    ValueProp.Unpowered,
-                    owner.Creature,
-                    null,
-                    null);
-                await InvokeCogflyDamagedEnemyAsync(choiceContext, target, owner.Creature, damage);
-            }
-
-            // 4) 飞回盘旋位，抵达后切回 fly 盘旋循环。
-            if (hasVisual)
-            {
-                visual!.BeginReturn(0.16f);
-            }
-
-            await Cmd.CustomScaledWait(0.10f, 0.16f);
+            await ExecuteEntryAttackAsync(choiceContext, owner, entry, target, coordinated: false);
         }
+    }
+
+    /// <summary>
+    /// 协同追击入口（由 <see cref="HornetCharacterCombatDriver"/> 在攻击牌命中敌方后调用）：
+    /// 统计单次命中（多段攻击每段各计 1 次），每累计 3 次即令场上所有存活齿轮蜂立即各协同攻击随机敌人 1 次。
+    /// 协同攻击 damage 来源 cardSource 为 null，且伤害自身不再次计入命中次数，杜绝无限递归。
+    /// </summary>
+    public static async Task HandleAttackCardHitAsync(
+        PlayerChoiceContext choiceContext,
+        Creature? dealer,
+        Creature? target,
+        DamageResult? result,
+        CardModel? cardSource)
+    {
+        if (!SilksongModSettings.HighCeilingMode
+            || dealer?.Player == null
+            || dealer.IsDead
+            || target == null
+            || target.Side == dealer.Side
+            || result == null
+            || result.TotalDamage <= 0
+            || cardSource == null
+            || cardSource.Type != CardType.Attack
+            || cardSource.Owner != dealer.Player
+            || !CombatManager.Instance.IsInProgress
+            || CombatManager.Instance.IsOverOrEnding)
+        {
+            return;
+        }
+
+        Player owner = dealer.Player;
+        AttackCardHitCounters.TryGetValue(owner, out int count);
+        count++;
+        bool trigger = count >= AttackCardHitsPerCoordination;
+        if (trigger)
+        {
+            count %= AttackCardHitsPerCoordination;
+        }
+
+        AttackCardHitCounters[owner] = count;
+        if (!trigger || !Active.TryGetValue(owner, out List<Entry>? list) || list.Count == 0)
+        {
+            return;
+        }
+
+        ICombatState? combatState = dealer.CombatState;
+        if (combatState == null)
+        {
+            return;
+        }
+
+        Entry[] snapshot = list.ToArray();
+        for (int i = 0; i < snapshot.Length; i++)
+        {
+            if (owner.Creature == null || owner.Creature.IsDead)
+            {
+                break;
+            }
+
+            List<Creature> aliveEnemies = SnapshotAliveEnemies(combatState);
+            if (aliveEnemies.Count == 0)
+            {
+                break;
+            }
+
+            Creature? randomTarget = owner.RunState.Rng.CombatTargets.NextItem(aliveEnemies);
+            if (randomTarget == null || randomTarget.IsDead)
+            {
+                continue;
+            }
+
+            await ExecuteEntryAttackAsync(choiceContext, owner, snapshot[i], randomTarget, coordinated: true);
+        }
+    }
+
+    private static async Task ExecuteEntryAttackAsync(
+        PlayerChoiceContext choiceContext,
+        Player owner,
+        Entry entry,
+        Creature target,
+        bool coordinated)
+    {
+        if (owner.Creature == null || owner.Creature.IsDead || target == null || target.IsDead)
+        {
+            return;
+        }
+
+        int damage = entry.Damage;
+        Vector2? targetCenter = HornetCombatVfx.GetCreatureCenter(target);
+        HornetCogflyMinion? visual = entry.Visual;
+        bool hasVisual = visual != null && GodotObject.IsInstanceValid(visual);
+        float chargeFast = coordinated ? 0.04f : 0.10f;
+        float chargeNormal = coordinated ? 0.06f : 0.15f;
+        float dashFast = coordinated ? 0.04f : 0.08f;
+        float dashNormal = coordinated ? 0.06f : 0.12f;
+        float returnFast = coordinated ? 0.05f : 0.10f;
+        float returnNormal = coordinated ? 0.06f : 0.16f;
+
+        // 1) charge 蓄力（4 帧 @18 FPS）。
+        if (hasVisual)
+        {
+            visual!.BeginCharge();
+        }
+
+        await Cmd.CustomScaledWait(chargeFast, chargeNormal);
+
+        // 2) dash 高速冲撞（1 帧）+ tool_cogfly_dash.ogg。
+        if (hasVisual && targetCenter.HasValue)
+        {
+            visual!.BeginDash(targetCenter.Value + new Vector2(-14f, -8f), 0.12f);
+        }
+
+        HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.ToolCogflyDashSfx);
+        await Cmd.CustomScaledWait(dashFast, dashNormal);
+
+        // 3) 命中瞬间播 burst 爆裂火花（6 帧 @18 FPS）并结算伤害。
+        if (hasVisual)
+        {
+            visual!.PlayBurst();
+        }
+
+        if (!owner.Creature.IsDead && !target.IsDead && damage > 0)
+        {
+            await CreatureCmd.Damage(
+                choiceContext,
+                target,
+                damage,
+                ValueProp.Unpowered,
+                owner.Creature,
+                null,
+                null);
+            await InvokeCogflyDamagedEnemyAsync(choiceContext, target, owner.Creature, damage);
+        }
+
+        // 4) 飞回盘旋位，抵达后切回 fly 盘旋循环。
+        if (hasVisual)
+        {
+            visual!.BeginReturn(0.16f);
+        }
+
+        await Cmd.CustomScaledWait(returnFast, returnNormal);
     }
 
     /// <summary>销毁并清理指定玩家的全部齿轮蜂实体。</summary>
@@ -312,6 +418,7 @@ public static class HornetCogflyManager
 
         list.Clear();
         Active.Remove(owner);
+        AttackCardHitCounters.Remove(owner);
     }
 
     /// <summary>销毁并清理全部玩家齿轮蜂实体与追踪表。</summary>
@@ -326,6 +433,7 @@ public static class HornetCogflyManager
         }
 
         Active.Clear();
+        AttackCardHitCounters.Clear();
     }
 
     /// <summary>
@@ -368,28 +476,6 @@ public static class HornetCogflyManager
         }
 
         return list;
-    }
-
-    private static int FindFreeSlot(List<Entry> list)
-    {
-        bool[] used = new bool[MaxCogfliesPerPlayer];
-        foreach (Entry entry in list)
-        {
-            if (entry.SlotIndex >= 0 && entry.SlotIndex < used.Length)
-            {
-                used[entry.SlotIndex] = true;
-            }
-        }
-
-        for (int i = 0; i < used.Length; i++)
-        {
-            if (!used[i])
-            {
-                return i;
-            }
-        }
-
-        return 0;
     }
 
     private static List<Creature> SnapshotAliveEnemies(ICombatState combatState)

@@ -23,9 +23,9 @@ namespace SilksongMod.Cards;
 
 /// <summary>
 /// 白卡「苍白之爪」（Pale Nails）：0 费 / 4 灵丝，罕见攻击；
-/// 一次性同时生成全部 3 枚追踪灵爪（按原版 TOP1/MID1/BOT1 的固定扇形偏移与 175°/160°/145° 初始角同时浮现、
-/// 后坐蓄力并齐射），全部飞向当前生命最低的存活敌人，在单次命中等待（约 0.38s）后<b>连续无间隔</b>结算
-/// 全部 3 次 <see cref="HornetTrueDamageRules.DealForcedTrueDamageAsync"/>（每次命中实时重新选取生命最低敌人，
+/// 一次性同时生成全部 4(5) 枚追踪灵爪（按固定扇形偏移与初始角同时浮现、后坐蓄力并齐射），
+/// 全部飞向当前生命最低的存活敌人，在单次命中等待（约 0.38s）后<b>连续无间隔</b>结算
+/// 全部 4(5) 次 <see cref="HornetTrueDamageRules.DealForcedTrueDamageAsync"/>（每次命中实时重新选取生命最低敌人，
 /// 击杀后自动转火补刀），每道造成 5(7) 点【强制真实伤害】（无视格挡、减伤、无形与限伤/锁血），正常享受
 /// 萨满纹章 +40% 与伏特丝 +25% 灵丝技能增伤（统一辅助加法叠加最高 ×1.65，四舍五入取整，卡面预览同步显示）；
 /// 伏特丝追加 1 次 5 点普通伤害。
@@ -47,19 +47,21 @@ public sealed class HornetPaleNails : HornetSilkSkillCard
     private const float BladeTravelDuration = 0.05f;
     private const float LiftOffsetY = -22f;
 
-    /// <summary>3 枚白爪对应原版 TOP1/MID1/BOT1 的固定浮现偏移（主角朝右时位于后上方扇形环绕）。</summary>
+    /// <summary>4(5) 枚白爪的确定性浮现偏移（主角朝右时位于后上方扇形环绕）。</summary>
     private static readonly Vector2[] BladeSpawnOffsets =
     [
         new Vector2(-42f, -155f),
         new Vector2(-92f, -110f),
         new Vector2(-120f, -52f),
+        new Vector2(-16f, -128f),
+        new Vector2(-142f, -86f),
     ];
 
-    /// <summary>3 枚白爪对应原版 TOP1/MID1/BOT1 的初始扇形朝向角（度）。</summary>
-    private static readonly float[] BladeIdleAnglesDegrees = [175f, 160f, 145f];
+    /// <summary>4(5) 枚白爪的初始扇形朝向角（度）。</summary>
+    private static readonly float[] BladeIdleAnglesDegrees = [175f, 160f, 145f, 188f, 130f];
 
-    /// <summary>3 枚白爪命中斩击的确定性角度微偏移（度），避免完全重叠难以辨认。</summary>
-    private static readonly float[] BladeImpactAngleOffsetsDegrees = [-16f, 0f, 16f];
+    /// <summary>4(5) 枚白爪命中斩击的确定性角度微偏移（度），避免完全重叠难以辨认。</summary>
+    private static readonly float[] BladeImpactAngleOffsetsDegrees = [-16f, 0f, 16f, -8f, 8f];
 
     public HornetPaleNails()
         : base(0, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies, "silksong_mod_card_hornet_pale_nails")
@@ -73,24 +75,25 @@ public sealed class HornetPaleNails : HornetSilkSkillCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new PaleNailsDamageVar(5m, ValueProp.Unblockable | ValueProp.Unpowered),
-        new RepeatVar(HitsVarName, 3)
+        new SilkSkillTrueDamageVar(5m),
+        new ModeAwarePaleNailsHitsVar(HitsVarName)
     ];
 
-    /// <summary>苍白之爪伤害预览：按基础值 × 当前灵丝技能增伤并四舍五入取整显示。</summary>
-    private sealed class PaleNailsDamageVar : DamageVar
+    /// <summary>灵爪数量：标准固定 3 道；高上限 4(5) 道。</summary>
+    private sealed class ModeAwarePaleNailsHitsVar : RepeatVar
     {
-        public PaleNailsDamageVar(decimal damage, ValueProp props)
-            : base(damage, props)
+        public ModeAwarePaleNailsHitsVar(string name)
+            : base(name, 3)
         {
         }
 
         public override void UpdateCardPreview(CardModel card, CardPreviewMode previewMode, Creature? target, bool runGlobalHooks)
         {
-            Player? owner = card.IsMutable ? card.Owner : null;
-            PreviewValue = Math.Round(
-                BaseValue * HornetVoltFilamentPower.GetSilkSkillDamageMultiplier(owner),
-                MidpointRounding.AwayFromZero);
+            bool high = SilksongModSettings.HighCeilingMode;
+            bool actualUp = card.IsUpgraded;
+            bool previewUp = previewMode == CardPreviewMode.Upgrade;
+            BaseValue = high ? (actualUp ? 5 : 4) : 3;
+            PreviewValue = high ? (previewUp ? 5 : (actualUp ? 5 : 4)) : 3;
         }
     }
 
@@ -136,9 +139,9 @@ public sealed class HornetPaleNails : HornetSilkSkillCard
 
             await Cmd.CustomScaledWait(0.24f, 0.30f);
 
-            // ===== 段 2：3 枚白爪同时浮现、后坐蓄力并齐射（单次命中等待约 0.38s） =====
+            // ===== 段 2：4(5) 枚白爪同时浮现、后坐蓄力并齐射（单次命中等待约 0.38s） =====
             Vector2 playerCenter = playerCenterOpt ?? Vector2.Zero;
-            int hits = Math.Max(1, base.DynamicVars[HitsVarName].IntValue);
+            int hits = Math.Max(1, SilksongModSettings.HighCeilingMode ? (base.IsUpgraded ? 5 : 4) : 3);
             decimal damage = Math.Round(
                 base.DynamicVars.Damage.BaseValue
                 * HornetVoltFilamentPower.GetSilkSkillDamageMultiplier(base.Owner),
@@ -226,10 +229,10 @@ public sealed class HornetPaleNails : HornetSilkSkillCard
                 }
             }
 
-            // 单次命中等待（约 0.38s）：等待全部 3 枚白爪齐射命中。
+            // 单次命中等待（约 0.38s）：等待全部 4(5) 枚白爪齐射命中。
             await Cmd.CustomScaledWait(fastHitWait, standardHitWait);
 
-            // ===== 段 3：原子结算——连续无间隔执行全部 3 次强制真实伤害，每次实时重新选取最低血存活敌人 =====
+            // ===== 段 3：原子结算——连续无间隔执行全部 4(5) 次强制真实伤害，每次实时重新选取最低血存活敌人 =====
             for (int i = 0; i < hits; i++)
             {
                 Creature? target = FindLowestHpEnemy(combatState);
@@ -353,5 +356,6 @@ public sealed class HornetPaleNails : HornetSilkSkillCard
     protected override void OnUpgrade()
     {
         base.DynamicVars.Damage.UpgradeValueBy(2m);
+        // 灵爪道数由 ModeAwarePaleNailsHitsVar 按模式与 IsUpgraded 动态推导（高上限 4→5，标准固定 3）。
     }
 }

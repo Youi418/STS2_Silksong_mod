@@ -20,8 +20,8 @@ namespace SilksongMod.Cards;
 /// <summary>
 /// 白卡「十字绣」（Cross Stitch）：1 费 / 4(3) 灵丝，罕见技能，保留；
 /// 无格挡；获得 1 层【弹反】（<see cref="HornetParryPower"/>，可叠加）：
-/// 完全抵消敌方下一次攻击行动的全部伤害（含多段攻击每一段），攻击行动结束后消耗 1 层并反击 6(10) 点伤害
-/// （反击享受萨满/伏特丝灵丝技能增伤，伏特丝追加 1 次 5 点伤害）。
+/// 完全抵消单个敌人下一次完整攻击行动的全部伤害（含该敌人的多段攻击），该攻击行动结束后消耗 1 层
+/// 并反击 6(10) 点【强制真实伤害】（反击享受萨满/伏特丝灵丝技能增伤，伏特丝追加 1 次雷击伤害）。
 /// 升级：反击伤害 6 → 10，且灵丝消耗 4 → 3（白槽织入后 3 → 2）；升级保持 1 费。
 /// 源码级架势演出：Parry Stance Ground（5 帧 / 14 fps）+ Parry Stance Flash（4 帧 / 20 fps）
 /// + Parry Thread（4 有效帧 / 18 fps）+ 原版架势音效 hornet_parry_prepare.wav。
@@ -46,10 +46,12 @@ public sealed class HornetCrossStitch : HornetSilkSkillCard
     {
     }
 
+    protected override bool ModeDependentForcedTrueDamageKeyword => true;
+
     public override IEnumerable<CardKeyword> CanonicalKeywords =>
-    [
-        CardKeyword.Retain
-    ];
+        SilksongModSettings.HighCeilingMode
+            ? [CardKeyword.Retain, SilkKeywords.ForcedTrueDamageKeyword]
+            : [CardKeyword.Retain];
 
     public override bool GainsBlock => false;
 

@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using SilksongMod.Assets;
 using SilksongMod.Audio;
+using SilksongMod.Mechanics;
 using SilksongMod.Characters;
 using SilksongMod.Powers;
 using SilksongMod.Vfx;
@@ -19,7 +20,7 @@ using SilksongMod.Vfx;
 namespace SilksongMod.Cards;
 
 /// <summary>
-/// 白卡「丝之矛」（Silk Spear）：0 费 / 3 灵丝，攻击，对全体敌人造成 10(14) 点伤害；
+/// 白卡「丝之矛」（Silk Spear）：0 费 / 3 丝，攻击，对全体敌人造成 10(14) 点【强制真实伤害】；
 /// 伏特丝追加 1 次 5 点伤害（按每个受击存活敌人各结算 1 次）。
 /// 源码级三段式场景演出（全程 try...finally 必归位）：
 /// - 段 1：NeedleThrow AnticG（5 帧 / 14 fps）+ 原版前摇音效 hornet_silk_spear_antic.wav；
@@ -50,9 +51,16 @@ public sealed class HornetSilkSpear : HornetSilkSkillCard
     {
     }
 
+    protected override bool ModeDependentForcedTrueDamageKeyword => true;
+
+    public override IEnumerable<CardKeyword> CanonicalKeywords =>
+        SilksongModSettings.HighCeilingMode
+            ? [SilkKeywords.ForcedTrueDamageKeyword]
+            : [];
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(10m, ValueProp.Move)
+        new ModeAwareSilkSkillDamageVar(10m, 14m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -191,27 +199,83 @@ public sealed class HornetSilkSpear : HornetSilkSkillCard
                 HornetCombatAudio.PlaySfxIfExists(SilksongAssetPaths.ToolVoltOverlaySfx);
             }
 
-            var attack = DamageCmd.Attack(base.DynamicVars.Damage.BaseValue)
-                .FromCard(this, cardPlay)
-                .WithNoAttackerAnim()
-                .TargetingAllOpponents(combatState);
-
-            if (!hasCustomVfx)
+            decimal rawDamage = base.IsUpgraded ? 14m : 10m;
+            if (SilksongModSettings.HighCeilingMode)
             {
-                attack = attack.WithHitFx("vfx/vfx_attack_slash");
+                decimal baseDamage = System.Math.Round(
+                    rawDamage * HornetVoltFilamentPower.GetSilkSkillDamageMultiplier(owner),
+                    System.MidpointRounding.AwayFromZero);
+                List<Creature> hitTargets = [];
+                IReadOnlyList<Creature>? hittable = combatState.HittableEnemies;
+                if (hittable != null)
+                {
+                    for (int i = 0; i < hittable.Count; i++)
+                    {
+                        Creature? enemy = hittable[i];
+                        if (enemy == null || enemy.IsDead || enemy.Side == owner.Creature.Side)
+                        {
+                            continue;
+                        }
+
+                        await HornetTrueDamageRules.DealForcedTrueDamageAsync(
+                            choiceContext,
+                            enemy,
+                            baseDamage,
+                            owner.Creature,
+                            this,
+                            hitVfx: hasCustomVfx ? null : "vfx/vfx_attack_slash");
+                        if (!enemy.IsDead)
+                        {
+                            bool already = false;
+                            for (int j = 0; j < hitTargets.Count; j++)
+                            {
+                                if (ReferenceEquals(hitTargets[j], enemy))
+                                {
+                                    already = true;
+                                    break;
+                                }
+                            }
+
+                            if (!already)
+                            {
+                                hitTargets.Add(enemy);
+                            }
+                        }
+                    }
+                }
+
+                if (voltActive && owner.Creature is Creature ownerCreature && hitTargets.Count > 0)
+                {
+                    await HornetVoltFilamentPower.ApplyBonusDamageAsync(
+                        choiceContext,
+                        ownerCreature,
+                        hitTargets,
+                        1,
+                        playSfx: false);
+                }
             }
-
-            AttackCommand command = await attack.Execute(choiceContext);
-
-            if (voltActive && owner.Creature is Creature ownerCreature)
+            else
             {
-                List<Creature> hitTargets = HornetVoltFilamentPower.CollectSurvivingEnemyTargets(command);
-                await HornetVoltFilamentPower.ApplyBonusDamageAsync(
-                    choiceContext,
-                    ownerCreature,
-                    hitTargets,
-                    1,
-                    playSfx: false);
+                var attack = DamageCmd.Attack(rawDamage)
+                    .FromCard(this, cardPlay)
+                    .WithNoAttackerAnim()
+                    .TargetingAllOpponents(combatState);
+                if (!hasCustomVfx)
+                {
+                    attack = attack.WithHitFx("vfx/vfx_attack_slash");
+                }
+
+                AttackCommand command = await attack.Execute(choiceContext);
+                if (voltActive && owner.Creature is Creature ownerCreature)
+                {
+                    List<Creature> hitTargets = HornetVoltFilamentPower.CollectSurvivingEnemyTargets(command);
+                    await HornetVoltFilamentPower.ApplyBonusDamageAsync(
+                        choiceContext,
+                        ownerCreature,
+                        hitTargets,
+                        1,
+                        playSfx: false);
+                }
             }
 
             // 等待丝线回拉动画完整走完后再接针。
@@ -271,6 +335,6 @@ public sealed class HornetSilkSpear : HornetSilkSkillCard
 
     protected override void OnUpgrade()
     {
-        base.DynamicVars.Damage.UpgradeValueBy(4m);
+        // 基础/升级数值由 ModeAwareSilkSkillDamageVar 按 IsUpgraded 动态推导。
     }
 }

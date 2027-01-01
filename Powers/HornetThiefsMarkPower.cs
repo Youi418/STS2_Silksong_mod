@@ -21,7 +21,7 @@ namespace SilksongMod.Powers;
 /// <summary>
 /// 大黄蜂黄色工具【窃贼印记】状态（<see cref="PowerType.Buff"/>、<see cref="PowerStackType.Counter"/>）：
 /// - 静态字典 <c>CombatGoldEarnedByPlayer</c> 按 NetId 记录本场战斗通过本牌累计获得的金币（严格 40 封顶），
-///   在 <c>WeaverSpindle.BeforeCombatStart/AfterCombatEnd</c> 清理；
+///   在角色驱动器 BeforeCombatStart/AfterCombatEnd 清理；
 /// - 内部 Data 累加本回合每打 1 张攻击获得的金币 <c>GoldPerAttack</c>（3/5，同回合多打可叠加）与扣钱窗口 <c>PenaltyActive</c>；
 /// - <see cref="AfterCardPlayed"/>：本回合每打 1 张攻击牌按封顶余额发金币；
 /// - <see cref="AfterSideTurnEnd"/>：大黄蜂回合结束清零本回合产金；
@@ -80,7 +80,7 @@ public sealed class HornetThiefsMarkPower : ModPowerTemplate
         }
     }
 
-    /// <summary>清理指定玩家（null 时清空全部）的窃贼印记本场累计金币（战斗开始/结束由 WeaverSpindle 调用）。</summary>
+    /// <summary>清理指定玩家（null 时清空全部）的窃贼印记本场累计金币（战斗开始/结束由角色驱动器调用）。</summary>
     public static void ClearCombatGoldTracking(Player? player)
     {
         if (player == null)
